@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Gamepad2 } from "lucide-react";
 import type { Provider } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +38,8 @@ function readableAuthError(error: Error): string {
 
 export function AuthPage({
   onContinue,
+  onGames,
+  arcadePoints = 0,
   onStaffLogin,
   onCustomerLogin,
   staffLogin = false,
@@ -46,6 +48,8 @@ export function AuthPage({
   onPasswordChanged,
 }: {
   onContinue: () => void;
+  onGames?: () => void;
+  arcadePoints?: number;
   onStaffLogin: () => void;
   onCustomerLogin: () => void;
   staffLogin?: boolean;
@@ -581,6 +585,27 @@ export function AuthPage({
               >
                 Browse the shop as a guest
               </Button>
+              {onGames && (
+                <button
+                  type="button"
+                  className="auth-games-btn mt-3 w-full"
+                  onClick={onGames}
+                  disabled={pending}
+                >
+                  <span className="auth-games-icon" aria-hidden="true">
+                    <Gamepad2 className="size-5" />
+                  </span>
+                  <span className="auth-games-text">
+                    <strong>Games</strong>
+                    <small>
+                      {arcadePoints > 0
+                        ? `Play Dhunro Inferno · ${arcadePoints.toLocaleString()} pts`
+                        : "Play Dhunro Inferno · Win Dhungro!"}
+                    </small>
+                  </span>
+                  <ArrowRight className="size-4 shrink-0" />
+                </button>
+              )}
               <button
                 type="button"
                 className="mt-4 w-full text-center text-sm font-medium text-primary underline-offset-4 hover:underline"

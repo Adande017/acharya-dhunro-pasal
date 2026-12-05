@@ -3,14 +3,19 @@ import {
   ArrowUpRight,
   BookOpen,
   Check,
+  Coins,
+  Flame,
+  Gamepad2,
   Minus,
   Package,
   Phone,
   Plus,
   QrCode,
+  Sparkles,
   UserRound,
   Users,
 } from "lucide-react";
+import type { OrderClaimPayload } from "@/components/game-page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -87,28 +92,36 @@ export function ShopPage({
   onProducts,
   onAbout,
   onCommunity,
+  onGames,
   onSignOut,
   onInventory,
   onStaffLogin,
   accountNotice = "",
   initialPack = "snack",
+  claimedOrder = null,
+  onClearClaimedOrder,
+  arcadePoints = 0,
 }: {
   onAccount?: () => void;
   onProducts?: () => void;
   onAbout?: () => void;
   onCommunity?: () => void;
+  onGames?: () => void;
   onSignOut?: () => void;
   onInventory?: () => void;
   onStaffLogin?: () => void;
   accountNotice?: string;
   initialPack?: PackId;
+  claimedOrder?: OrderClaimPayload | null;
+  onClearClaimedOrder?: () => void;
+  arcadePoints?: number;
 }) {
   const [payOpen, setPayOpen] = useState(false);
-  const [pack, setPack] = useState<PackId>(initialPack);
-  const [qty, setQty] = useState(1);
+  const [pack, setPack] = useState<PackId>(claimedOrder?.packId ?? initialPack);
+  const [qty, setQty] = useState(claimedOrder?.qty ?? 1);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(claimedOrder?.note ?? "");
   const [orderReviewOpen, setOrderReviewOpen] = useState(false);
   const [orderAcknowledged, setOrderAcknowledged] = useState(false);
   const [orderPending, setOrderPending] = useState(false);
@@ -117,6 +130,14 @@ export function ShopPage({
   const formId = useId();
   const { availability, loading, error, refresh } = useInventoryAvailability();
   const { products, error: catalogError } = useProductCatalog();
+
+  useEffect(() => {
+    if (claimedOrder) {
+      setPack(claimedOrder.packId);
+      setQty(clampQty(claimedOrder.qty));
+      setNote(sanitizeLine(claimedOrder.note, 200));
+    }
+  }, [claimedOrder]);
 
   useEffect(() => {
     if (!products.some((product) => product.product_id === pack) && products.length) {
@@ -248,7 +269,7 @@ export function ShopPage({
           </div>
         </div>
         <nav
-          className="glass-nav mx-4 mb-2 grid max-w-sm grid-cols-3 gap-1.5 p-1.5 sm:mx-auto"
+          className="glass-nav mx-4 mb-2 grid max-w-md grid-cols-4 gap-1.5 p-1.5 sm:mx-auto"
           aria-label="Primary"
         >
           <button type="button" onClick={onProducts} className="glass-nav-card">
@@ -259,6 +280,18 @@ export function ShopPage({
             <BookOpen className="size-4" />
             About
           </button>
+          {onGames && (
+            <button
+              type="button"
+              onClick={onGames}
+              className="glass-nav-card glass-nav-games"
+              aria-label="Play Games and earn Dhungro points"
+            >
+              <span className="glass-nav-games-badge" aria-hidden="true">HOT</span>
+              <Gamepad2 className="size-4" />
+              <span>Games</span>
+            </button>
+          )}
           <a href="#order" className="glass-nav-card">
             <Phone className="size-4" />
             Order
@@ -304,6 +337,45 @@ export function ShopPage({
                   </Button>
                 )}
               </div>
+
+              {onGames && (
+                <button
+                  type="button"
+                  onClick={onGames}
+                  className="rise-in-4 hero-games-card group mt-8 w-full text-left"
+                  aria-label="Open Games — Play Dhunro Inferno and buy Dhungro with your points"
+                >
+                  <span className="hero-games-sheen" aria-hidden="true" />
+                  <span className="hero-games-logo" aria-hidden="true">
+                    <Gamepad2 className="size-7" />
+                  </span>
+                  <span className="hero-games-body">
+                    <span className="hero-games-eyebrow">
+                      <Flame className="size-3.5" />
+                      EXTREME ARCADE · EARN POINTS &amp; BUY DHUNGRO
+                    </span>
+                    <span className="hero-games-title">
+                      Games
+                      <span className="hero-games-pill">
+                        <Sparkles className="size-3" />
+                        Dhunro Inferno
+                      </span>
+                    </span>
+                    <span className="hero-games-sub">
+                      Very high difficulty from second zero. Collect points, track your run history, and redeem real Dhungro packs right here.
+                    </span>
+                  </span>
+                  <span className="hero-games-cta">
+                    <span className="hero-games-points">
+                      <Coins className="size-3.5" />
+                      {arcadePoints.toLocaleString()} pts
+                    </span>
+                    <span className="hero-games-play">
+                      Play now <ArrowUpRight className="size-4" />
+                    </span>
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         </section>
@@ -353,6 +425,28 @@ export function ShopPage({
               className="rounded-3xl bg-bg p-5 shadow-[var(--shadow-border)] sm:p-7"
               onSubmit={reviewOrder}
             >
+              {claimedOrder && (
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/70 bg-amber-50 px-4 py-3 text-amber-950" role="status">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-sm font-semibold">
+                      <Gamepad2 className="size-4 text-amber-700" />
+                      Arcade Points Reward Applied: {claimedOrder.rewardName}
+                    </p>
+                    <p className="mt-0.5 text-xs text-amber-800">
+                      Voucher <span className="font-mono font-bold">{claimedOrder.code}</span> is pre-filled in your order note below.
+                    </p>
+                  </div>
+                  {onClearClaimedOrder && (
+                    <button
+                      type="button"
+                      onClick={onClearClaimedOrder}
+                      className="text-xs font-medium text-amber-900 underline underline-offset-2 hover:text-amber-700"
+                    >
+                      Dismiss
+                    </button>
+                  )}
+                </div>
+              )}
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="grid gap-2">
                   <Label htmlFor={`${formId}-name`}>Name</Label>
