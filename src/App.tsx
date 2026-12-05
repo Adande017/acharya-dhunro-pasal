@@ -318,11 +318,15 @@ export default function App() {
 
     if (showCommunity) {
       return (
-        <CommunityPage
-          user={user}
-          onShop={() => navigateTo("shop")}
-          onSignOut={signOut}
-        />
+        <>
+          <CommunityPage
+            user={user}
+            onShop={() => navigateTo("shop")}
+            onGames={() => navigateTo("games")}
+            onSignOut={signOut}
+          />
+          <GamesLauncher onClick={() => navigateTo("games")} points={arcadePoints} />
+        </>
       );
     }
 
