@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Gamepad2 } from "lucide-react";
 import { AboutPage } from "./components/about-page";
 import { AuthPage } from "./components/auth-page";
 import { CommunityPage } from "./components/community-page";
@@ -18,33 +17,18 @@ const InventoryPage = lazy(() =>
   })),
 );
 
-function GamesLauncher({ onClick, points }: { onClick: () => void; points: number }) {
-  return (
-    <button
-      type="button"
-      className="game-launcher"
-      onClick={onClick}
-      aria-label="Open Games — Dhunro Inferno"
-    >
-      <span className="game-launcher-icon" aria-hidden="true">
-        <Gamepad2 />
-      </span>
-      <span className="game-launcher-copy">
-        <strong>Games</strong>
-        <small>{points > 0 ? `${points.toLocaleString()} pts` : "Play & Win Dhungro"}</small>
-      </span>
-    </button>
-  );
-}
-
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
-  const [guest, setGuest] = useState(false);
+  // Always open on the Main Home Page first; Sign-in only opens when the user clicks Account/Staff Sign-in
+  const [showAuth, setShowAuth] = useState(
+    () => window.location.hash === "#account" || window.location.hash === "#login",
+  );
   const [authReady, setAuthReady] = useState(false);
   const [inventoryAccess, setInventoryAccess] = useState<boolean | null>(null);
   const [recoveringPassword, setRecoveringPassword] = useState(false);
+  // Community is a side destination — only open when explicitly navigated to (#community)
   const [showCommunity, setShowCommunity] = useState(
-    () => window.location.hash === "#community" || window.location.hash === "",
+    () => window.location.hash === "#community",
   );
   const [showInventory, setShowInventory] = useState(
     () => window.location.hash === "#inventory",
@@ -89,12 +73,12 @@ export default function App() {
       setUser(session?.user ?? null);
       if (event === "PASSWORD_RECOVERY") {
         setRecoveringPassword(true);
-        setGuest(false);
+        setShowAuth(true);
       } else if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
         setInventoryAccess(session ? null : false);
         setRecoveringPassword(false);
         if (session) {
-          setGuest(false);
+          setShowAuth(false);
           setShowGames(false);
           setShowOrder(false);
           if (window.location.hash === "#inventory") {
@@ -103,12 +87,13 @@ export default function App() {
             setShowProducts(false);
             setShowAbout(false);
           } else {
-            setShowCommunity(true);
+            // Land on the Main Home Page after sign-in (never hijack into Community)
+            setShowCommunity(false);
             setShowInventory(false);
             setShowProducts(false);
             setShowAbout(false);
-            if (window.location.hash !== "#community") {
-              window.history.replaceState(null, "", "#community");
+            if (window.location.hash && window.location.hash !== "#top") {
+              window.history.replaceState(null, "", "#top");
             }
           }
         }
@@ -181,9 +166,8 @@ export default function App() {
       setShowInventory(window.location.hash === "#inventory");
       setShowOrder(window.location.hash === "#order");
       setShowGames(window.location.hash === "#games");
-      setShowCommunity(
-        window.location.hash === "#community" || window.location.hash === "",
-      );
+      setShowCommunity(window.location.hash === "#community");
+      setShowAuth(window.location.hash === "#account" || window.location.hash === "#login");
     }
 
     window.addEventListener("popstate", syncPageFromUrl);
@@ -191,7 +175,7 @@ export default function App() {
   }, []);
 
   function navigateTo(
-    page: "shop" | "community" | "products" | "about" | "inventory" | "games" | "order",
+    page: "shop" | "community" | "products" | "about" | "inventory" | "games" | "order" | "account",
   ) {
     const hash =
       page === "games"
@@ -206,7 +190,9 @@ export default function App() {
                 ? "#products"
                 : page === "about"
                   ? "#about"
-                  : "#top";
+                  : page === "account"
+                    ? "#account"
+                    : "#top";
     if (window.location.hash !== hash) {
       window.history.pushState(null, "", hash);
     }
@@ -216,12 +202,12 @@ export default function App() {
     setShowAbout(page === "about");
     setShowOrder(page === "order");
     setShowGames(page === "games");
+    setShowAuth(page === "account");
     window.scrollTo(0, 0);
   }
 
   function openOrder(pack?: PackId) {
     if (pack) setSelectedPack(pack);
-    if (!user) setGuest(true);
     navigateTo("order");
   }
 
@@ -258,15 +244,11 @@ export default function App() {
   if (showGames) {
     return (
       <GamePage
-        onHome={() => {
-          if (!user) setGuest(true);
-          navigateTo("shop");
-        }}
+        onHome={() => navigateTo("shop")}
         onShop={() => openOrder()}
         onClaimOrder={(payload) => {
           setSelectedPack(payload.packId);
           setClaimedOrder(payload);
-          if (!user) setGuest(true);
           navigateTo("order");
         }}
       />
@@ -279,14 +261,8 @@ export default function App() {
         initialPack={selectedPack}
         claimedOrder={claimedOrder}
         onClearClaimedOrder={() => setClaimedOrder(null)}
-        onHome={() => {
-          if (!user) setGuest(true);
-          navigateTo("shop");
-        }}
-        onProducts={() => {
-          if (!user) setGuest(true);
-          navigateTo("products");
-        }}
+        onHome={() => navigateTo("shop")}
+        onProducts={() => navigateTo("products")}
         onGames={() => navigateTo("games")}
       />
     );
@@ -341,15 +317,11 @@ export default function App() {
 
     if (showCommunity) {
       return (
-        <>
-          <CommunityPage
-            user={user}
-            onShop={() => navigateTo("shop")}
-            onGames={() => navigateTo("games")}
-            onSignOut={signOut}
-          />
-          <GamesLauncher onClick={() => navigateTo("games")} points={arcadePoints} />
-        </>
+        <CommunityPage
+          user={user}
+          onShop={() => navigateTo("shop")}
+          onSignOut={signOut}
+        />
       );
     }
 
@@ -388,20 +360,23 @@ export default function App() {
     );
   }
 
-  if (!guest) {
+  // Signed-out visitors only see AuthPage if they explicitly opened Account/Sign-in, Staff Inventory, or Password Recovery
+  if (showAuth || showInventory || recoveringPassword) {
     return (
       <AuthPage
-        onContinue={() => setGuest(true)}
+        onContinue={() => navigateTo("shop")}
         onGames={() => navigateTo("games")}
         arcadePoints={arcadePoints}
         onStaffLogin={() => navigateTo("inventory")}
-        onCustomerLogin={() => navigateTo("shop")}
+        onCustomerLogin={() => navigateTo("account")}
         staffLogin={showInventory}
         initialNotice={notice}
         recoveringPassword={recoveringPassword}
         onPasswordChanged={() => {
           setRecoveringPassword(false);
+          setShowAuth(false);
           setNotice("");
+          navigateTo("shop");
         }}
       />
     );
@@ -422,14 +397,7 @@ export default function App() {
         onHome={() => navigateTo("shop")}
         onProducts={() => navigateTo("products")}
         onCommunity={user ? () => navigateTo("community") : undefined}
-        onAccount={
-          user
-            ? undefined
-            : () => {
-                setGuest(false);
-                window.scrollTo(0, 0);
-              }
-        }
+        onAccount={user ? undefined : () => navigateTo("account")}
       />
     );
   }
@@ -442,14 +410,7 @@ export default function App() {
       onProducts={() => navigateTo("products")}
       onAbout={() => navigateTo("about")}
       onCommunity={user ? () => navigateTo("community") : undefined}
-      onAccount={
-        user
-          ? undefined
-          : () => {
-              setGuest(false);
-              window.scrollTo(0, 0);
-            }
-      }
+      onAccount={user ? undefined : () => navigateTo("account")}
       onSignOut={user ? signOut : undefined}
       onStaffLogin={!user ? () => navigateTo("inventory") : undefined}
       accountNotice={notice}

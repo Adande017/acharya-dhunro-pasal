@@ -3,8 +3,6 @@ import {
   ArrowLeft,
   Camera,
   Check,
-  Download,
-  Gamepad2,
   Heart,
   LogOut,
   MessageCircle,
@@ -20,7 +18,6 @@ import type { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { APP_DOWNLOAD } from "@/lib/shop";
 import { supabase } from "@/lib/supabase";
 
 type CommunityTab = "feed" | "members" | "messages" | "profile";
@@ -166,12 +163,10 @@ async function signedProfiles(rows: ProfileRow[]): Promise<CommunityProfile[]> {
 export function CommunityPage({
   user,
   onShop,
-  onGames,
   onSignOut,
 }: {
   user: User;
   onShop: () => void;
-  onGames?: () => void;
   onSignOut: () => void;
 }) {
   const [tab, setTab] = useState<CommunityTab>("feed");
@@ -654,27 +649,8 @@ export function CommunityPage({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {onGames && (
-              <button
-                type="button"
-                onClick={onGames}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-amber-300/70 bg-gradient-to-r from-[#5d1b79] via-[#c8334e] to-[#eb8a2f] px-3 text-xs font-bold text-white shadow-sm hover:brightness-110"
-              >
-                <Gamepad2 className="size-4" />
-                <span>Games</span>
-              </button>
-            )}
-            <a
-              href={APP_DOWNLOAD.apkUrl}
-              download={APP_DOWNLOAD.fileName}
-              className="download-apk-btn h-9 rounded-full px-3 py-0 text-xs"
-            >
-              <Download className="size-3.5" />
-              <span className="hidden sm:inline">Download APK</span>
-              <span className="sm:hidden">APK</span>
-            </a>
             <Button variant="outline" size="sm" onClick={onShop}>
-              <Store /> <span className="hidden sm:inline">Shop</span>
+              <Store /> <span className="hidden sm:inline">Home</span>
             </Button>
             <Button variant="ghost" size="sm" onClick={onSignOut} aria-label="Sign out">
               <LogOut /> <span className="hidden sm:inline">Sign out</span>

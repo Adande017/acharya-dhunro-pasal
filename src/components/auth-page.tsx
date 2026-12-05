@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Download, Eye, EyeOff, Gamepad2 } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Gamepad2 } from "lucide-react";
 import type { Provider } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getAuthRedirectUrl, isSupabaseConfigured, supabase } from "@/lib/supabase";
-import { APP_DOWNLOAD, asset, SHOP } from "@/lib/shop";
+import { asset, SHOP } from "@/lib/shop";
 
 type AuthMode = "login" | "signup" | "forgot" | "reset" | "phone" | "phone-verify";
 type NoticeKind = "error" | "info" | "success";
@@ -678,14 +678,6 @@ export function AuthPage({
                   <ArrowRight className="size-4 shrink-0" />
                 </button>
               )}
-              <a
-                href={APP_DOWNLOAD.apkUrl}
-                download={APP_DOWNLOAD.fileName}
-                className="download-apk-btn mt-2.5 w-full justify-center py-2.5"
-              >
-                <Download className="size-4" />
-                <span>Download Android App (.apk)</span>
-              </a>
               <button
                 type="button"
                 className="mt-4 w-full text-center text-sm font-medium text-primary underline-offset-4 hover:underline"

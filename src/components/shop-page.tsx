@@ -272,14 +272,6 @@ export function ShopPage({
                   </p>
                   <button
                     type="button"
-                    onClick={() => runAndClose(() => setDownloadOpen(true))}
-                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-emerald-800 hover:bg-emerald-50"
-                  >
-                    <Download className="size-4" />
-                    <span>Download Android App (.apk)</span>
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => runAndClose(() => setPayOpen(true))}
                     className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg"
                   >
@@ -380,9 +372,9 @@ export function ShopPage({
                 )}
               </div>
 
-              {/* Clean Quiet Quick-Links Row */}
-              <div className="rise-in-4 mt-6 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-sm">
-                {onGames && (
+              {/* Clean Quiet Quick-Link */}
+              {onGames && (
+                <div className="rise-in-4 mt-6 flex flex-wrap items-center gap-4 text-sm">
                   <button
                     type="button"
                     onClick={onGames}
@@ -398,16 +390,8 @@ export function ShopPage({
                       </span>
                     )}
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setDownloadOpen(true)}
-                  className="inline-flex items-center gap-2 font-medium text-emerald-800 transition-colors hover:text-emerald-600"
-                >
-                  <Download className="size-4" />
-                  <span>Download Android App (.apk)</span>
-                </button>
-              </div>
+                </div>
+              )}
             </div>
 
             {/* Clean Visual Showcase */}
@@ -606,9 +590,6 @@ export function ShopPage({
                 About
               </button>
             )}
-            <button type="button" className="text-amber-300 hover:underline" onClick={() => setDownloadOpen(true)}>
-              Download APK
-            </button>
             <button type="button" className="hover:text-white hover:underline" onClick={() => setPayOpen(true)}>
               Pay QR
             </button>
