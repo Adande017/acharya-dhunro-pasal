@@ -79,6 +79,9 @@ export default function App() {
     }
 
     let active = true;
+    const readyFallback = window.setTimeout(() => {
+      if (active) setAuthReady(true);
+    }, 4000);
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
@@ -136,6 +139,7 @@ export default function App() {
 
     return () => {
       active = false;
+      window.clearTimeout(readyFallback);
       subscription.unsubscribe();
     };
   }, []);

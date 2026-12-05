@@ -10,6 +10,30 @@ import { APP_DOWNLOAD, asset, SHOP } from "@/lib/shop";
 type AuthMode = "login" | "signup" | "forgot" | "reset" | "phone" | "phone-verify";
 type NoticeKind = "error" | "info" | "success";
 
+function isNativeAndroidApp(): boolean {
+  if (typeof window === "undefined") return false;
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.());
+}
+
+function withTimeout<T>(promise: Promise<T>, ms = 15000): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      reject(new Error("Request timed out. Please check your internet connection and try again."));
+    }, ms);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (err: unknown) => {
+        window.clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
 function readableAuthError(error: Error): string {
   const message = error.message.toLowerCase();
   if (message.includes("invalid login credentials")) {
@@ -65,6 +89,24 @@ export function AuthPage({
   const [phoneIntent, setPhoneIntent] = useState<"login" | "signup">("login");
   const [phoneNumber, setPhoneNumber] = useState("");
 
+  // Always release any pending lock when returning via Back button (bfcache), tab switch, or focus
+  useEffect(() => {
+    const resetLock = () => setPending(false);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") setPending(false);
+    };
+    window.addEventListener("pageshow", resetLock);
+    window.addEventListener("focus", resetLock);
+    window.addEventListener("popstate", resetLock);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pageshow", resetLock);
+      window.removeEventListener("focus", resetLock);
+      window.removeEventListener("popstate", resetLock);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
   useEffect(() => {
     if (recoveringPassword) setMode("reset");
   }, [recoveringPassword]);
@@ -82,6 +124,7 @@ export function AuthPage({
   }
 
   function changeMode(nextMode: AuthMode) {
+    setPending(false);
     setMode(nextMode);
     setNotice("");
   }
@@ -93,15 +136,32 @@ export function AuthPage({
       return;
     }
 
+    // Google & social providers block embedded Android WebViews (403 disallowed_useragent)
+    // and trap the Back button in redirect loops. Guide Android APK users cleanly instead of freezing.
+    if (isNativeAndroidApp()) {
+      const label = provider === "custom:tiktok" ? "TikTok" : provider.charAt(0).toUpperCase() + provider.slice(1);
+      showMessage(
+        `${label} sign-in isn’t supported inside the Android app WebView. Please log in with your Email & Password (or tap "Forgot password?" to set a password for your Gmail), use Phone OTP, or browse as a guest.`,
+        "info",
+      );
+      return;
+    }
+
     setPending(true);
+    // Safety net: if redirect doesn't leave page within 8s, unlock controls automatically
+    const unlockTimer = window.setTimeout(() => setPending(false), 8000);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        // Supabase supports custom OAuth identifiers, but this SDK's Provider type omits them.
-        provider: provider as Provider,
-        options: { redirectTo: getAuthRedirectUrl() },
-      });
+      const { error } = await withTimeout(
+        supabase.auth.signInWithOAuth({
+          // Supabase supports custom OAuth identifiers, but this SDK's Provider type omits them.
+          provider: provider as Provider,
+          options: { redirectTo: getAuthRedirectUrl() },
+        }),
+        12000,
+      );
       if (error) throw error;
     } catch (error: unknown) {
+      window.clearTimeout(unlockTimer);
       if (error instanceof Error) {
         showMessage(readableAuthError(error), "error");
       } else {
@@ -142,41 +202,48 @@ export function AuthPage({
     setPending(true);
     try {
       if (mode === "phone") {
-        const { error } = await supabase.auth.signInWithOtp({
-          phone,
-          options: {
-            shouldCreateUser: phoneIntent === "signup",
-            ...(phoneIntent === "signup" && {
-              data: { full_name: String(formData.get("name") ?? "").trim() },
-            }),
-          },
-        });
+        const { error } = await withTimeout(
+          supabase.auth.signInWithOtp({
+            phone,
+            options: {
+              shouldCreateUser: phoneIntent === "signup",
+              ...(phoneIntent === "signup" && {
+                data: { full_name: String(formData.get("name") ?? "").trim() },
+              }),
+            },
+          }),
+        );
         if (error) throw error;
         setPhoneNumber(phone);
         setMode("phone-verify");
         showMessage("We sent a verification code by SMS.", "success");
       } else if (mode === "phone-verify") {
-        const { error } = await supabase.auth.verifyOtp({
-          phone: phoneNumber,
-          token: String(formData.get("token") ?? "").trim(),
-          type: "sms",
-        });
+        const { error } = await withTimeout(
+          supabase.auth.verifyOtp({
+            phone: phoneNumber,
+            token: String(formData.get("token") ?? "").trim(),
+            type: "sms",
+          }),
+        );
         if (error) throw error;
       } else if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { full_name: String(formData.get("name") ?? "").trim() },
-            emailRedirectTo: getAuthRedirectUrl(),
-          },
-        });
+        const { data, error } = await withTimeout(
+          supabase.auth.signUp({
+            email,
+            password,
+            options: {
+              data: { full_name: String(formData.get("name") ?? "").trim() },
+              emailRedirectTo: getAuthRedirectUrl(),
+            },
+          }),
+        );
         if (error) throw error;
         if (data.session) {
           showMessage("Your account is ready. Welcome to the pasal!", "success");
         } else if (data.user?.identities?.length === 0) {
+          setMode("login");
           showMessage(
-            "An account may already use this email. Try logging in or resetting your password.",
+            "You already have an account with this email! We switched you to Log in — just enter your password or tap Forgot password.",
             "info",
           );
         } else {
@@ -186,19 +253,21 @@ export function AuthPage({
           );
         }
       } else if (mode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await withTimeout(supabase.auth.signInWithPassword({ email, password }));
         if (error) throw error;
       } else if (mode === "forgot") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: getAuthRedirectUrl(),
-        });
+        const { error } = await withTimeout(
+          supabase.auth.resetPasswordForEmail(email, {
+            redirectTo: getAuthRedirectUrl(),
+          }),
+        );
         if (error) throw error;
         showMessage(
           "If an account exists for that email, a password-reset link is on its way.",
           "success",
         );
       } else {
-        const { error } = await supabase.auth.updateUser({ password });
+        const { error } = await withTimeout(supabase.auth.updateUser({ password }));
         if (error) throw error;
         showMessage("Your password has been updated.", "success");
         onPasswordChanged();
@@ -318,7 +387,6 @@ export function AuthPage({
                   role="tab"
                   aria-selected={mode === option}
                   onClick={() => changeMode(option)}
-                  disabled={pending}
                   className={`h-10 rounded-full text-sm font-medium transition-colors duration-180 ${
                     mode === option
                       ? "bg-surface text-fg shadow-[var(--shadow-border)]"
@@ -580,8 +648,10 @@ export function AuthPage({
                 variant="outline"
                 size="lg"
                 className="w-full"
-                onClick={onContinue}
-                disabled={pending}
+                onClick={() => {
+                  setPending(false);
+                  onContinue();
+                }}
               >
                 Browse the shop as a guest
               </Button>
@@ -589,8 +659,10 @@ export function AuthPage({
                 <button
                   type="button"
                   className="auth-games-btn mt-3 w-full"
-                  onClick={onGames}
-                  disabled={pending}
+                  onClick={() => {
+                    setPending(false);
+                    onGames();
+                  }}
                 >
                   <span className="auth-games-icon" aria-hidden="true">
                     <Gamepad2 className="size-5" />
