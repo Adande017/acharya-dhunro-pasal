@@ -8,7 +8,7 @@ const root = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  base: '/acharya-dhunro-pasal/',
+  base: process.env.VITE_BASE_PATH || '/acharya-dhunro-pasal/',
   resolve: {
     alias: {
       '@': path.resolve(root, 'src'),

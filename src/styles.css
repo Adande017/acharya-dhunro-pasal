@@ -66,6 +66,84 @@
 .barcode-print-sheet { display:none; }
 @media print { @page { margin:12mm; } body * { visibility:hidden!important; } .inventory-screen .barcode-print-sheet { position:absolute; inset:0; display:block!important; width:100%; padding:12mm; background:white; color:black; visibility:visible!important; } .inventory-screen .barcode-print-sheet * { visibility:visible!important; } .barcode-print-sheet .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8mm; } .barcode-label { break-inside:avoid; border:1px solid #aaa; border-radius:0; box-shadow:none; } }
 
+/* Smooth Android APK Download & UX Controls */
+.download-app-pill {
+  border-color: rgba(16, 132, 92, 0.35);
+  color: #0e6b4a;
+  background: rgba(16, 185, 129, 0.08);
+  font-weight: 600;
+}
+.download-app-pill:hover {
+  border-color: rgba(16, 132, 92, 0.55);
+  background: rgba(16, 185, 129, 0.16);
+}
+.download-apk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid rgba(13, 122, 82, 0.25);
+  border-radius: 12px;
+  padding: 0.62rem 1.05rem;
+  background: linear-gradient(135deg, #0d7a52, #149666);
+  color: #f6fffb;
+  font-size: 0.86rem;
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgba(13, 122, 82, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  text-decoration: none;
+}
+.download-apk-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 26px rgba(13, 122, 82, 0.3);
+}
+.app-download-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid rgba(16, 148, 102, 0.24);
+  background: linear-gradient(145deg, rgba(240, 253, 248, 0.88), rgba(250, 247, 241, 0.82));
+  box-shadow: 0 12px 32px rgba(24, 52, 40, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(18px);
+}
+.app-download-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 14px;
+  color: #f6fffb;
+  background: linear-gradient(135deg, #0d7a52, #17a572);
+  box-shadow: 0 8px 18px rgba(13, 122, 82, 0.25);
+  flex-shrink: 0;
+}
+.back-to-top-btn {
+  position: fixed;
+  z-index: 34;
+  left: max(1rem, env(safe-area-inset-left));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid rgba(28, 22, 16, 0.14);
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  background: rgba(250, 247, 241, 0.92);
+  color: var(--color-fg);
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(28, 22, 16, 0.12);
+  backdrop-filter: blur(12px);
+}
+.back-to-top-btn:hover {
+  transform: translateY(-2px);
+  background: #ffffff;
+}
+@media (max-width: 639px) {
+  .back-to-top-btn {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* Decorated Games Links on Main & Welcome Pages */
 @keyframes games-sheen {
   0% { transform: translateX(-140%) skewX(-22deg); }

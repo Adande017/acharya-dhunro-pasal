@@ -114,3 +114,11 @@ export function buildMailtoUrl(input: {
 export const telHref = `tel:${SHOP.phoneTel}`;
 export const mailHref = `mailto:${SHOP.email}`;
 export const waHref = `https://wa.me/${SHOP.whatsapp}`;
+
+export const APP_DOWNLOAD = {
+  apkUrl:
+    "https://github.com/Adande017/acharya-dhunro-pasal/releases/download/apk-latest/acharya-dhunro-pasal.apk",
+  releasesUrl:
+    "https://github.com/Adande017/acharya-dhunro-pasal/releases/tag/apk-latest",
+  fileName: "acharya-dhunro-pasal.apk",
+} as const;

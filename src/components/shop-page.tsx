@@ -1,9 +1,12 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import {
+  ArrowUp,
   ArrowUpRight,
   BookOpen,
   Check,
   Coins,
+  Copy,
+  Download,
   Flame,
   Gamepad2,
   Minus,
@@ -11,6 +14,8 @@ import {
   Phone,
   Plus,
   QrCode,
+  ShieldCheck,
+  Smartphone,
   Sparkles,
   UserRound,
   Users,
@@ -29,6 +34,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import {
+  APP_DOWNLOAD,
   asset,
   buildMailtoUrl,
   buildWhatsAppUrl,
@@ -117,6 +123,9 @@ export function ShopPage({
   arcadePoints?: number;
 }) {
   const [payOpen, setPayOpen] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const [copiedPhone, setCopiedPhone] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [pack, setPack] = useState<PackId>(claimedOrder?.packId ?? initialPack);
   const [qty, setQty] = useState(claimedOrder?.qty ?? 1);
   const [name, setName] = useState("");
@@ -138,6 +147,25 @@ export function ShopPage({
       setNote(sanitizeLine(claimedOrder.note, 200));
     }
   }, [claimedOrder]);
+
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > 420);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  function copyPhoneNumber() {
+    if (navigator.clipboard) {
+      void navigator.clipboard.writeText(SHOP.phoneDisplay).catch(() => {});
+    }
+    setCopiedPhone(true);
+    window.setTimeout(() => setCopiedPhone(false), 2000);
+  }
+
+  function quickPickPack(packId: PackId) {
+    setPack(packId);
+    document.getElementById("order")?.scrollIntoView({ behavior: "smooth" });
+  }
 
   useEffect(() => {
     if (!products.some((product) => product.product_id === pack) && products.length) {
@@ -250,6 +278,16 @@ export function ShopPage({
                 Account
               </Button>
             ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="download-app-pill hidden md:inline-flex"
+              onClick={() => setDownloadOpen(true)}
+            >
+              <Download />
+              <span>Get APK</span>
+            </Button>
             <Button asChild size="sm" className="hidden sm:inline-flex">
               <a href={telHref}>
                 <Phone />
@@ -306,76 +344,259 @@ export function ShopPage({
           </p>
         )}
         <section className="relative overflow-hidden">
-          <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
-            <div>
-              <p className="rise-in text-xs font-medium tracking-[0.18em] text-muted uppercase">
-                Pasal · {SHOP.city}
-              </p>
-              <h1 className="rise-in-2 mt-3 font-display text-4xl leading-[1.1] font-medium tracking-tight sm:text-5xl lg:text-6xl">
-                Corn Puff Pipes from traditional maize.
-              </h1>
-              <div className="rise-in-4 mt-8 flex flex-wrap items-center gap-3">
-                <Button asChild size="lg">
-                  <a href={telHref}>
-                    <Phone />
-                    Call to order
-                  </a>
-                </Button>
-                <Button asChild variant="outline" size="lg">
-                  <a href="#order">Place an order</a>
-                </Button>
-                {onProducts && (
-                  <Button type="button" variant="ghost" size="lg" onClick={onProducts}>
-                    Browse all products
-                    <ArrowUpRight />
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
+            <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+              <div>
+                <p className="rise-in inline-flex items-center gap-2 rounded-full border border-border bg-surface/85 px-3.5 py-1 text-xs font-medium tracking-[0.14em] text-muted uppercase shadow-xs">
+                  <Sparkles className="size-3.5 text-primary" />
+                  Pasal · {SHOP.city}, {SHOP.country}
+                </p>
+                <h1 className="rise-in-2 mt-4 font-display text-4xl leading-[1.08] font-medium tracking-tight sm:text-5xl lg:text-6xl">
+                  Corn Puff Pipes from traditional maize.
+                </h1>
+                <p className="rise-in-3 mt-4 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+                  Airy, golden pipe-shaped Dhungro puffed in small handmade batches. Light crispness for teatime bowls, family gatherings, and kirana shelves.
+                </p>
+                <div className="rise-in-4 mt-7 flex flex-wrap items-center gap-3">
+                  <Button asChild size="lg">
+                    <a href="#order">
+                      <Package />
+                      Place an order
+                    </a>
                   </Button>
-                )}
-                {onAbout && (
-                  <Button type="button" variant="ghost" size="lg" onClick={onAbout}>
-                    About the pasal
-                    <ArrowUpRight />
+                  <Button asChild variant="outline" size="lg">
+                    <a href={telHref}>
+                      <Phone />
+                      Call to order
+                    </a>
                   </Button>
+                  <button
+                    type="button"
+                    onClick={() => setDownloadOpen(true)}
+                    className="download-apk-btn"
+                  >
+                    <Download className="size-4" />
+                    <span>Download App (.apk)</span>
+                  </button>
+                  {onProducts && (
+                    <Button type="button" variant="ghost" size="lg" onClick={onProducts}>
+                      All products
+                      <ArrowUpRight />
+                    </Button>
+                  )}
+                </div>
+
+                {onGames && (
+                  <button
+                    type="button"
+                    onClick={onGames}
+                    className="rise-in-4 hero-games-card group mt-7 w-full text-left"
+                    aria-label="Open Games — Play Dhunro Inferno and buy Dhungro with your points"
+                  >
+                    <span className="hero-games-sheen" aria-hidden="true" />
+                    <span className="hero-games-logo" aria-hidden="true">
+                      <Gamepad2 className="size-7" />
+                    </span>
+                    <span className="hero-games-body">
+                      <span className="hero-games-eyebrow">
+                        <Flame className="size-3.5" />
+                        EXTREME ARCADE · EARN POINTS &amp; BUY DHUNGRO
+                      </span>
+                      <span className="hero-games-title">
+                        Games
+                        <span className="hero-games-pill">
+                          <Sparkles className="size-3" />
+                          Dhunro Inferno
+                        </span>
+                      </span>
+                      <span className="hero-games-sub">
+                        Very high difficulty from second zero. Collect points, track your run history, and redeem real Dhungro packs right here.
+                      </span>
+                    </span>
+                    <span className="hero-games-cta">
+                      <span className="hero-games-points">
+                        <Coins className="size-3.5" />
+                        {arcadePoints.toLocaleString()} pts
+                      </span>
+                      <span className="hero-games-play">
+                        Play now <ArrowUpRight className="size-4" />
+                      </span>
+                    </span>
+                  </button>
                 )}
               </div>
 
-              {onGames && (
-                <button
-                  type="button"
-                  onClick={onGames}
-                  className="rise-in-4 hero-games-card group mt-8 w-full text-left"
-                  aria-label="Open Games — Play Dhunro Inferno and buy Dhungro with your points"
+              {/* Hero Visual Showcase Card */}
+              <div
+                className="rise-in-3 depth-card-3d glass-card overflow-hidden rounded-3xl p-3"
+                data-tilt-strength="4"
+                onPointerMove={updateTilt}
+                onPointerLeave={resetTilt}
+              >
+                <div className="relative overflow-hidden rounded-2xl">
+                  <img
+                    src={asset("product/basket-bright.jpg")}
+                    alt="Woven basket overflowing with freshly puffed golden Corn Puff Pipes"
+                    width={640}
+                    height={520}
+                    className="aspect-[5/4] w-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent p-4 text-white">
+                    <p className="text-xs font-semibold tracking-wider text-amber-200 uppercase">
+                      Fresh Small-Batch Crunch
+                    </p>
+                    <p className="mt-0.5 font-display text-xl font-medium">
+                      Traditional non-hybrid maize pipes
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-2xl bg-bg/85 px-2 py-2.5">
+                    <p className="text-xs font-semibold text-fg">100% Maize</p>
+                    <p className="text-[11px] text-muted">Traditional grain</p>
+                  </div>
+                  <div className="rounded-2xl bg-bg/85 px-2 py-2.5">
+                    <p className="text-xs font-semibold text-fg">Small Batch</p>
+                    <p className="text-[11px] text-muted">Handmade daily</p>
+                  </div>
+                  <div className="rounded-2xl bg-bg/85 px-2 py-2.5">
+                    <p className="text-xs font-semibold text-fg">Easy Order</p>
+                    <p className="text-[11px] text-muted">Call · WhatsApp</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Quick-Pick Product Showcase Strip */}
+        <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16" aria-labelledby="quick-packs-heading">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium tracking-[0.18em] text-muted uppercase">The shelf</p>
+              <h2 id="quick-packs-heading" className="mt-1.5 font-display text-2xl font-medium tracking-tight sm:text-3xl">
+                Pick a pack in one tap.
+              </h2>
+            </div>
+            {onProducts && (
+              <Button type="button" variant="outline" size="sm" onClick={onProducts}>
+                View full catalog
+                <ArrowUpRight />
+              </Button>
+            )}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {products.map((item) => {
+              const isSelected = pack === item.product_id;
+              return (
+                <article
+                  key={item.product_id}
+                  className={cn(
+                    "pack-card-3d glass-card flex flex-col overflow-hidden rounded-3xl p-3 transition-shadow",
+                    isSelected && "ring-2 ring-primary/80",
+                  )}
+                  data-tilt-strength="3"
+                  onPointerMove={updateTilt}
+                  onPointerLeave={resetTilt}
                 >
-                  <span className="hero-games-sheen" aria-hidden="true" />
-                  <span className="hero-games-logo" aria-hidden="true">
-                    <Gamepad2 className="size-7" />
-                  </span>
-                  <span className="hero-games-body">
-                    <span className="hero-games-eyebrow">
-                      <Flame className="size-3.5" />
-                      EXTREME ARCADE · EARN POINTS &amp; BUY DHUNGRO
+                  <div className="pack-card-visual relative overflow-hidden rounded-2xl bg-surface-muted">
+                    <img
+                      src={asset(item.image)}
+                      alt={item.image_alt}
+                      loading="lazy"
+                      className="aspect-[16/10] w-full object-cover"
+                    />
+                    <span className="absolute top-2.5 left-2.5 rounded-full bg-accent/85 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-accent-foreground backdrop-blur-sm">
+                      {item.kicker}
                     </span>
-                    <span className="hero-games-title">
-                      Games
-                      <span className="hero-games-pill">
-                        <Sparkles className="size-3" />
-                        Dhunro Inferno
-                      </span>
-                    </span>
-                    <span className="hero-games-sub">
-                      Very high difficulty from second zero. Collect points, track your run history, and redeem real Dhungro packs right here.
-                    </span>
-                  </span>
-                  <span className="hero-games-cta">
-                    <span className="hero-games-points">
-                      <Coins className="size-3.5" />
-                      {arcadePoints.toLocaleString()} pts
-                    </span>
-                    <span className="hero-games-play">
-                      Play now <ArrowUpRight className="size-4" />
-                    </span>
-                  </span>
-                </button>
-              )}
+                  </div>
+                  <div className="flex flex-1 flex-col px-1.5 pt-3.5 pb-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-display text-xl font-medium tracking-tight">{item.name}</h3>
+                      <AvailabilityBadge
+                        status={availability[item.product_id]}
+                        loading={loading}
+                        error={error}
+                      />
+                    </div>
+                    <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">{item.description}</p>
+                    <p className="mt-2 text-xs font-medium text-subtle">Best for: {item.suited}</p>
+                    <Button
+                      type="button"
+                      variant={isSelected ? "default" : "outline"}
+                      size="sm"
+                      className="mt-3.5 w-full"
+                      onClick={() => quickPickPack(item.product_id)}
+                    >
+                      {isSelected ? (
+                        <>
+                          <Check /> Selected — Go to order
+                        </>
+                      ) : (
+                        <>Select {item.name}</>
+                      )}
+                    </Button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Smooth 3-Step Ordering Guide & Android App Promo */}
+        <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+            <div className="glass-card rounded-3xl p-5 sm:p-6">
+              <p className="text-xs font-medium tracking-[0.18em] text-muted uppercase">How ordering works</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                <div className="rounded-2xl bg-bg/85 p-3.5">
+                  <span className="inline-grid size-7 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">1</span>
+                  <h3 className="mt-2 text-sm font-semibold">Pick your pack</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">Choose Snack bag, Party pack, or Wholesale Bulk order.</p>
+                </div>
+                <div className="rounded-2xl bg-bg/85 p-3.5">
+                  <span className="inline-grid size-7 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">2</span>
+                  <h3 className="mt-2 text-sm font-semibold">Reserve or WhatsApp</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">Send your order online, via WhatsApp, or with a quick call.</p>
+                </div>
+                <div className="rounded-2xl bg-bg/85 p-3.5">
+                  <span className="inline-grid size-7 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">3</span>
+                  <h3 className="mt-2 text-sm font-semibold">Confirm &amp; scan to pay</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">We confirm stock &amp; delivery first — then scan Global IME QR.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="app-download-card rounded-3xl p-5 sm:p-6">
+              <div className="flex items-start gap-3.5">
+                <span className="app-download-icon" aria-hidden="true">
+                  <Smartphone className="size-6" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-bold tracking-[0.16em] text-emerald-700 uppercase">
+                    Android App Ready
+                  </p>
+                  <h3 className="mt-1 font-display text-xl font-medium tracking-tight text-fg">
+                    Take the pasal &amp; arcade on your phone.
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                    One-tap ordering, instant Dhunro Inferno arcade play, and offline-ready speed in our official Android APK.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <a
+                  href={APP_DOWNLOAD.apkUrl}
+                  download={APP_DOWNLOAD.fileName}
+                  className="download-apk-btn flex-1 justify-center"
+                >
+                  <Download className="size-4" />
+                  <span>Download APK</span>
+                </a>
+                <Button type="button" variant="outline" size="sm" onClick={() => setDownloadOpen(true)}>
+                  Install guide
+                </Button>
+              </div>
             </div>
           </div>
         </section>
@@ -392,19 +613,21 @@ export function ShopPage({
                 Confirm first — then scan the Global IME code to pay {SHOP.payName}.
               </p>
               <div className="mt-8 flex flex-col gap-3">
-                <a
-                  href={telHref}
-                  className="depth-card-3d flex items-center justify-between rounded-2xl bg-bg px-4 py-3 shadow-[var(--shadow-border)]"
-                  data-tilt-strength="3"
-                  onPointerMove={updateTilt}
-                  onPointerLeave={resetTilt}
-                >
-                  <span>
+                <div className="depth-card-3d flex items-center justify-between gap-2 rounded-2xl bg-bg px-4 py-3 shadow-[var(--shadow-border)]">
+                  <a href={telHref} className="min-w-0 flex-1">
                     <span className="block text-xs text-subtle">Call</span>
                     <span className="font-medium">{SHOP.phoneDisplay}</span>
-                  </span>
-                  <Phone className="size-4 text-muted" />
-                </a>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={copyPhoneNumber}
+                    className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-fg hover:bg-surface-muted"
+                    aria-label="Copy shop phone number"
+                  >
+                    {copiedPhone ? <Check className="size-3.5 text-emerald-700" /> : <Copy className="size-3.5 text-muted" />}
+                    <span>{copiedPhone ? "Copied!" : "Copy"}</span>
+                  </button>
+                </div>
                 <a
                   href={mailHref}
                   className="depth-card-3d flex items-center justify-between rounded-2xl bg-bg px-4 py-3 shadow-[var(--shadow-border)]"
@@ -527,7 +750,7 @@ export function ShopPage({
 
               <div className="mt-5 grid gap-2">
                 <Label htmlFor={`${formId}-qty`}>Quantity</Label>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
@@ -557,7 +780,31 @@ export function ShopPage({
                   >
                     <Plus />
                   </Button>
+                  <div className="flex items-center gap-1.5 pl-1" role="group" aria-label="Quick quantity presets">
+                    {[1, 2, 5, 10].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setQty(preset)}
+                        className={cn(
+                          "rounded-lg border px-2.5 py-1.5 text-xs font-semibold tabular-nums transition-colors",
+                          qty === preset
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-surface text-muted hover:text-fg",
+                        )}
+                      >
+                        ×{preset}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-surface/90 px-4 py-2.5 text-xs">
+                <span className="text-muted">Order summary:</span>
+                <span className="font-semibold text-fg">
+                  {selectedProduct?.name ?? pack} × {qty} {qty === 1 ? "unit" : "units"}
+                </span>
               </div>
 
               <div className="mt-5 grid gap-2">
@@ -642,6 +889,10 @@ export function ShopPage({
             <button type="button" className="text-left hover:underline" onClick={() => setPayOpen(true)}>
               Scan to pay · {SHOP.payNetwork}
             </button>
+            <button type="button" className="inline-flex items-center gap-1.5 text-left font-medium text-amber-300 hover:underline" onClick={() => setDownloadOpen(true)}>
+              <Download className="size-3.5" />
+              Download Android App (.apk)
+            </button>
           </div>
         </div>
         <Separator className="bg-accent-foreground/10" />
@@ -650,8 +901,20 @@ export function ShopPage({
         </p>
       </footer>
 
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          className="back-to-top-btn"
+          aria-label="Scroll back to top"
+        >
+          <ArrowUp className="size-4" />
+          <span>Top</span>
+        </button>
+      )}
+
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:hidden">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-4 gap-2">
           <a href={telHref} className={cn(buttonVariants({ size: "sm" }), "px-2")}>
             <Phone />
             Call
@@ -664,6 +927,10 @@ export function ShopPage({
           >
             Chat
           </a>
+          <Button type="button" variant="outline" size="sm" className="px-2" onClick={() => setDownloadOpen(true)}>
+            <Download />
+            APK
+          </Button>
           <Button type="button" variant="walnut" size="sm" className="px-2" onClick={() => setPayOpen(true)}>
             Pay
           </Button>
@@ -708,6 +975,60 @@ export function ShopPage({
           <Button type="button" onClick={() => void confirmOrder()} disabled={!orderAcknowledged || orderPending}>
             {orderPending ? "Placing order…" : "Confirm and reserve stock"}
           </Button>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={downloadOpen} onOpenChange={setDownloadOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Smartphone className="size-5 text-emerald-700" />
+              Download Acharya Dhunro Pasal App
+            </DialogTitle>
+            <DialogDescription>
+              Install the official Android APK for faster ordering, one-tap WhatsApp checkout, and smooth full-screen Dhunro Inferno arcade gameplay.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 rounded-2xl bg-bg p-4 text-sm">
+            <div className="flex items-start gap-2.5">
+              <span className="mt-0.5 inline-grid size-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">1</span>
+              <p className="text-xs leading-relaxed text-fg">
+                Tap <strong>Download APK ({APP_DOWNLOAD.fileName})</strong> below to save the installer to your Android device.
+              </p>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <span className="mt-0.5 inline-grid size-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">2</span>
+              <p className="text-xs leading-relaxed text-fg">
+                Open the downloaded file from your notification bar or <strong>Downloads</strong> app.
+              </p>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <span className="mt-0.5 inline-grid size-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">3</span>
+              <p className="text-xs leading-relaxed text-fg">
+                If Android asks, enable <strong>Install unknown apps</strong> for your browser, then tap <strong>Install</strong>.
+              </p>
+            </div>
+          </div>
+          <p className="flex items-center gap-2 text-xs text-muted">
+            <ShieldCheck className="size-4 shrink-0 text-emerald-700" />
+            Built directly from the official GitHub repository of {SHOP.name}.
+          </p>
+          <div className="flex flex-col gap-2">
+            <a
+              href={APP_DOWNLOAD.apkUrl}
+              download={APP_DOWNLOAD.fileName}
+              className="download-apk-btn w-full justify-center py-3 text-sm"
+            >
+              <Download className="size-4" />
+              <span>Download {APP_DOWNLOAD.fileName}</span>
+            </a>
+            <Button asChild variant="outline" size="sm">
+              <a href={APP_DOWNLOAD.releasesUrl} target="_blank" rel="noopener noreferrer">
+                View release page on GitHub
+                <ArrowUpRight />
+              </a>
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
 

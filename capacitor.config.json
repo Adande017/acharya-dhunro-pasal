@@ -1,0 +1,12 @@
+{
+  "appId": "com.acharya.dhunropasal",
+  "appName": "Acharya Dhunro Pasal",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#130a26",
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
