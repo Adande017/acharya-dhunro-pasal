@@ -5,6 +5,7 @@ import { AboutPage } from "./components/about-page";
 import { AuthPage } from "./components/auth-page";
 import { CommunityPage } from "./components/community-page";
 import { GamePage, type OrderClaimPayload } from "./components/game-page";
+import { OrderPage } from "./components/order-page";
 import { ProductsPage } from "./components/products-page";
 import { ShopPage } from "./components/shop-page";
 import { ARCADE_UPDATE_EVENT, readArcadeState } from "./lib/arcade";
@@ -54,6 +55,7 @@ export default function App() {
   const [showAbout, setShowAbout] = useState(
     () => window.location.hash === "#about",
   );
+  const [showOrder, setShowOrder] = useState(() => window.location.hash === "#order");
   const [showGames, setShowGames] = useState(() => window.location.hash === "#games");
   const [selectedPack, setSelectedPack] = useState<PackId>("snack");
   const [claimedOrder, setClaimedOrder] = useState<OrderClaimPayload | null>(null);
@@ -91,6 +93,7 @@ export default function App() {
         if (session) {
           setGuest(false);
           setShowGames(false);
+          setShowOrder(false);
           if (window.location.hash === "#inventory") {
             setShowCommunity(false);
             setShowInventory(true);
@@ -172,6 +175,7 @@ export default function App() {
       setShowProducts(window.location.hash === "#products");
       setShowAbout(window.location.hash === "#about");
       setShowInventory(window.location.hash === "#inventory");
+      setShowOrder(window.location.hash === "#order");
       setShowGames(window.location.hash === "#games");
       setShowCommunity(
         window.location.hash === "#community" || window.location.hash === "",
@@ -182,31 +186,22 @@ export default function App() {
     return () => window.removeEventListener("popstate", syncPageFromUrl);
   }, []);
 
-  useEffect(() => {
-    if (showCommunity || showProducts || showAbout || showGames || window.location.hash !== "#order") return;
-    const frame = window.requestAnimationFrame(() => {
-      document.getElementById("order")?.scrollIntoView({ behavior: "smooth" });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [showAbout, showCommunity, showProducts, showGames]);
-
   function navigateTo(
-    page: "shop" | "community" | "products" | "about" | "inventory" | "games",
-    destination = "top",
+    page: "shop" | "community" | "products" | "about" | "inventory" | "games" | "order",
   ) {
     const hash =
       page === "games"
         ? "#games"
-        : page === "community"
-          ? "#community"
-          : page === "inventory"
-            ? "#inventory"
-            : page === "products"
-              ? "#products"
-              : page === "about"
-                ? "#about"
-                : destination === "order"
-                  ? "#order"
+        : page === "order"
+          ? "#order"
+          : page === "community"
+            ? "#community"
+            : page === "inventory"
+              ? "#inventory"
+              : page === "products"
+                ? "#products"
+                : page === "about"
+                  ? "#about"
                   : "#top";
     if (window.location.hash !== hash) {
       window.history.pushState(null, "", hash);
@@ -215,7 +210,15 @@ export default function App() {
     setShowInventory(page === "inventory");
     setShowProducts(page === "products");
     setShowAbout(page === "about");
+    setShowOrder(page === "order");
     setShowGames(page === "games");
+    window.scrollTo(0, 0);
+  }
+
+  function openOrder(pack?: PackId) {
+    if (pack) setSelectedPack(pack);
+    if (!user) setGuest(true);
+    navigateTo("order");
   }
 
   async function signOut() {
@@ -255,16 +258,32 @@ export default function App() {
           if (!user) setGuest(true);
           navigateTo("shop");
         }}
-        onShop={() => {
-          if (!user) setGuest(true);
-          navigateTo("shop", "order");
-        }}
+        onShop={() => openOrder()}
         onClaimOrder={(payload) => {
           setSelectedPack(payload.packId);
           setClaimedOrder(payload);
           if (!user) setGuest(true);
-          navigateTo("shop", "order");
+          navigateTo("order");
         }}
+      />
+    );
+  }
+
+  if (showOrder) {
+    return (
+      <OrderPage
+        initialPack={selectedPack}
+        claimedOrder={claimedOrder}
+        onClearClaimedOrder={() => setClaimedOrder(null)}
+        onHome={() => {
+          if (!user) setGuest(true);
+          navigateTo("shop");
+        }}
+        onProducts={() => {
+          if (!user) setGuest(true);
+          navigateTo("products");
+        }}
+        onGames={() => navigateTo("games")}
       />
     );
   }
@@ -334,10 +353,7 @@ export default function App() {
       return (
         <ProductsPage
           onHome={() => navigateTo("shop")}
-          onOrder={(pack) => {
-            setSelectedPack(pack);
-            navigateTo("shop", "order");
-          }}
+          onOrder={(pack) => openOrder(pack)}
         />
       );
     }
@@ -353,23 +369,18 @@ export default function App() {
     }
 
     return (
-      <>
-        <ShopPage
-          initialPack={selectedPack}
-          claimedOrder={claimedOrder}
-          arcadePoints={arcadePoints}
-          onClearClaimedOrder={() => setClaimedOrder(null)}
-          onGames={() => navigateTo("games")}
-          onProducts={() => navigateTo("products")}
-          onAbout={() => navigateTo("about")}
-          onCommunity={() => navigateTo("community")}
-          onSignOut={signOut}
-          onStaffLogin={() => navigateTo("inventory")}
-          onInventory={inventoryAccess ? () => navigateTo("inventory") : undefined}
-          accountNotice={notice}
-        />
-        <GamesLauncher onClick={() => navigateTo("games")} points={arcadePoints} />
-      </>
+      <ShopPage
+        arcadePoints={arcadePoints}
+        onOrder={openOrder}
+        onGames={() => navigateTo("games")}
+        onProducts={() => navigateTo("products")}
+        onAbout={() => navigateTo("about")}
+        onCommunity={() => navigateTo("community")}
+        onSignOut={signOut}
+        onStaffLogin={() => navigateTo("inventory")}
+        onInventory={inventoryAccess ? () => navigateTo("inventory") : undefined}
+        accountNotice={notice}
+      />
     );
   }
 
@@ -396,10 +407,7 @@ export default function App() {
     return (
       <ProductsPage
         onHome={() => navigateTo("shop")}
-        onOrder={(pack) => {
-          setSelectedPack(pack);
-          navigateTo("shop", "order");
-        }}
+        onOrder={(pack) => openOrder(pack)}
       />
     );
   }
@@ -423,29 +431,24 @@ export default function App() {
   }
 
   return (
-    <>
-      <ShopPage
-        initialPack={selectedPack}
-        claimedOrder={claimedOrder}
-        arcadePoints={arcadePoints}
-        onClearClaimedOrder={() => setClaimedOrder(null)}
-        onGames={() => navigateTo("games")}
-        onProducts={() => navigateTo("products")}
-        onAbout={() => navigateTo("about")}
-        onCommunity={user ? () => navigateTo("community") : undefined}
-        onAccount={
-          user
-            ? undefined
-            : () => {
-                setGuest(false);
-                window.scrollTo(0, 0);
-              }
-        }
-        onSignOut={user ? signOut : undefined}
-        onStaffLogin={!user ? () => navigateTo("inventory") : undefined}
-        accountNotice={notice}
-      />
-      <GamesLauncher onClick={() => navigateTo("games")} points={arcadePoints} />
-    </>
+    <ShopPage
+      arcadePoints={arcadePoints}
+      onOrder={openOrder}
+      onGames={() => navigateTo("games")}
+      onProducts={() => navigateTo("products")}
+      onAbout={() => navigateTo("about")}
+      onCommunity={user ? () => navigateTo("community") : undefined}
+      onAccount={
+        user
+          ? undefined
+          : () => {
+              setGuest(false);
+              window.scrollTo(0, 0);
+            }
+      }
+      onSignOut={user ? signOut : undefined}
+      onStaffLogin={!user ? () => navigateTo("inventory") : undefined}
+      accountNotice={notice}
+    />
   );
 }
