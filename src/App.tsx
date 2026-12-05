@@ -3,6 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import { AboutPage } from "./components/about-page";
 import { AuthPage } from "./components/auth-page";
 import { CommunityPage } from "./components/community-page";
+import { DownloadPage } from "./components/download-page";
 import { GamePage, type OrderClaimPayload } from "./components/game-page";
 import { OrderPage } from "./components/order-page";
 import { ProductsPage } from "./components/products-page";
@@ -40,6 +41,7 @@ export default function App() {
     () => window.location.hash === "#about",
   );
   const [showOrder, setShowOrder] = useState(() => window.location.hash === "#order");
+  const [showDownload, setShowDownload] = useState(() => window.location.hash === "#download");
   const [showGames, setShowGames] = useState(() => window.location.hash === "#games");
   const [selectedPack, setSelectedPack] = useState<PackId>("snack");
   const [claimedOrder, setClaimedOrder] = useState<OrderClaimPayload | null>(null);
@@ -81,6 +83,7 @@ export default function App() {
           setShowAuth(false);
           setShowGames(false);
           setShowOrder(false);
+          setShowDownload(false);
           if (window.location.hash === "#inventory") {
             setShowCommunity(false);
             setShowInventory(true);
@@ -165,6 +168,7 @@ export default function App() {
       setShowAbout(window.location.hash === "#about");
       setShowInventory(window.location.hash === "#inventory");
       setShowOrder(window.location.hash === "#order");
+      setShowDownload(window.location.hash === "#download");
       setShowGames(window.location.hash === "#games");
       setShowCommunity(window.location.hash === "#community");
       setShowAuth(window.location.hash === "#account" || window.location.hash === "#login");
@@ -175,24 +179,26 @@ export default function App() {
   }, []);
 
   function navigateTo(
-    page: "shop" | "community" | "products" | "about" | "inventory" | "games" | "order" | "account",
+    page: "shop" | "community" | "products" | "about" | "inventory" | "games" | "order" | "download" | "account",
   ) {
     const hash =
       page === "games"
         ? "#games"
         : page === "order"
           ? "#order"
-          : page === "community"
-            ? "#community"
-            : page === "inventory"
-              ? "#inventory"
-              : page === "products"
-                ? "#products"
-                : page === "about"
-                  ? "#about"
-                  : page === "account"
-                    ? "#account"
-                    : "#top";
+          : page === "download"
+            ? "#download"
+            : page === "community"
+              ? "#community"
+              : page === "inventory"
+                ? "#inventory"
+                : page === "products"
+                  ? "#products"
+                  : page === "about"
+                    ? "#about"
+                    : page === "account"
+                      ? "#account"
+                      : "#top";
     if (window.location.hash !== hash) {
       window.history.pushState(null, "", hash);
     }
@@ -201,6 +207,7 @@ export default function App() {
     setShowProducts(page === "products");
     setShowAbout(page === "about");
     setShowOrder(page === "order");
+    setShowDownload(page === "download");
     setShowGames(page === "games");
     setShowAuth(page === "account");
     window.scrollTo(0, 0);
@@ -251,6 +258,16 @@ export default function App() {
           setClaimedOrder(payload);
           navigateTo("order");
         }}
+      />
+    );
+  }
+
+  if (showDownload) {
+    return (
+      <DownloadPage
+        onHome={() => navigateTo("shop")}
+        onOrder={() => openOrder()}
+        onGames={() => navigateTo("games")}
       />
     );
   }
@@ -348,6 +365,7 @@ export default function App() {
       <ShopPage
         arcadePoints={arcadePoints}
         onOrder={openOrder}
+        onDownload={() => navigateTo("download")}
         onGames={() => navigateTo("games")}
         onProducts={() => navigateTo("products")}
         onAbout={() => navigateTo("about")}
@@ -406,6 +424,7 @@ export default function App() {
     <ShopPage
       arcadePoints={arcadePoints}
       onOrder={openOrder}
+      onDownload={() => navigateTo("download")}
       onGames={() => navigateTo("games")}
       onProducts={() => navigateTo("products")}
       onAbout={() => navigateTo("about")}

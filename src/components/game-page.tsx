@@ -7,6 +7,8 @@ import {
   Flame,
   Gamepad2,
   History,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
   RotateCw,
@@ -17,6 +19,7 @@ import {
   Volume2,
   VolumeX,
   Wind,
+  X,
   Zap,
 } from "lucide-react";
 import { asset, SHOP, type PackId } from "@/lib/shop";
@@ -105,19 +108,16 @@ export type OrderClaimPayload = {
   code: string;
 };
 
-const ARENA_W = 920;
-const ARENA_H = 540;
-const PLAYER_Y = 472;
 const PLAYER_RADIUS = 38;
 const DASH_DURATION = 0.21;
 const DASH_COOLDOWN = 1.6;
-const WAVE_INTERVAL = 12; // Escalate danger tier every 12 seconds
+const WAVE_INTERVAL = 12;
 
-const STARS = Array.from({ length: 48 }, (_, i) => ({
-  x: (i * 193 + 47) % ARENA_W,
-  y: (i * 109 + 19) % (ARENA_H - 90),
-  r: i % 5 === 0 ? 2.1 : i % 3 === 0 ? 1.4 : 0.9,
-  speed: 25 + (i % 6) * 18,
+const STARS = Array.from({ length: 64 }, (_, i) => ({
+  u: ((i * 193 + 47) % 1000) / 1000,
+  v: ((i * 109 + 19) % 1000) / 1000,
+  r: i % 5 === 0 ? 2.2 : i % 3 === 0 ? 1.5 : 0.9,
+  speed: 26 + (i % 6) * 20,
   gold: i % 3 === 0,
 }));
 
@@ -137,18 +137,17 @@ function drawDhungroPipe(
   ctx.rotate(angle);
 
   if (royal) {
-    // Radiant golden aura for Royal Crown Dhungro
-    const halo = ctx.createRadialGradient(0, 0, 6, 0, 0, 32);
-    halo.addColorStop(0, "rgba(255, 232, 120, 0.7)");
+    const halo = ctx.createRadialGradient(0, 0, 6, 0, 0, 34);
+    halo.addColorStop(0, "rgba(255, 232, 120, 0.75)");
     halo.addColorStop(1, "rgba(255, 190, 60, 0)");
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(0, 0, 32, 0, Math.PI * 2);
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  const w = royal ? 42 : 34;
-  const h = royal ? 19 : 15;
+  const w = royal ? 44 : 36;
+  const h = royal ? 20 : 16;
   const grad = ctx.createLinearGradient(-w / 2, -h / 2, -w / 2, h / 2);
   if (royal) {
     grad.addColorStop(0, "#fff8c7");
@@ -167,7 +166,6 @@ function drawDhungroPipe(
   ctx.roundRect(-w / 2, -h / 2, w, h, h / 2);
   ctx.fill();
 
-  // Crispy puff ridges
   ctx.shadowBlur = 0;
   ctx.strokeStyle = "rgba(130, 52, 8, 0.35)";
   ctx.lineWidth = 1.6;
@@ -178,13 +176,11 @@ function drawDhungroPipe(
     ctx.stroke();
   }
 
-  // Hollow pipe opening at the right end (signature Dhungro pipe look!)
   ctx.fillStyle = "#5c2708";
   ctx.beginPath();
   ctx.ellipse(w / 2 - 4, 0, 3.3, h / 2 - 2.6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Specular highlight
   ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
   ctx.beginPath();
   ctx.roundRect(-w / 2 + 5, -h / 2 + 2.2, w - 14, 3, 2);
@@ -223,25 +219,20 @@ function drawShieldCore(ctx: CanvasRenderingContext2D, x: number, y: number, ela
   ctx.restore();
 }
 
-function drawBlazingChili(
-  ctx: CanvasRenderingContext2D,
-  item: Entity,
-  elapsed: number,
-) {
+function drawBlazingChili(ctx: CanvasRenderingContext2D, item: Entity, elapsed: number) {
   ctx.save();
   ctx.translate(item.x, item.y);
 
   if (item.kind === "meteor") {
-    // Supersonic meteor fireball
-    const trail = ctx.createLinearGradient(0, -52, 0, 18);
+    const trail = ctx.createLinearGradient(0, -56, 0, 18);
     trail.addColorStop(0, "rgba(255, 68, 34, 0)");
-    trail.addColorStop(0.6, "rgba(255, 115, 36, 0.7)");
+    trail.addColorStop(0.6, "rgba(255, 115, 36, 0.72)");
     trail.addColorStop(1, "#fff0a8");
     ctx.fillStyle = trail;
     ctx.beginPath();
-    ctx.moveTo(-13, 0);
-    ctx.lineTo(0, -56);
-    ctx.lineTo(13, 0);
+    ctx.moveTo(-14, 0);
+    ctx.lineTo(0, -60);
+    ctx.lineTo(14, 0);
     ctx.closePath();
     ctx.fill();
 
@@ -287,15 +278,11 @@ function drawBlazingChili(
     return;
   }
 
-  // Stylized blazing Naga Chili (straight or zigzag)
   ctx.rotate(item.angle);
   const flicker = 0.85 + Math.sin(elapsed * 28 + item.phase) * 0.2;
-
-  // Flame halo
   ctx.shadowColor = item.kind === "zigzag" ? "#ff2674" : "#ff4526";
   ctx.shadowBlur = 18 * flicker;
 
-  // Green stem
   ctx.strokeStyle = "#4ade80";
   ctx.lineWidth = 3;
   ctx.lineCap = "round";
@@ -304,7 +291,6 @@ function drawBlazingChili(
   ctx.quadraticCurveTo(5, -21, 9, -18);
   ctx.stroke();
 
-  // Curved fiery chili body
   const chiliGrad = ctx.createLinearGradient(0, -14, 0, 18);
   if (item.kind === "zigzag") {
     chiliGrad.addColorStop(0, "#ff2a6d");
@@ -324,7 +310,6 @@ function drawBlazingChili(
   ctx.closePath();
   ctx.fill();
 
-  // Gloss highlight
   ctx.shadowBlur = 0;
   ctx.strokeStyle = "rgba(255, 255, 255, 0.48)";
   ctx.lineWidth = 1.6;
@@ -339,6 +324,7 @@ function drawBlazingChili(
 function drawPlayerBasket(
   ctx: CanvasRenderingContext2D,
   x: number,
+  y: number,
   vx: number,
   dashing: boolean,
   hasShield: boolean,
@@ -347,30 +333,26 @@ function drawPlayerBasket(
   elapsed: number,
 ) {
   ctx.save();
-  ctx.translate(x, PLAYER_Y);
+  ctx.translate(x, y);
 
-  // Subtle blink during post-hit invulnerability
   if (invuln && !dashing && Math.floor(elapsed * 20) % 2 === 0) {
     ctx.globalAlpha = 0.45;
   }
 
-  // Slight tilt into movement direction
   const tilt = Math.max(-0.22, Math.min(0.22, vx * 0.00028));
   ctx.rotate(tilt);
 
-  // Dash flame jet glow underneath
   if (dashing) {
-    const aura = ctx.createRadialGradient(0, 0, 10, 0, 0, 62);
+    const aura = ctx.createRadialGradient(0, 0, 10, 0, 0, 64);
     aura.addColorStop(0, "rgba(255, 232, 120, 0.72)");
     aura.addColorStop(0.6, "rgba(255, 118, 42, 0.35)");
     aura.addColorStop(1, "rgba(255, 118, 42, 0)");
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(0, 0, 62, 0, Math.PI * 2);
+    ctx.arc(0, 0, 64, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Energy Shield Dome
   if (hasShield) {
     ctx.save();
     ctx.strokeStyle = "rgba(103, 232, 249, 0.92)";
@@ -385,7 +367,6 @@ function drawPlayerBasket(
     ctx.restore();
   }
 
-  // Woven Golden Dhungro Basket body
   ctx.shadowColor = dashing ? "#ffdd66" : "rgba(255, 192, 74, 0.55)";
   ctx.shadowBlur = dashing ? 26 : 14;
 
@@ -403,7 +384,6 @@ function drawPlayerBasket(
   ctx.closePath();
   ctx.fill();
 
-  // Woven criss-cross stripes
   ctx.shadowBlur = 0;
   ctx.strokeStyle = "rgba(75, 29, 6, 0.42)";
   ctx.lineWidth = 2;
@@ -418,14 +398,12 @@ function drawPlayerBasket(
   }
   ctx.stroke();
 
-  // Rim highlight
   ctx.fillStyle = "#fff1b8";
   ctx.beginPath();
   ctx.roundRect(-39, -18, 78, 9, 5);
   ctx.fill();
 
-  // Mini Dash Cooldown bar underneath basket
-  ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
   ctx.beginPath();
   ctx.roundRect(-24, 31, 48, 4.5, 3);
   ctx.fill();
@@ -448,13 +426,14 @@ export function GamePage({
 }) {
   const [saved, setSaved] = useState<SavedArcadeState>(readArcadeState);
   const [phase, setPhase] = useState<"idle" | "playing" | "paused" | "over">("idle");
-  const [muted, setMuted] = useState(false);
+  const [activePanel, setActivePanel] = useState<"none" | "store" | "history">("none");
   const [historyTab, setHistoryTab] = useState<"runs" | "purchases">("runs");
+  const [muted, setMuted] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [pendingReward, setPendingReward] = useState<DhungroReward | null>(null);
   const [recentPurchase, setRecentPurchase] = useState<DhungroPurchase | null>(null);
   const [lastSummary, setLastSummary] = useState<RunSummary | null>(null);
 
-  // Live HUD state synced smoothly
   const [hud, setHud] = useState({
     score: 0,
     lives: 3,
@@ -466,16 +445,20 @@ export function GamePage({
     wind: 0,
   });
 
-  const arenaRef = useRef<HTMLElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const keysRef = useRef(new Set<string>());
   const pointerTargetXRef = useRef<number | null>(null);
   const dashRequestedRef = useRef(false);
   const pausedRef = useRef(false);
 
-  // Mutable high-frequency game simulation refs
+  const dimsRef = useRef({
+    w: typeof window !== "undefined" ? window.innerWidth : 1024,
+    h: typeof window !== "undefined" ? window.innerHeight : 720,
+  });
+
   const simRef = useRef({
-    playerX: ARENA_W / 2,
+    playerX: (typeof window !== "undefined" ? window.innerWidth : 1024) / 2,
     playerVx: 0,
     lives: 3,
     score: 0,
@@ -498,8 +481,8 @@ export function GamePage({
     windTarget: 0,
     windTimer: 2.2,
     spawnTimer: 0,
-    meteorTimer: 2.8,
-    crossfireTimer: 4.5,
+    meteorTimer: 2.0,
+    crossfireTimer: 3.6,
     nextId: 1,
     items: [] as Entity[],
     telegraphs: [] as Telegraph[],
@@ -517,8 +500,50 @@ export function GamePage({
   }, [muted]);
 
   useEffect(() => {
-    pausedRef.current = phase === "paused";
-  }, [phase]);
+    pausedRef.current = phase === "paused" || activePanel !== "none";
+  }, [phase, activePanel]);
+
+  useEffect(() => {
+    const syncFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", syncFs);
+    return () => document.removeEventListener("fullscreenchange", syncFs);
+  }, []);
+
+  // Track full viewport size cleanly on resize / orientation change
+  useEffect(() => {
+    const updateDims = () => {
+      const w = Math.max(320, window.innerWidth);
+      const h = Math.max(420, window.innerHeight);
+      dimsRef.current = { w, h };
+      simRef.current.playerX = Math.max(44, Math.min(w - 44, simRef.current.playerX));
+      if (canvasRef.current) {
+        renderCanvas(canvasRef.current, simRef.current);
+      }
+    };
+    updateDims();
+    window.addEventListener("resize", updateDims);
+    return () => window.removeEventListener("resize", updateDims);
+  }, []);
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    } else {
+      void rootRef.current?.requestFullscreen?.().catch(() => {});
+    }
+  }
+
+  function exitGamePage() {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    }
+    onHome();
+  }
+
+  function openPanel(panel: "store" | "history") {
+    if (phase === "playing") setPhase("paused");
+    setActivePanel(panel);
+  }
 
   function addParticles(x: number, y: number, color: string, count: number, speed = 220) {
     const list = simRef.current.particles;
@@ -532,11 +557,11 @@ export function GamePage({
         vy: Math.sin(a) * spd - 40,
         life: 0.35 + Math.random() * 0.35,
         maxLife: 0.7,
-        size: 2.2 + Math.random() * 4.2,
+        size: 2.4 + Math.random() * 4.2,
         color,
       });
     }
-    if (list.length > 180) list.splice(0, list.length - 180);
+    if (list.length > 200) list.splice(0, list.length - 200);
   }
 
   function addPopup(x: number, y: number, text: string, color: string, scale = 1) {
@@ -552,13 +577,19 @@ export function GamePage({
   }
 
   function triggerDash() {
-    if (phase !== "playing") return;
+    if (phase !== "playing" || activePanel !== "none") return;
     dashRequestedRef.current = true;
   }
 
   function startGame() {
+    // Enter native fullscreen seamlessly if supported by browser
+    if (!document.fullscreenElement) {
+      void rootRef.current?.requestFullscreen?.().catch(() => {});
+    }
+
+    const { w } = dimsRef.current;
     const s = simRef.current;
-    s.playerX = ARENA_W / 2;
+    s.playerX = w / 2;
     s.playerVx = 0;
     s.lives = 3;
     s.score = 0;
@@ -578,11 +609,11 @@ export function GamePage({
     s.hitFlash = 0;
     s.tierFlash = 0.8;
     s.wind = 0;
-    s.windTarget = (Math.random() < 0.5 ? -1 : 1) * 70;
+    s.windTarget = (Math.random() < 0.5 ? -1 : 1) * 75;
     s.windTimer = 3.2;
     s.spawnTimer = 0;
-    s.meteorTimer = 1.9; // Sniper meteor strikes VERY EARLY!
-    s.crossfireTimer = 3.8; // Crossfire barrage early!
+    s.meteorTimer = 1.8;
+    s.crossfireTimer = 3.4;
     s.items = [];
     s.telegraphs = [];
     s.particles = [];
@@ -591,17 +622,18 @@ export function GamePage({
     pointerTargetXRef.current = null;
     dashRequestedRef.current = false;
 
-    // Immediate opening volley so second 0 is already intense!
-    for (let i = 0; i < 4; i += 1) {
-      const isChili = i !== 1;
-      const x = 110 + i * 225 + (Math.random() * 50 - 25);
+    // Brutal opening volley right from second 0 across full screen width!
+    const cols = Math.max(4, Math.min(7, Math.floor(w / 180)));
+    for (let i = 0; i < cols; i += 1) {
+      const isChili = i !== Math.floor(cols / 2);
+      const x = ((i + 0.5) / cols) * (w - 80) + 40;
       s.items.push({
         id: s.nextId++,
         x,
-        y: -25 - i * 48,
+        y: -25 - i * 44,
         vx: 0,
-        vy: isChili ? 560 + Math.random() * 140 : 480,
-        kind: isChili ? (i === 2 ? "zigzag" : "chili") : "puff",
+        vy: isChili ? 560 + Math.random() * 150 : 480,
+        kind: isChili ? (i % 2 === 0 ? "zigzag" : "chili") : "puff",
         radius: isChili ? 18 : 22,
         angle: Math.random() * Math.PI,
         spin: (Math.random() - 0.5) * 6,
@@ -610,6 +642,7 @@ export function GamePage({
       });
     }
 
+    setActivePanel("none");
     setLastSummary(null);
     setHud({
       score: 0,
@@ -623,74 +656,72 @@ export function GamePage({
     });
     setPhase("playing");
     arcadeSound.playTierUp();
-    requestAnimationFrame(() => arenaRef.current?.focus());
+    requestAnimationFrame(() => rootRef.current?.focus());
   }
 
-  // Render helper used both in live loop & idle preview
   function renderCanvas(canvas: HTMLCanvasElement, s: typeof simRef.current) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    const { w, h } = dimsRef.current;
+    const playerY = h - 108;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    if (canvas.width !== ARENA_W * ratio || canvas.height !== ARENA_H * ratio) {
-      canvas.width = ARENA_W * ratio;
-      canvas.height = ARENA_H * ratio;
+    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
     }
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-    // Screen shake transform
-    const shakeMag = s.shake > 0 ? s.shake * 12 : 0;
+    const shakeMag = s.shake > 0 ? s.shake * 13 : 0;
     const ox = shakeMag ? (Math.random() - 0.5) * shakeMag : 0;
     const oy = shakeMag ? (Math.random() - 0.5) * shakeMag : 0;
     ctx.save();
     ctx.translate(ox, oy);
 
-    // Dynamic volcano-night arcade sky shifts hotter with higher danger tier
-    const sky = ctx.createLinearGradient(0, 0, 0, ARENA_H);
+    // Dynamic full-screen volcanic sky
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
     if (s.tier >= 4) {
-      sky.addColorStop(0, "#170517");
+      sky.addColorStop(0, "#140416");
       sky.addColorStop(0.55, "#590b2a");
       sky.addColorStop(1, "#c42818");
     } else if (s.tier === 3) {
-      sky.addColorStop(0, "#1c0929");
+      sky.addColorStop(0, "#1a0828");
       sky.addColorStop(0.58, "#631444");
       sky.addColorStop(1, "#d94126");
     } else if (s.tier === 2) {
-      sky.addColorStop(0, "#1e0c33");
+      sky.addColorStop(0, "#1c0b31");
       sky.addColorStop(0.58, "#58174f");
       sky.addColorStop(1, "#cf482d");
     } else {
-      sky.addColorStop(0, "#1d0e36");
-      sky.addColorStop(0.58, "#4b1852");
-      sky.addColorStop(1, "#bd4934");
+      sky.addColorStop(0, "#160a2c");
+      sky.addColorStop(0.58, "#45154d");
+      sky.addColorStop(1, "#b84531");
     }
     ctx.fillStyle = sky;
-    ctx.fillRect(-20, -20, ARENA_W + 40, ARENA_H + 40);
+    ctx.fillRect(-20, -20, w + 40, h + 40);
 
-    // Slow-motion frost tint when Frost Shield slows hazards
     if (s.slowMoTimer > 0) {
       ctx.fillStyle = `rgba(34, 211, 238, ${Math.min(0.18, s.slowMoTimer * 0.1)})`;
-      ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+      ctx.fillRect(0, 0, w, h);
     }
 
-    // Parallax stars & rising embers
     const speedFactor = 1 + (s.tier - 1) * 0.65;
     for (const st of STARS) {
-      const sy = (st.y + s.elapsed * st.speed * speedFactor) % (ARENA_H - 60);
+      const sx = st.u * w;
+      const sy = (st.v * h + s.elapsed * st.speed * speedFactor) % h;
       ctx.globalAlpha = st.gold ? 0.45 : 0.28;
       ctx.fillStyle = st.gold ? "#ffdf78" : "#ffffff";
       ctx.beginPath();
-      ctx.arc(st.x, sy, st.r, 0, Math.PI * 2);
+      ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
 
-    // Speed lines on sides at Tier 2+
     if (s.tier >= 2) {
       ctx.strokeStyle = "rgba(255, 200, 120, 0.12)";
       ctx.lineWidth = 2;
       for (let i = 0; i < 8; i += 1) {
-        const lx = i < 4 ? 14 + i * 16 : ARENA_W - 14 - (i - 4) * 16;
-        const ly = ((s.elapsed * (460 + i * 55) + i * 90) % (ARENA_H + 120)) - 100;
+        const lx = i < 4 ? 14 + i * 16 : w - 14 - (i - 4) * 16;
+        const ly = ((s.elapsed * (460 + i * 55) + i * 90) % (h + 120)) - 100;
         ctx.beginPath();
         ctx.moveTo(lx, ly);
         ctx.lineTo(lx, ly + 65);
@@ -698,98 +729,89 @@ export function GamePage({
       }
     }
 
-    // Wind streaks when cross-wind is active
     if (Math.abs(s.wind) > 25) {
       ctx.strokeStyle = "rgba(255, 240, 210, 0.14)";
       ctx.lineWidth = 1.5;
       const dir = Math.sign(s.wind);
       for (let i = 0; i < 6; i += 1) {
-        const wy = 90 + i * 68;
-        const wx = ((s.elapsed * s.wind * 2.8 + i * 170) % (ARENA_W + 180) + (ARENA_W + 180)) % (ARENA_W + 180) - 90;
+        const wy = 110 + i * ((h - 220) / 6);
+        const wx = ((s.elapsed * s.wind * 2.8 + i * 190) % (w + 180) + (w + 180)) % (w + 180) - 90;
         ctx.beginPath();
         ctx.moveTo(wx, wy);
-        ctx.lineTo(wx + dir * 64, wy);
+        ctx.lineTo(wx + dir * 68, wy);
         ctx.stroke();
       }
     }
 
-    // Horizon glow & player lane track
-    ctx.fillStyle = "rgba(255, 186, 82, 0.15)";
+    // Horizon glow & player lane line
+    ctx.fillStyle = "rgba(255, 186, 82, 0.14)";
     ctx.beginPath();
-    ctx.ellipse(ARENA_W / 2, ARENA_H - 25, 560, 96, 0, 0, Math.PI * 2);
+    ctx.ellipse(w / 2, h - 15, w * 0.65, 110, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = "rgba(255, 232, 180, 0.24)";
+    ctx.strokeStyle = "rgba(255, 232, 180, 0.22)";
     ctx.setLineDash([10, 12]);
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(28, PLAYER_Y - 22);
-    ctx.lineTo(ARENA_W - 28, PLAYER_Y - 22);
+    ctx.moveTo(20, playerY - 22);
+    ctx.lineTo(w - 20, playerY - 22);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Laser targeting telegraphs for incoming Meteor Chillies!
+    // Laser meteor warnings
     for (const tel of s.telegraphs) {
       const progress = 1 - tel.ttl / tel.maxTtl;
       const blink = 0.45 + 0.55 * Math.abs(Math.sin(progress * Math.PI * 6));
       ctx.save();
-      const beam = ctx.createLinearGradient(tel.x, 0, tel.x, ARENA_H);
+      const beam = ctx.createLinearGradient(tel.x, 0, tel.x, h);
       beam.addColorStop(0, `rgba(255, 48, 72, ${0.55 * blink})`);
       beam.addColorStop(1, `rgba(255, 48, 72, ${0.06 * blink})`);
       ctx.fillStyle = beam;
-      ctx.fillRect(tel.x - 16, 0, 32, ARENA_H);
+      ctx.fillRect(tel.x - 16, 0, 32, h);
 
       ctx.strokeStyle = `rgba(255, 110, 110, ${0.9 * blink})`;
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 6]);
       ctx.beginPath();
       ctx.moveTo(tel.x, 0);
-      ctx.lineTo(tel.x, ARENA_H);
+      ctx.lineTo(tel.x, h);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Warning reticle at top
       ctx.fillStyle = "#ff2e4c";
       ctx.beginPath();
-      ctx.arc(tel.x, 28, 12, 0, Math.PI * 2);
+      ctx.arc(tel.x, 78, 13, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#fff8e8";
       ctx.font = "900 15px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("!", tel.x, 29);
+      ctx.fillText("!", tel.x, 79);
       ctx.restore();
     }
 
-    // Dash afterimages
     for (const ghost of s.afterimages) {
       ctx.save();
       ctx.globalAlpha = ghost.alpha * 0.42;
       ctx.fillStyle = "#ffd966";
       ctx.beginPath();
-      ctx.roundRect(ghost.x - 32, PLAYER_Y - 14, 64, 34, 10);
+      ctx.roundRect(ghost.x - 32, playerY - 14, 64, 34, 10);
       ctx.fill();
       ctx.restore();
     }
 
-    // Falling entities
     for (const item of s.items) {
-      if (item.kind === "puff") {
-        drawDhungroPipe(ctx, item.x, item.y, item.angle, false);
-      } else if (item.kind === "royal") {
-        drawDhungroPipe(ctx, item.x, item.y, item.angle, true);
-      } else if (item.kind === "shield") {
-        drawShieldCore(ctx, item.x, item.y, s.elapsed);
-      } else {
-        drawBlazingChili(ctx, item, s.elapsed);
-      }
+      if (item.kind === "puff") drawDhungroPipe(ctx, item.x, item.y, item.angle, false);
+      else if (item.kind === "royal") drawDhungroPipe(ctx, item.x, item.y, item.angle, true);
+      else if (item.kind === "shield") drawShieldCore(ctx, item.x, item.y, s.elapsed);
+      else drawBlazingChili(ctx, item, s.elapsed);
     }
 
-    // Player basket
     const dashRatio = s.dashCooldown <= 0 ? 1 : 1 - s.dashCooldown / DASH_COOLDOWN;
     drawPlayerBasket(
       ctx,
       s.playerX,
+      playerY,
       s.playerVx,
       s.dashTimer > 0,
       s.shield,
@@ -798,7 +820,6 @@ export function GamePage({
       s.elapsed,
     );
 
-    // Particles
     for (const p of s.particles) {
       const alpha = Math.max(0, p.life / p.maxLife);
       ctx.globalAlpha = alpha;
@@ -809,86 +830,47 @@ export function GamePage({
     }
     ctx.globalAlpha = 1;
 
-    // Floating combat text popups
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (const pop of s.popups) {
       const alpha = Math.max(0, pop.life / pop.maxLife);
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = `900 ${Math.round(18 * pop.scale)}px system-ui, sans-serif`;
-      ctx.shadowColor = "rgba(0,0,0,0.65)";
+      ctx.font = `900 ${Math.round(19 * pop.scale)}px system-ui, sans-serif`;
+      ctx.shadowColor = "rgba(0,0,0,0.68)";
       ctx.shadowBlur = 8;
       ctx.fillStyle = pop.color;
       ctx.fillText(pop.text, pop.x, pop.y);
       ctx.restore();
     }
 
-    // Damage flash & Critical low-health pulse vignette
     if (s.hitFlash > 0) {
       ctx.fillStyle = `rgba(255, 36, 48, ${s.hitFlash * 0.42})`;
-      ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+      ctx.fillRect(0, 0, w, h);
     } else if (s.lives === 1) {
       const pulse = 0.14 + 0.1 * Math.sin(s.elapsed * 9);
-      const vig = ctx.createRadialGradient(ARENA_W / 2, ARENA_H / 2, 180, ARENA_W / 2, ARENA_H / 2, 520);
+      const vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.65);
       vig.addColorStop(0, "rgba(255, 0, 0, 0)");
       vig.addColorStop(1, `rgba(220, 20, 40, ${pulse})`);
       ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+      ctx.fillRect(0, 0, w, h);
     }
 
-    // Tier-up golden flare
     if (s.tierFlash > 0) {
       ctx.fillStyle = `rgba(255, 212, 92, ${s.tierFlash * 0.22})`;
-      ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+      ctx.fillRect(0, 0, w, h);
     }
-
-    // In-canvas arcade HUD
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.font = "800 18px system-ui, sans-serif";
-    ctx.fillStyle = "#fff8df";
-    const hearts = `${"♥".repeat(Math.max(0, s.lives))}${"♡".repeat(Math.max(0, 3 - s.lives))}`;
-    ctx.fillStyle = s.lives === 1 ? "#ff5b6e" : "#ff7b8a";
-    ctx.fillText(hearts, 22, 18);
-
-    // Tier pill in top-left next to hearts
-    const tierTxt = `LV.${s.tier} ${tierLabel(s.tier)}`;
-    ctx.font = "900 12px system-ui, sans-serif";
-    const pillW = ctx.measureText(tierTxt).width + 18;
-    ctx.fillStyle = s.tier >= 4 ? "rgba(239, 68, 68, 0.85)" : "rgba(255, 166, 43, 0.26)";
-    ctx.beginPath();
-    ctx.roundRect(96, 17, pillW, 23, 999);
-    ctx.fill();
-    ctx.fillStyle = "#fff5d6";
-    ctx.fillText(tierTxt, 105, 22);
-
-    // Combo badge in center top
-    if (s.combo >= 2) {
-      const mult = Math.min(5, 1 + Math.floor(s.combo / 4));
-      ctx.textAlign = "center";
-      ctx.font = "900 16px system-ui, sans-serif";
-      ctx.fillStyle = "#ffe066";
-      ctx.fillText(`${s.combo} COMBO · ×${mult}`, ARENA_W / 2, 18);
-    }
-
-    // Score & survival time top-right
-    ctx.textAlign = "right";
-    ctx.font = "800 17px system-ui, sans-serif";
-    ctx.fillStyle = "#fff8df";
-    ctx.fillText(`${Math.floor(s.elapsed)}s   ·   ${s.score.toLocaleString()} PTS`, ARENA_W - 22, 18);
 
     ctx.restore();
   }
 
-  // Initial static canvas paint when idle
   useEffect(() => {
     if (phase === "idle" && canvasRef.current) {
       renderCanvas(canvasRef.current, simRef.current);
     }
   }, [phase]);
 
-  // Main 60 FPS high-difficulty game loop
+  // 60FPS full-screen simulation loop
   useEffect(() => {
     if (phase !== "playing" && phase !== "paused") return;
 
@@ -896,12 +878,15 @@ export function GamePage({
       const k = event.key.toLowerCase();
       if (k === "p" || k === "escape") {
         event.preventDefault();
-        setPhase((cur) => (cur === "playing" ? "paused" : cur === "paused" ? "playing" : cur));
+        if (activePanel !== "none") {
+          setActivePanel("none");
+        } else {
+          setPhase((cur) => (cur === "playing" ? "paused" : cur === "paused" ? "playing" : cur));
+        }
         return;
       }
       if (pausedRef.current) return;
       if (["arrowleft", "arrowright", "a", "d", " ", "shift"].includes(k)) {
-        // Only intercept if user isn't typing in an input
         const tag = (document.activeElement?.tagName ?? "").toLowerCase();
         if (tag === "input" || tag === "textarea") return;
         event.preventDefault();
@@ -935,10 +920,11 @@ export function GamePage({
         return;
       }
 
+      const { w, h } = dimsRef.current;
+      const playerY = h - 108;
       const s = simRef.current;
       s.elapsed += rawDt;
 
-      // Danger Tier escalation every 12 seconds!
       const nextTier = 1 + Math.floor(s.elapsed / WAVE_INTERVAL);
       if (nextTier > s.tier) {
         s.tier = nextTier;
@@ -946,11 +932,10 @@ export function GamePage({
         s.score += waveBonus;
         s.tierFlash = 1;
         s.shake = Math.max(s.shake, 0.65);
-        addPopup(ARENA_W / 2, 165, `TIER ${s.tier}: ${tierLabel(s.tier)}! +${waveBonus}`, "#ffd858", 1.45);
+        addPopup(w / 2, h * 0.32, `TIER ${s.tier}: ${tierLabel(s.tier)}! +${waveBonus}`, "#ffd858", 1.5);
         arcadeSound.playTierUp();
       }
 
-      // Timers decay
       if (s.slowMoTimer > 0) s.slowMoTimer = Math.max(0, s.slowMoTimer - rawDt);
       if (s.dashCooldown > 0) s.dashCooldown = Math.max(0, s.dashCooldown - rawDt);
       if (s.dashTimer > 0) s.dashTimer = Math.max(0, s.dashTimer - rawDt);
@@ -959,16 +944,14 @@ export function GamePage({
       if (s.hitFlash > 0) s.hitFlash = Math.max(0, s.hitFlash - rawDt * 2.5);
       if (s.tierFlash > 0) s.tierFlash = Math.max(0, s.tierFlash - rawDt * 1.6);
 
-      // Dynamic cross-wind shifts (intensifies at higher tiers!)
       s.windTimer -= rawDt;
       if (s.windTimer <= 0) {
         s.windTimer = Math.max(2.0, 4.2 - s.tier * 0.35);
-        const maxWind = 65 + s.tier * 42;
+        const maxWind = 65 + s.tier * 44;
         s.windTarget = (Math.random() * 2 - 1) * maxWind;
       }
       s.wind += (s.windTarget - s.wind) * Math.min(1, rawDt * 2.2);
 
-      // Movement (Keyboard or direct Pointer/Touch tracking)
       const moveDir =
         Number(keysRef.current.has("arrowright") || keysRef.current.has("d")) -
         Number(keysRef.current.has("arrowleft") || keysRef.current.has("a"));
@@ -980,54 +963,51 @@ export function GamePage({
         if (Math.abs(diff) > 4) s.dashDir = Math.sign(diff);
       }
 
-      // Trigger Hyper-Dash
       if (dashRequestedRef.current) {
         dashRequestedRef.current = false;
         if (s.dashCooldown <= 0) {
           s.dashTimer = DASH_DURATION;
           s.dashCooldown = DASH_COOLDOWN;
           s.invulnTimer = Math.max(s.invulnTimer, DASH_DURATION + 0.06);
-          addParticles(s.playerX, PLAYER_Y, "#ffe066", 14, 240);
-          addPopup(s.playerX, PLAYER_Y - 40, "HYPER DASH!", "#ffe066", 0.95);
+          addParticles(s.playerX, playerY, "#ffe066", 14, 250);
+          addPopup(s.playerX, playerY - 42, "HYPER DASH!", "#ffe066", 0.95);
           arcadeSound.playDash();
         }
       }
 
       const prevX = s.playerX;
+      const speedScale = Math.max(0.85, Math.min(1.45, w / 920));
       if (s.dashTimer > 0) {
-        s.playerX += s.dashDir * 1420 * rawDt;
+        s.playerX += s.dashDir * 1450 * speedScale * rawDt;
         s.afterimages.push({ x: s.playerX, alpha: 0.9 });
       } else if (moveDir !== 0) {
-        s.playerX += moveDir * 720 * rawDt;
+        s.playerX += moveDir * 740 * speedScale * rawDt;
       } else if (pointerTargetXRef.current !== null) {
         const diff = pointerTargetXRef.current - s.playerX;
-        const maxStep = 940 * rawDt;
-        s.playerX += Math.max(-maxStep, Math.min(maxStep, diff * 16 * rawDt));
+        const maxStep = 1050 * speedScale * rawDt;
+        s.playerX += Math.max(-maxStep, Math.min(maxStep, diff * 18 * rawDt));
       }
 
-      s.playerX = Math.max(44, Math.min(ARENA_W - 44, s.playerX));
+      s.playerX = Math.max(44, Math.min(w - 44, s.playerX));
       s.playerVx = (s.playerX - prevX) / Math.max(rawDt, 0.001);
 
-      // Update afterimages
       for (let i = s.afterimages.length - 1; i >= 0; i -= 1) {
         s.afterimages[i].alpha -= rawDt * 5.2;
         if (s.afterimages[i].alpha <= 0) s.afterimages.splice(i, 1);
       }
 
-      // VERY HIGH DIFFICULTY SPAWNING RIGHT FROM SECOND 0!
+      // Scale spawn density smoothly to full screen width so wide screens stay intensely packed!
       const hazardTimeScale = s.slowMoTimer > 0 ? 0.5 : 1;
-      const baseSpawnInterval = Math.max(0.105, 0.205 - (s.tier - 1) * 0.022 - s.elapsed * 0.0012);
+      const widthDensity = Math.max(0.75, Math.min(1.5, w / 860));
+      const baseSpawnInterval = Math.max(0.085, (0.205 - (s.tier - 1) * 0.022 - s.elapsed * 0.0012) / widthDensity);
       s.spawnTimer -= rawDt * hazardTimeScale;
 
       while (s.spawnTimer <= 0) {
         s.spawnTimer += baseSpawnInterval;
-
-        // Burst spawn chance increases with tier (starts at 22% right from Tier 1!)
-        const burstCount = Math.random() < Math.min(0.55, 0.22 + (s.tier - 1) * 0.08) ? 2 : 1;
+        const burstCount = Math.random() < Math.min(0.55, 0.24 + (s.tier - 1) * 0.08) ? 2 : 1;
         for (let b = 0; b < burstCount; b += 1) {
           const roll = Math.random();
           let kind: ItemKind = "puff";
-          // ~53% hazards right from the start, scaling up to ~64% at high tiers!
           const hazardRatio = Math.min(0.64, 0.52 + (s.tier - 1) * 0.03);
           if (roll < hazardRatio) {
             kind = Math.random() < 0.38 + s.tier * 0.04 ? "zigzag" : "chili";
@@ -1039,10 +1019,11 @@ export function GamePage({
             kind = "puff";
           }
 
-          const x = 48 + Math.random() * (ARENA_W - 96);
+          const x = 44 + Math.random() * (w - 88);
+          const heightScale = Math.max(0.95, Math.min(1.45, h / 600));
           const baseSpeed = isHazard(kind)
-            ? 560 + Math.random() * 250 + (s.tier - 1) * 95 + s.elapsed * 3.8
-            : 430 + Math.random() * 170 + (s.tier - 1) * 55;
+            ? (560 + Math.random() * 250 + (s.tier - 1) * 95 + s.elapsed * 3.8) * heightScale
+            : (430 + Math.random() * 170 + (s.tier - 1) * 55) * heightScale;
 
           s.items.push({
             id: s.nextId++,
@@ -1060,28 +1041,28 @@ export function GamePage({
         }
       }
 
-      // Laser-telegraphed Sniper Ember Meteors (targets player's current lane!)
+      // Laser-telegraphed Sniper Ember Meteors
       s.meteorTimer -= rawDt * hazardTimeScale;
       if (s.meteorTimer <= 0) {
-        s.meteorTimer = Math.max(0.85, 2.5 - (s.tier - 1) * 0.35);
-        const lockX = Math.max(54, Math.min(ARENA_W - 54, s.playerX + (Math.random() - 0.5) * 34));
+        s.meteorTimer = Math.max(0.85, 2.4 - (s.tier - 1) * 0.34);
+        const lockX = Math.max(50, Math.min(w - 50, s.playerX + (Math.random() - 0.5) * 34));
         const ttl = Math.max(0.45, 0.68 - (s.tier - 1) * 0.04);
         s.telegraphs.push({ id: s.nextId++, x: lockX, ttl, maxTtl: ttl });
         arcadeSound.playWarning();
       }
 
-      // Crossfire sweeping diagonal spice orbs from arena edges!
+      // Sweeping diagonal crossfire orbs
       s.crossfireTimer -= rawDt * hazardTimeScale;
       if (s.crossfireTimer <= 0) {
-        s.crossfireTimer = Math.max(1.25, 3.4 - (s.tier - 1) * 0.42);
+        s.crossfireTimer = Math.max(1.2, 3.3 - (s.tier - 1) * 0.4);
         const fromLeft = Math.random() < 0.5;
-        const startX = fromLeft ? -16 : ARENA_W + 16;
-        const startY = 90 + Math.random() * 180;
-        const targetX = Math.max(80, Math.min(ARENA_W - 80, s.playerX));
+        const startX = fromLeft ? -16 : w + 16;
+        const startY = 100 + Math.random() * Math.max(140, h * 0.35);
+        const targetX = Math.max(60, Math.min(w - 60, s.playerX));
         const dx = targetX - startX;
-        const dy = PLAYER_Y - startY;
+        const dy = playerY - startY;
         const dist = Math.hypot(dx, dy) || 1;
-        const spd = 610 + s.tier * 75;
+        const spd = 630 + s.tier * 78;
         s.items.push({
           id: s.nextId++,
           x: startX,
@@ -1097,7 +1078,6 @@ export function GamePage({
         });
       }
 
-      // Update laser telegraphs -> spawn supersonic meteors
       for (let i = s.telegraphs.length - 1; i >= 0; i -= 1) {
         const tel = s.telegraphs[i];
         tel.ttl -= rawDt * hazardTimeScale;
@@ -1107,7 +1087,7 @@ export function GamePage({
             x: tel.x,
             y: -20,
             vx: 0,
-            vy: 1080 + s.tier * 110,
+            vy: (1100 + s.tier * 115) * Math.max(1, h / 620),
             kind: "meteor",
             radius: 17,
             angle: 0,
@@ -1119,7 +1099,6 @@ export function GamePage({
         }
       }
 
-      // Update entities & check collisions + graze near-misses
       const nextItems: Entity[] = [];
       for (const item of s.items) {
         const itemDt = isHazard(item.kind) ? rawDt * hazardTimeScale : rawDt;
@@ -1129,15 +1108,15 @@ export function GamePage({
         if (item.kind === "zigzag") {
           item.phase += itemDt * (6.2 + s.tier * 0.5);
           item.baseX += s.wind * 0.45 * itemDt;
-          item.x = Math.max(32, Math.min(ARENA_W - 32, item.baseX + Math.sin(item.phase) * (54 + s.tier * 7)));
+          item.x = Math.max(30, Math.min(w - 30, item.baseX + Math.sin(item.phase) * (54 + s.tier * 7)));
         } else if (item.kind === "crossfire") {
           item.x += item.vx * itemDt;
         } else if (item.kind !== "meteor") {
-          item.x = Math.max(28, Math.min(ARENA_W - 28, item.x + s.wind * 0.4 * itemDt));
+          item.x = Math.max(28, Math.min(w - 28, item.x + s.wind * 0.4 * itemDt));
         }
 
         const dx = item.x - s.playerX;
-        const dy = item.y - PLAYER_Y;
+        const dy = item.y - playerY;
         const dist = Math.hypot(dx, dy);
         const hitRadius = isHazard(item.kind) ? PLAYER_RADIUS * 0.68 + item.radius : PLAYER_RADIUS + item.radius;
 
@@ -1172,14 +1151,13 @@ export function GamePage({
             continue;
           }
 
-          // Hazard hit!
           if (s.invulnTimer <= 0) {
             if (s.shield) {
               s.shield = false;
               s.invulnTimer = 0.9;
               s.shake = 0.7;
-              addParticles(s.playerX, PLAYER_Y, "#67e8f9", 26, 320);
-              addPopup(s.playerX, PLAYER_Y - 34, "SHIELD BLOCKED!", "#67e8f9", 1.2);
+              addParticles(s.playerX, playerY, "#67e8f9", 26, 320);
+              addPopup(s.playerX, playerY - 34, "SHIELD BLOCKED!", "#67e8f9", 1.2);
               arcadeSound.playShieldBreak();
             } else {
               s.lives -= 1;
@@ -1187,42 +1165,32 @@ export function GamePage({
               s.invulnTimer = 1.05;
               s.shake = 1.15;
               s.hitFlash = 1;
-              addParticles(s.playerX, PLAYER_Y, "#ff3b2f", 30, 340);
-              addPopup(s.playerX, PLAYER_Y - 34, "-1 HEART!", "#ff6b7a", 1.25);
+              addParticles(s.playerX, playerY, "#ff3b2f", 30, 340);
+              addPopup(s.playerX, playerY - 34, "-1 HEART!", "#ff6b7a", 1.25);
               arcadeSound.playHit();
             }
             continue;
           }
         } else if (isHazard(item.kind) && !item.grazed && dist < hitRadius + 36) {
-          // Exciting Near-Miss / Graze reward!
           item.grazed = true;
           s.grazes += 1;
           s.combo += 1;
           s.maxCombo = Math.max(s.maxCombo, s.combo);
           s.dashCooldown = Math.max(0, s.dashCooldown - 0.35);
           s.score += 15;
-          addParticles(
-            (item.x + s.playerX) / 2,
-            (item.y + PLAYER_Y) / 2,
-            "#38bdf8",
-            7,
-            160,
-          );
-          addPopup(s.playerX, PLAYER_Y - 52, "GRAZE +15", "#7dd3fc", 0.88);
+          addParticles((item.x + s.playerX) / 2, (item.y + playerY) / 2, "#38bdf8", 7, 160);
+          addPopup(s.playerX, playerY - 52, "GRAZE +15", "#7dd3fc", 0.88);
           arcadeSound.playGraze();
         }
 
-        // Remove offscreen items
-        if (item.y < ARENA_H + 50 && item.x > -70 && item.x < ARENA_W + 70) {
+        if (item.y < h + 50 && item.x > -70 && item.x < w + 70) {
           nextItems.push(item);
-        } else if (item.kind === "royal" && item.y >= ARENA_H + 50) {
-          // Missing a Royal Dhungro cools down combo slightly
+        } else if (item.kind === "royal" && item.y >= h + 50) {
           s.combo = Math.max(0, Math.floor(s.combo / 2));
         }
       }
       s.items = nextItems;
 
-      // Update particles
       for (let i = s.particles.length - 1; i >= 0; i -= 1) {
         const p = s.particles[i];
         p.life -= rawDt;
@@ -1232,7 +1200,6 @@ export function GamePage({
         if (p.life <= 0) s.particles.splice(i, 1);
       }
 
-      // Update floating popups
       for (let i = s.popups.length - 1; i >= 0; i -= 1) {
         const pop = s.popups[i];
         pop.life -= rawDt;
@@ -1240,12 +1207,10 @@ export function GamePage({
         if (pop.life <= 0) s.popups.splice(i, 1);
       }
 
-      // Render smooth 60fps frame
       if (canvasRef.current) {
         renderCanvas(canvasRef.current, s);
       }
 
-      // Sync React HUD at ~15fps to avoid unnecessary React re-renders
       if (now - lastHudSync > 65) {
         lastHudSync = now;
         setHud({
@@ -1260,7 +1225,6 @@ export function GamePage({
         });
       }
 
-      // Game Over check
       if (s.lives <= 0) {
         const finalScore = s.score;
         const durationSec = Math.floor(s.elapsed);
@@ -1326,13 +1290,13 @@ export function GamePage({
       window.removeEventListener("keyup", handleKeyUp);
       keysRef.current.clear();
     };
-  }, [phase]);
+  }, [phase, activePanel]);
 
   function handleCanvasPointer(event: React.PointerEvent<HTMLCanvasElement>) {
-    if (phase !== "playing") return;
+    if (phase !== "playing" || activePanel !== "none") return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * ARENA_W;
-    pointerTargetXRef.current = Math.max(44, Math.min(ARENA_W - 44, x));
+    const x = ((event.clientX - rect.left) / rect.width) * dimsRef.current.w;
+    pointerTargetXRef.current = Math.max(44, Math.min(dimsRef.current.w - 44, x));
   }
 
   function confirmRedeem(reward: DhungroReward) {
@@ -1362,6 +1326,9 @@ export function GamePage({
   }
 
   function sendPurchaseToWebsiteOrder(purchase: DhungroPurchase) {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    }
     onClaimOrder({
       packId: purchase.packId,
       qty: purchase.qty,
@@ -1375,238 +1342,262 @@ export function GamePage({
   const progressPct = Math.min(100, Math.round((saved.points / nextUnlockReward.pointsCost) * 100));
 
   return (
-    <main className="game-page min-h-dvh" ref={arenaRef} tabIndex={-1} aria-label="Dhunro Inferno arcade game">
-      <div className="game-shell">
-        <header className="game-header">
-          <button type="button" className="game-back" onClick={onHome}>
-            <ArrowLeft size={18} />
-            <span>Back to pasal</span>
+    <main
+      ref={rootRef}
+      tabIndex={-1}
+      className="game-fs-stage"
+      aria-label="Dhunro Inferno full-screen arcade"
+    >
+      {/* Full-Viewport Edge-to-Edge Canvas */}
+      <canvas
+        ref={canvasRef}
+        className="game-fs-canvas"
+        onPointerDown={(e) => {
+          if (e.button === 2) triggerDash();
+          else handleCanvasPointer(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.buttons > 0 || e.pointerType === "mouse") handleCanvasPointer(e);
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          triggerDash();
+        }}
+        aria-label="Dhunro Inferno full-screen game arena"
+      />
+
+      {/* Sleek Translucent Floating Top HUD */}
+      <header className="game-fs-hud">
+        <div className="game-fs-hud-left">
+          <button type="button" className="game-fs-chip" onClick={exitGamePage}>
+            <ArrowLeft size={16} />
+            <span>Exit</span>
           </button>
-
-          <div className="game-brand">
-            <span className="game-brand-icon">
-              <Gamepad2 size={19} />
+          <span className="game-fs-hearts" aria-label={`${hud.lives} hearts left`}>
+            {"♥".repeat(Math.max(0, hud.lives))}
+            <span className="lost">{"♡".repeat(Math.max(0, 3 - hud.lives))}</span>
+          </span>
+          <span className="game-fs-tier">
+            <Flame size={13} /> LV.{hud.tier} {tierLabel(hud.tier)}
+          </span>
+          {hud.shield && (
+            <span className="shield-pill">
+              <Shield size={12} /> SHIELD
             </span>
-            <span>ACHARYA ARCADE</span>
-          </div>
+          )}
+          {Math.abs(hud.wind) > 25 && (
+            <span className="wind-pill">
+              <Wind size={12} /> {hud.wind > 0 ? "→" : "←"}
+            </span>
+          )}
+        </div>
 
-          <div className="game-header-actions">
-            <button
-              type="button"
-              className="game-icon-btn"
-              onClick={() => setMuted((m) => !m)}
-              aria-label={muted ? "Unmute game audio" : "Mute game audio"}
-              title={muted ? "Unmute sound" : "Mute sound"}
-            >
-              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            </button>
-            <button type="button" className="game-shop-link" onClick={onShop}>
-              <ShoppingBag size={16} />
-              <span>Order Dhungro</span>
-            </button>
-          </div>
-        </header>
-
-        <section className="game-intro">
-          <p className="game-eyebrow">
-            <Flame size={15} />
-            VERY HIGH DIFFICULTY FROM SECOND ZERO · ENDLESS SURVIVAL
-          </p>
-          <h1>
-            Dhunro <span>Inferno</span>
-          </h1>
-          <p>
-            No warm-up. No mercy. Catch golden Corn Puff Pipes, graze blazing Naga chillies, hyper-dash through laser meteors, and turn your points into real Dhungro from {SHOP.name}.
-          </p>
-        </section>
-
-        {/* Live Telemetry & Wallet */}
-        <section className="game-scoreboard" aria-label="Game statistics and points wallet">
-          <div className="score-card-gold">
-            <span><Coins size={12} /> SPENDABLE POINTS</span>
-            <strong>{saved.points.toLocaleString()}</strong>
-            <small>{saved.points >= DHUNGRO_REWARDS[0].pointsCost ? "Ready to buy Dhungro!" : `${DHUNGRO_REWARDS[0].pointsCost - saved.points} pts to Snack Bag`}</small>
-          </div>
-          <div>
-            <span><Trophy size={12} /> PERSONAL BEST</span>
-            <strong>{saved.best.toLocaleString()}</strong>
-            <small>{saved.bestTime ? `Longest run: ${saved.bestTime}s` : "Set your first record"}</small>
-          </div>
-          <div>
-            <span><Zap size={12} /> LIVE RUN</span>
+        <div className="game-fs-hud-center">
+          <span className="game-fs-live-score">
             <strong>{hud.score.toLocaleString()}</strong>
-            <small>LV.{hud.tier} {tierLabel(hud.tier)} · {hud.elapsed}s</small>
-          </div>
-          <div>
-            <span><Flame size={12} /> LIFETIME EARNED</span>
-            <strong>{saved.lifetimePoints.toLocaleString()}</strong>
-            <small>{saved.totalRuns} runs · {saved.purchases.length} redeemed</small>
-          </div>
-        </section>
-
-        {/* Main 60FPS Game Arena */}
-        <section className="game-arena-card" aria-label="Game arena">
-          <div className="game-arena-topline">
-            <span className="arena-status-pill">
-              <Flame size={14} />
-              TIER {hud.tier}: {tierLabel(hud.tier)}
-              {hud.shield && <em className="shield-pill"><Shield size={12} /> SHIELD ON</em>}
-              {Math.abs(hud.wind) > 25 && (
-                <em className="wind-pill">
-                  <Wind size={12} /> {hud.wind > 0 ? "WIND →" : "← WIND"}
-                </em>
-              )}
+            <small>PTS · {hud.elapsed}s</small>
+          </span>
+          {hud.combo >= 2 && (
+            <span className="game-fs-combo">
+              {hud.combo}× COMBO
             </span>
-            <div className="arena-topline-right">
-              <span className="controls-hint">Mouse / Touch Drag · ← → / A D · Space = Hyper-Dash</span>
-              {(phase === "playing" || phase === "paused") && (
-                <button
-                  type="button"
-                  className="game-pause-btn"
-                  onClick={() => setPhase((p) => (p === "playing" ? "paused" : "playing"))}
-                >
-                  {phase === "paused" ? <Play size={13} /> : <Pause size={13} />}
-                  {phase === "paused" ? "Resume" : "Pause"}
-                </button>
-              )}
+          )}
+        </div>
+
+        <div className="game-fs-hud-right">
+          <button
+            type="button"
+            className="game-fs-chip gold"
+            onClick={() => openPanel("store")}
+          >
+            <Coins size={15} />
+            <span>{saved.points.toLocaleString()} pts</span>
+            <small className="hidden sm:inline">· Buy Dhungro</small>
+          </button>
+          <button
+            type="button"
+            className="game-fs-chip"
+            onClick={() => openPanel("history")}
+            aria-label="Open run and purchase history"
+          >
+            <History size={15} />
+            <span className="hidden md:inline">History</span>
+          </button>
+          {(phase === "playing" || phase === "paused") && (
+            <button
+              type="button"
+              className="game-fs-icon"
+              onClick={() => setPhase((p) => (p === "playing" ? "paused" : "playing"))}
+              aria-label={phase === "paused" ? "Resume game" : "Pause game"}
+            >
+              {phase === "paused" ? <Play size={16} /> : <Pause size={16} />}
+            </button>
+          )}
+          <button
+            type="button"
+            className="game-fs-icon"
+            onClick={() => setMuted((m) => !m)}
+            aria-label={muted ? "Unmute sound" : "Mute sound"}
+          >
+            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+          </button>
+          <button
+            type="button"
+            className="game-fs-icon hidden sm:inline-flex"
+            onClick={toggleFullscreen}
+            aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+          >
+            {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          </button>
+        </div>
+      </header>
+
+      {/* Bottom Edge Touch & Hyper-Dash Controls */}
+      {phase === "playing" && activePanel === "none" && (
+        <div className="game-fs-controls" aria-label="Arcade controls">
+          <button
+            type="button"
+            onPointerDown={() => {
+              pointerTargetXRef.current = null;
+              keysRef.current.add("arrowleft");
+            }}
+            onPointerUp={() => keysRef.current.delete("arrowleft")}
+            onPointerLeave={() => keysRef.current.delete("arrowleft")}
+            onPointerCancel={() => keysRef.current.delete("arrowleft")}
+            aria-label="Move left"
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            className={`game-dash-btn ${hud.dashReady ? "ready" : "cooling"}`}
+            onClick={triggerDash}
+            disabled={!hud.dashReady}
+          >
+            <Zap size={15} />
+            <span>{hud.dashReady ? "HYPER-DASH" : "RECHARGING…"}</span>
+          </button>
+          <button
+            type="button"
+            onPointerDown={() => {
+              pointerTargetXRef.current = null;
+              keysRef.current.add("arrowright");
+            }}
+            onPointerUp={() => keysRef.current.delete("arrowright")}
+            onPointerLeave={() => keysRef.current.delete("arrowright")}
+            onPointerCancel={() => keysRef.current.delete("arrowright")}
+            aria-label="Move right"
+          >
+            →
+          </button>
+        </div>
+      )}
+
+      {/* Full-Screen Start Overlay */}
+      {phase === "idle" && activePanel === "none" && (
+        <div className="game-fs-overlay">
+          <div className="game-fs-card">
+            <span className="game-overlay-badge">
+              <Gamepad2 size={14} /> FULL-SCREEN ARCADE · EXTREME FROM SECOND ZERO
+            </span>
+            <h1>
+              Dhunro <span>Inferno</span>
+            </h1>
+            <p>
+              No warm-up. Catch golden Corn Puff Pipes, graze blazing chillies, hyper-dash through laser meteors, and spend your points to buy real Dhungro from {SHOP.name}.
+            </p>
+            <div className="game-fs-mini-stats">
+              <div><span>POINTS WALLET</span><strong>{saved.points.toLocaleString()}</strong></div>
+              <div><span>PERSONAL BEST</span><strong>{saved.best.toLocaleString()}</strong></div>
+              <div><span>RUNS PLAYED</span><strong>{saved.totalRuns}</strong></div>
+            </div>
+            <div className="game-overlay-actions">
+              <button type="button" className="game-start" onClick={startGame}>
+                <Flame size={18} /> Play Full-Screen
+              </button>
+              <button type="button" className="game-secondary-btn" onClick={() => openPanel("store")}>
+                <ShoppingBag size={16} /> Buy Dhungro ({saved.points.toLocaleString()} pts)
+              </button>
+              <button type="button" className="game-secondary-btn" onClick={() => openPanel("history")}>
+                <History size={16} /> History
+              </button>
+            </div>
+            <p className="game-fs-hint">
+              Drag anywhere on screen or use <b>← → / A D</b> · <b>Space</b> = Hyper-Dash
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Pause Overlay */}
+      {phase === "paused" && activePanel === "none" && (
+        <div className="game-fs-overlay">
+          <div className="game-fs-card">
+            <span className="game-overlay-badge">PAUSED</span>
+            <h2>Take a breather</h2>
+            <p>
+              LV.{hud.tier} {tierLabel(hud.tier)} · <b>{hud.score.toLocaleString()} pts</b> · {hud.elapsed}s survived
+            </p>
+            <div className="game-overlay-actions">
+              <button type="button" className="game-start" onClick={() => setPhase("playing")}>
+                <Play size={18} /> Resume
+              </button>
+              <button type="button" className="game-secondary-btn" onClick={startGame}>
+                <RotateCw size={16} /> Restart
+              </button>
+              <button type="button" className="game-secondary-btn" onClick={() => openPanel("store")}>
+                <ShoppingBag size={16} /> Buy Dhungro
+              </button>
             </div>
           </div>
+        </div>
+      )}
 
-          <div className="game-canvas-wrap">
-            <canvas
-              ref={canvasRef}
-              className="game-canvas"
-              onPointerDown={(e) => {
-                if (e.button === 2) {
-                  triggerDash();
-                } else {
-                  handleCanvasPointer(e);
-                }
-              }}
-              onPointerMove={(e) => {
-                if (e.buttons > 0 || e.pointerType === "mouse") {
-                  handleCanvasPointer(e);
-                }
-              }}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                triggerDash();
-              }}
-              aria-label="Dhunro Inferno game canvas"
-            />
-
-            {phase === "idle" && (
-              <div className="game-overlay">
-                <span className="game-overlay-badge">EXTREME START · LV.1 BRUTAL</span>
-                <h2>Enter the Puff Storm</h2>
-                <p>
-                  High-speed blazing chillies, swaying flames, cross-wind gusts, and laser-locked meteors launch at full intensity on second 0. Use <b>Hyper-Dash (Space)</b> and <b>Near-Miss Grazes</b> to survive!
-                </p>
-                <button className="game-start" type="button" onClick={startGame}>
-                  <Flame size={18} /> Launch Brutal Run
-                </button>
-              </div>
-            )}
-
-            {phase === "paused" && (
-              <div className="game-overlay">
-                <span className="game-overlay-badge">PAUSED</span>
-                <h2>Catch your breath</h2>
-                <p>Tier {hud.tier} ({tierLabel(hud.tier)}) · {hud.score.toLocaleString()} pts so far.</p>
-                <div className="game-overlay-actions">
-                  <button className="game-start" type="button" onClick={() => setPhase("playing")}>
-                    <Play size={18} /> Resume Inferno
-                  </button>
-                  <button className="game-secondary-btn" type="button" onClick={startGame}>
-                    <RotateCw size={16} /> Restart
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {phase === "over" && lastSummary && (
-              <div className="game-overlay">
-                <div className="game-rank-seal" data-rank={lastSummary.rank}>
-                  {lastSummary.rank}
-                </div>
-                {lastSummary.isNewBest && (
-                  <span className="game-overlay-badge new-best">NEW PERSONAL BEST!</span>
-                )}
-                <h2>{lastSummary.score >= 250 ? "Legendary Crunch!" : "Scorched by the Chillies!"}</h2>
-                <p>
-                  Added <b>+{lastSummary.score.toLocaleString()} points</b> to your Dhungro wallet · Survived <b>{lastSummary.durationSec}s</b> · Peak <b>LV.{lastSummary.tierReached} {tierLabel(lastSummary.tierReached)}</b> · Max <b>×{lastSummary.maxCombo}</b> combo ({lastSummary.grazes} grazes).
-                </p>
-                <div className="game-overlay-actions">
-                  <button className="game-start" type="button" onClick={startGame}>
-                    <Zap size={18} /> Run It Back
-                  </button>
-                  <a className="game-secondary-btn" href="#dhungro-points-store">
-                    <ShoppingBag size={16} /> Buy Dhungro ({saved.points.toLocaleString()} pts)
-                  </a>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Interactive Touch + Dash Controls */}
-          <div className="game-controls" aria-label="Game controls">
-            <button
-              type="button"
-              onPointerDown={() => {
-                pointerTargetXRef.current = null;
-                keysRef.current.add("arrowleft");
-              }}
-              onPointerUp={() => keysRef.current.delete("arrowleft")}
-              onPointerLeave={() => keysRef.current.delete("arrowleft")}
-              onPointerCancel={() => keysRef.current.delete("arrowleft")}
-              aria-label="Move left"
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              className={`game-dash-btn ${hud.dashReady ? "ready" : "cooling"}`}
-              onClick={triggerDash}
-              disabled={phase !== "playing" || !hud.dashReady}
-            >
-              <Zap size={15} />
-              <span>{hud.dashReady ? "HYPER-DASH (SPACE)" : "RECHARGING…"}</span>
-            </button>
-            <button
-              type="button"
-              onPointerDown={() => {
-                pointerTargetXRef.current = null;
-                keysRef.current.add("arrowright");
-              }}
-              onPointerUp={() => keysRef.current.delete("arrowright")}
-              onPointerLeave={() => keysRef.current.delete("arrowright")}
-              onPointerCancel={() => keysRef.current.delete("arrowright")}
-              aria-label="Move right"
-            >
-              →
-            </button>
-          </div>
-
-          <div className="game-rules">
-            <span><Sparkles size={13} /> Golden Dhungro: <b>+15 × Combo</b></span>
-            <span><Trophy size={13} /> Royal Crown Pipe: <b>+45 × Combo</b></span>
-            <span><Shield size={13} /> Frost Shield: <b>1-Hit Armor + Slow-Mo</b></span>
-            <span><Zap size={13} /> Near-Miss Graze: <b>+15 & Faster Dash</b></span>
-            <span><Flame size={13} /> Laser Meteor / Chillies: <b>−1 Heart</b></span>
-          </div>
-        </section>
-
-        {/* BUY DHUNGRO WITH POINTS STOREFRONT */}
-        <section id="dhungro-points-store" className="game-store-section" aria-labelledby="points-store-heading">
-          <div className="game-store-header">
-            <div>
-              <p className="game-eyebrow"><ShoppingBag size={14} /> REDEEM POINTS FOR REAL DHUNGRO</p>
-              <h2 id="points-store-heading">Buy Dhungro with your Arcade Points</h2>
-              <p>
-                Every point you collect goes straight into your wallet. Unlock a Dhungro pack below, generate your voucher code, and complete your order directly on {SHOP.name}.
-              </p>
+      {/* Game Over Overlay */}
+      {phase === "over" && activePanel === "none" && lastSummary && (
+        <div className="game-fs-overlay">
+          <div className="game-fs-card">
+            <div className="game-rank-seal" data-rank={lastSummary.rank}>
+              {lastSummary.rank}
             </div>
-            <div className="game-wallet-pill">
+            {lastSummary.isNewBest && (
+              <span className="game-overlay-badge new-best">NEW PERSONAL BEST!</span>
+            )}
+            <h2>{lastSummary.score >= 250 ? "Legendary Crunch!" : "Scorched by the Chillies!"}</h2>
+            <p>
+              Added <b>+{lastSummary.score.toLocaleString()} pts</b> to your wallet · Survived <b>{lastSummary.durationSec}s</b> · Peak <b>LV.{lastSummary.tierReached} {tierLabel(lastSummary.tierReached)}</b> · Max <b>×{lastSummary.maxCombo}</b> combo ({lastSummary.grazes} grazes).
+            </p>
+            <div className="game-overlay-actions">
+              <button type="button" className="game-start" onClick={startGame}>
+                <Zap size={18} /> Play Again
+              </button>
+              <button type="button" className="game-secondary-btn" onClick={() => openPanel("store")}>
+                <ShoppingBag size={16} /> Buy Dhungro ({saved.points.toLocaleString()} pts)
+              </button>
+              <button type="button" className="game-secondary-btn" onClick={() => openPanel("history")}>
+                <History size={16} /> Run History
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full-Screen Slide-Over Panel: BUY DHUNGRO STORE */}
+      {activePanel === "store" && (
+        <div className="game-fs-drawer" role="dialog" aria-modal="true" aria-label="Buy Dhungro with Points">
+          <div className="game-fs-drawer-inner">
+            <div className="game-fs-drawer-top">
+              <div>
+                <p className="game-eyebrow"><ShoppingBag size={14} /> REDEEM POINTS FOR REAL DHUNGRO</p>
+                <h2>Buy Dhungro with your Points</h2>
+              </div>
+              <button type="button" className="game-fs-close" onClick={() => setActivePanel("none")} aria-label="Close store">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="game-wallet-pill mb-5">
               <span className="wallet-label">AVAILABLE BALANCE</span>
               <strong><Coins size={19} /> {saved.points.toLocaleString()} pts</strong>
               <div className="wallet-progress">
@@ -1618,61 +1609,78 @@ export function GamePage({
                   : `${progressPct}% toward ${nextUnlockReward.name}`}
               </small>
             </div>
-          </div>
 
-          <div className="game-rewards-grid">
-            {DHUNGRO_REWARDS.map((reward) => {
-              const canBuy = saved.points >= reward.pointsCost;
-              const pct = Math.min(100, Math.round((saved.points / reward.pointsCost) * 100));
-              const needed = Math.max(0, reward.pointsCost - saved.points);
-              return (
-                <article key={reward.id} className={`reward-card ${canBuy ? "unlocked" : ""}`}>
-                  <div className="reward-card-media">
-                    <img src={asset(reward.image)} alt={reward.name} loading="lazy" />
-                    <span className="reward-badge">{reward.badge}</span>
-                    <span className="reward-cost-chip">
-                      <Coins size={13} /> {reward.pointsCost.toLocaleString()} pts
-                    </span>
-                  </div>
-                  <div className="reward-card-body">
-                    <span className="reward-tagline">{reward.tagline}</span>
-                    <h3>{reward.name}</h3>
-                    <p>{reward.description}</p>
-                    <div className="reward-progress-bar" aria-hidden="true">
-                      <div style={{ width: `${pct}%` }} />
-                    </div>
-                    <div className="reward-card-footer">
-                      <span className="reward-status-text">
-                        {canBuy ? "Unlocked · Ready to redeem" : `Need ${needed.toLocaleString()} more pts`}
+            <div className="game-rewards-grid">
+              {DHUNGRO_REWARDS.map((reward) => {
+                const canBuy = saved.points >= reward.pointsCost;
+                const pct = Math.min(100, Math.round((saved.points / reward.pointsCost) * 100));
+                const needed = Math.max(0, reward.pointsCost - saved.points);
+                return (
+                  <article key={reward.id} className={`reward-card ${canBuy ? "unlocked" : ""}`}>
+                    <div className="reward-card-media">
+                      <img src={asset(reward.image)} alt={reward.name} loading="lazy" />
+                      <span className="reward-badge">{reward.badge}</span>
+                      <span className="reward-cost-chip">
+                        <Coins size={13} /> {reward.pointsCost.toLocaleString()} pts
                       </span>
-                      <button
-                        type="button"
-                        className={`reward-buy-btn ${canBuy ? "ready" : ""}`}
-                        disabled={!canBuy}
-                        onClick={() => setPendingReward(reward)}
-                      >
-                        <ShoppingBag size={15} />
-                        {canBuy ? "Buy with Points" : "Locked"}
-                      </button>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-          <p className="game-store-disclaimer">
-            Redeeming points generates a verified arcade voucher code saved in your history. Present or submit it via our website order form or WhatsApp so {SHOP.name} can confirm fulfillment.
-          </p>
-        </section>
-
-        {/* HISTORY & REDEMPTIONS DASHBOARD */}
-        <section className="game-panel game-history-panel game-history-full" aria-label="Arcade history and purchases">
-          <div className="game-history-heading">
-            <div>
-              <p className="game-eyebrow"><History size={14} /> ARCADE LOGBOOK</p>
-              <h2>Collected Points, Run History & Dhungro Orders</h2>
+                    <div className="reward-card-body">
+                      <span className="reward-tagline">{reward.tagline}</span>
+                      <h3>{reward.name}</h3>
+                      <p>{reward.description}</p>
+                      <div className="reward-progress-bar" aria-hidden="true">
+                        <div style={{ width: `${pct}%` }} />
+                      </div>
+                      <div className="reward-card-footer">
+                        <span className="reward-status-text">
+                          {canBuy ? "Unlocked · Ready to redeem" : `Need ${needed.toLocaleString()} more pts`}
+                        </span>
+                        <button
+                          type="button"
+                          className={`reward-buy-btn ${canBuy ? "ready" : ""}`}
+                          disabled={!canBuy}
+                          onClick={() => setPendingReward(reward)}
+                        >
+                          <ShoppingBag size={15} />
+                          {canBuy ? "Buy with Points" : "Locked"}
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
-            <div className="game-history-tabs" role="tablist" aria-label="History views">
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+              <button type="button" className="game-secondary-btn" onClick={() => setActivePanel("none")}>
+                <Gamepad2 size={16} /> Back to Game
+              </button>
+              <button type="button" className="game-shop-button" onClick={() => {
+                if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
+                onShop();
+              }}>
+                Open Direct Order Page <ArrowUpRight size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full-Screen Slide-Over Panel: RUN & PURCHASE HISTORY */}
+      {activePanel === "history" && (
+        <div className="game-fs-drawer" role="dialog" aria-modal="true" aria-label="Arcade history">
+          <div className="game-fs-drawer-inner">
+            <div className="game-fs-drawer-top">
+              <div>
+                <p className="game-eyebrow"><History size={14} /> ARCADE LOGBOOK</p>
+                <h2>Points, Run History &amp; Dhungro Bought</h2>
+              </div>
+              <button type="button" className="game-fs-close" onClick={() => setActivePanel("none")} aria-label="Close history">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="game-history-tabs mb-4" role="tablist">
               <button
                 type="button"
                 role="tab"
@@ -1692,81 +1700,75 @@ export function GamePage({
                 <ShoppingBag size={14} /> Dhungro Bought ({saved.purchases.length})
               </button>
             </div>
-          </div>
 
-          {historyTab === "runs" ? (
-            saved.history.length ? (
-              <ol className="game-history-list">
-                {saved.history.map((run, index) => (
-                  <li key={run.id}>
-                    <span className="game-history-place">{String(index + 1).padStart(2, "0")}</span>
-                    <span className="history-rank-pill" data-rank={run.rank}>{run.rank}</span>
+            {historyTab === "runs" ? (
+              saved.history.length ? (
+                <ol className="game-history-list game-history-list-tall">
+                  {saved.history.map((run, index) => (
+                    <li key={run.id}>
+                      <span className="game-history-place">{String(index + 1).padStart(2, "0")}</span>
+                      <span className="history-rank-pill" data-rank={run.rank}>{run.rank}</span>
+                      <span className="history-main-col">
+                        <b>+{run.score.toLocaleString()} pts</b>
+                        <small>
+                          Survived {run.durationSec}s · LV.{run.tierReached} {tierLabel(run.tierReached)} · Max ×{run.maxCombo} combo · {run.puffsCaught} puffs · {run.grazes} grazes
+                        </small>
+                      </span>
+                      <span className="history-date">
+                        {new Date(run.date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="game-empty-history">No runs recorded yet. Launch your first brutal run to stack points!</p>
+              )
+            ) : saved.purchases.length ? (
+              <ol className="game-history-list game-history-list-tall purchase-list">
+                {saved.purchases.map((purchase) => (
+                  <li key={purchase.id}>
+                    <span className="purchase-icon-badge"><ShoppingBag size={16} /></span>
                     <span className="history-main-col">
-                      <b>+{run.score.toLocaleString()} pts</b>
+                      <b>
+                        {purchase.rewardName} <span className="voucher-code-chip">{purchase.code}</span>
+                      </b>
                       <small>
-                        Survived {run.durationSec}s · LV.{run.tierReached} {tierLabel(run.tierReached)} · Max ×{run.maxCombo} combo · {run.puffsCaught} puffs · {run.grazes} grazes
+                        −{purchase.pointsCost.toLocaleString()} pts redeemed · {new Date(purchase.date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                       </small>
                     </span>
-                    <span className="history-date">
-                      {new Date(run.date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-                    </span>
+                    <div className="purchase-row-actions">
+                      <button
+                        type="button"
+                        className="purchase-action-primary"
+                        onClick={() => sendPurchaseToWebsiteOrder(purchase)}
+                      >
+                        Order on Site <ArrowUpRight size={14} />
+                      </button>
+                      <a
+                        className="purchase-action-secondary"
+                        href={buildPurchaseWhatsAppUrl(purchase, saved.points)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        WhatsApp
+                      </a>
+                    </div>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="game-empty-history">No runs recorded yet. Launch your first brutal run above to start stacking points!</p>
-            )
-          ) : saved.purchases.length ? (
-            <ol className="game-history-list purchase-list">
-              {saved.purchases.map((purchase) => (
-                <li key={purchase.id}>
-                  <span className="purchase-icon-badge"><ShoppingBag size={16} /></span>
-                  <span className="history-main-col">
-                    <b>
-                      {purchase.rewardName} <span className="voucher-code-chip">{purchase.code}</span>
-                    </b>
-                    <small>
-                      −{purchase.pointsCost.toLocaleString()} pts redeemed · {new Date(purchase.date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-                    </small>
-                  </span>
-                  <div className="purchase-row-actions">
-                    <button
-                      type="button"
-                      className="purchase-action-primary"
-                      onClick={() => sendPurchaseToWebsiteOrder(purchase)}
-                    >
-                      Order on Site <ArrowUpRight size={14} />
-                    </button>
-                    <a
-                      className="purchase-action-secondary"
-                      href={buildPurchaseWhatsAppUrl(purchase, saved.points)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      WhatsApp
-                    </a>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="game-empty-history">
-              You haven’t bought any Dhungro with points yet. Collect 250+ points and redeem your first Snack Bag above!
-            </p>
-          )}
+              <p className="game-empty-history">
+                No Dhungro redeemed yet. Earn 250+ points and unlock your first Snack Bag in the store!
+              </p>
+            )}
 
-          <div className="game-history-footer">
-            <span><Coins size={14} /> {saved.points.toLocaleString()} spendable · {saved.lifetimePoints.toLocaleString()} lifetime pts</span>
-            <span><Trophy size={14} /> Best combo: ×{saved.bestCombo || 0} · Longest survival: {saved.bestTime || 0}s</span>
-            <span><RotateCw size={14} /> Auto-saved on this device</span>
+            <div className="game-history-footer">
+              <span><Coins size={14} /> {saved.points.toLocaleString()} spendable · {saved.lifetimePoints.toLocaleString()} lifetime pts</span>
+              <span><Sparkles size={14} /> Best combo: ×{saved.bestCombo || 0} · Longest survival: {saved.bestTime || 0}s</span>
+            </div>
           </div>
-        </section>
-
-        <footer className="game-footer">
-          <span>{SHOP.name.toUpperCase()} · {SHOP.city.toUpperCase()} ARCADE</span>
-          <button type="button" onClick={onHome}>Back to the pasal homepage</button>
-        </footer>
-      </div>
+        </div>
+      )}
 
       {/* Confirm Points Purchase Modal */}
       {pendingReward && (
@@ -1775,7 +1777,7 @@ export function GamePage({
             <span className="game-overlay-badge">CONFIRM POINTS PURCHASE</span>
             <h3>Buy {pendingReward.name}?</h3>
             <p>
-              You are spending <b>{pendingReward.pointsCost.toLocaleString()} points</b> to unlock a voucher for <b>{pendingReward.name}</b> from {SHOP.name}.
+              Spend <b>{pendingReward.pointsCost.toLocaleString()} points</b> to unlock a voucher for <b>{pendingReward.name}</b>.
             </p>
             <div className="arcade-modal-summary">
               <div><span>Current Balance</span><b>{saved.points.toLocaleString()} pts</b></div>
@@ -1784,7 +1786,7 @@ export function GamePage({
             </div>
             <div className="arcade-modal-actions">
               <button type="button" className="game-start" onClick={() => confirmRedeem(pendingReward)}>
-                <Check size={17} /> Confirm & Generate Voucher
+                <Check size={17} /> Confirm &amp; Generate Voucher
               </button>
               <button type="button" className="game-secondary-btn" onClick={() => setPendingReward(null)}>
                 Cancel
@@ -1794,15 +1796,13 @@ export function GamePage({
         </div>
       )}
 
-      {/* Purchase Success & Instant Order Modal */}
+      {/* Voucher Unlocked Modal */}
       {recentPurchase && (
         <div className="arcade-modal-backdrop" role="dialog" aria-modal="true" aria-label="Dhungro voucher ready">
           <div className="arcade-modal success">
             <span className="game-overlay-badge new-best">DHUNGRO UNLOCKED!</span>
             <h3>{recentPurchase.rewardName}</h3>
-            <p>
-              Your arcade voucher has been saved to your purchase history. Complete your order on the website now or send it directly on WhatsApp!
-            </p>
+            <p>Your voucher is saved in your history. Complete your order on the website now or claim on WhatsApp.</p>
             <div className="voucher-ticket">
               <span>YOUR VOUCHER CODE</span>
               <strong>{recentPurchase.code}</strong>

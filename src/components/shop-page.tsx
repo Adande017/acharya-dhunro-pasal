@@ -11,7 +11,6 @@ import {
   Package,
   Phone,
   QrCode,
-  ShieldCheck,
   ShoppingBag,
   Smartphone,
   Sparkles,
@@ -37,7 +36,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import {
-  APP_DOWNLOAD,
   asset,
   mailHref,
   SHOP,
@@ -68,6 +66,7 @@ export function ShopPage({
   onAbout,
   onCommunity,
   onGames,
+  onDownload,
   onOrder,
   onSignOut,
   onInventory,
@@ -80,6 +79,7 @@ export function ShopPage({
   onAbout?: () => void;
   onCommunity?: () => void;
   onGames?: () => void;
+  onDownload?: () => void;
   onOrder: (pack?: PackId) => void;
   onSignOut?: () => void;
   onInventory?: () => void;
@@ -89,7 +89,6 @@ export function ShopPage({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
-  const [downloadOpen, setDownloadOpen] = useState(false);
 
   const { availability, loading, error } = useInventoryAvailability();
   const { products } = useProductCatalog();
@@ -158,6 +157,16 @@ export function ShopPage({
                 className="rounded-full px-3.5 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-bg hover:text-fg"
               >
                 About
+              </button>
+            )}
+            {onDownload && (
+              <button
+                type="button"
+                onClick={onDownload}
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium text-emerald-800 transition-colors hover:bg-emerald-50"
+              >
+                <Download className="size-3.5" />
+                <span>App</span>
               </button>
             )}
             {onGames && (
@@ -250,6 +259,16 @@ export function ShopPage({
                     >
                       <BookOpen className="size-4 text-muted" />
                       <span>About the Pasal</span>
+                    </button>
+                  )}
+                  {onDownload && (
+                    <button
+                      type="button"
+                      onClick={() => runAndClose(onDownload)}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-emerald-800 hover:bg-emerald-50"
+                    >
+                      <Download className="size-4" />
+                      <span>Download Android App</span>
                     </button>
                   )}
                   {onCommunity && (
@@ -520,41 +539,35 @@ export function ShopPage({
               </button>
             )}
 
-            <div className="app-download-card rounded-3xl p-6">
-              <div className="flex items-start gap-4">
-                <span className="app-download-icon" aria-hidden="true">
-                  <Smartphone className="size-6" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold tracking-[0.16em] text-emerald-700 uppercase">
-                    Android App
-                  </p>
-                  <h3 className="mt-1 font-display text-2xl font-medium tracking-tight text-fg">
-                    Acharya Dhunro Pasal on your phone.
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                    Smooth one-tap ordering and full-screen Dhunro Inferno gameplay in our official Android APK.
-                  </p>
+            {onDownload && (
+              <button
+                type="button"
+                onClick={onDownload}
+                className="app-download-card group w-full rounded-3xl p-6 text-left transition-transform hover:-translate-y-1"
+              >
+                <div className="flex items-start gap-4">
+                  <span className="app-download-icon" aria-hidden="true">
+                    <Smartphone className="size-6" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold tracking-[0.16em] text-emerald-700 uppercase">
+                      Android App Page
+                    </p>
+                    <h3 className="mt-1 font-display text-2xl font-medium tracking-tight text-fg">
+                      Download Android App (.apk)
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                      Open the dedicated Download page for the official signed APK and quick 3-step install guide.
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                <a
-                  href={APP_DOWNLOAD.apkUrl}
-                  download={APP_DOWNLOAD.fileName}
-                  className="download-apk-btn"
-                >
+                <div className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0d7a52] to-[#149666] px-4 py-2.5 text-sm font-bold text-white shadow-sm">
                   <Download className="size-4" />
-                  <span>Download APK</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setDownloadOpen(true)}
-                  className="text-sm font-medium text-emerald-800 underline-offset-4 hover:underline"
-                >
-                  Install guide
-                </button>
-              </div>
-            </div>
+                  <span>Open Download Page</span>
+                  <ArrowRight className="size-4" />
+                </div>
+              </button>
+            )}
           </div>
         </section>
       </main>
@@ -628,61 +641,6 @@ export function ShopPage({
         </div>
       </div>
       <div className="h-16 sm:hidden" aria-hidden="true" />
-
-      {/* Android APK Download & Install Modal */}
-      <Dialog open={downloadOpen} onOpenChange={setDownloadOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Smartphone className="size-5 text-emerald-700" />
-              Download Acharya Dhunro Pasal App
-            </DialogTitle>
-            <DialogDescription>
-              Install the official Android APK for fast ordering and full-screen Dhunro Inferno arcade gameplay.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 rounded-2xl bg-bg p-4 text-sm">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 inline-grid size-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">1</span>
-              <p className="text-xs leading-relaxed text-fg">
-                Tap <strong>Download {APP_DOWNLOAD.fileName}</strong> below.
-              </p>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 inline-grid size-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">2</span>
-              <p className="text-xs leading-relaxed text-fg">
-                Open the file from your notification bar or <strong>Downloads</strong> folder.
-              </p>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 inline-grid size-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">3</span>
-              <p className="text-xs leading-relaxed text-fg">
-                Allow <strong>Install unknown apps</strong> if prompted, then tap <strong>Install</strong>.
-              </p>
-            </div>
-          </div>
-          <p className="flex items-center gap-2 text-xs text-muted">
-            <ShieldCheck className="size-4 shrink-0 text-emerald-700" />
-            Official signed build from {SHOP.name}.
-          </p>
-          <div className="flex flex-col gap-2">
-            <a
-              href={APP_DOWNLOAD.apkUrl}
-              download={APP_DOWNLOAD.fileName}
-              className="download-apk-btn w-full justify-center py-3 text-sm"
-            >
-              <Download className="size-4" />
-              <span>Download {APP_DOWNLOAD.fileName}</span>
-            </a>
-            <Button asChild variant="outline" size="sm">
-              <a href={APP_DOWNLOAD.releasesUrl} target="_blank" rel="noopener noreferrer">
-                View release on GitHub
-                <ArrowUpRight />
-              </a>
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* Global IME QR Pay Modal */}
       <Dialog open={payOpen} onOpenChange={setPayOpen}>

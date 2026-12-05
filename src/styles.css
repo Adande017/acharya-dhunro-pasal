@@ -410,6 +410,298 @@
   }
 }
 
+/* Full-Screen Edge-to-Edge Arcade Mode */
+.game-fs-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: #140826;
+  color: #fff8e9;
+  font-family: var(--font-sans);
+  user-select: none;
+  outline: none;
+}
+.game-fs-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.game-fs-hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: max(0.6rem, env(safe-area-inset-top)) 0.85rem 0.6rem;
+  background: linear-gradient(180deg, rgba(16, 7, 31, 0.84) 0%, rgba(16, 7, 31, 0.35) 75%, transparent 100%);
+  pointer-events: none;
+}
+.game-fs-hud-left,
+.game-fs-hud-center,
+.game-fs-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  pointer-events: auto;
+}
+.game-fs-chip,
+.game-fs-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 0 0.78rem;
+  background: rgba(20, 9, 39, 0.72);
+  color: #fff5df;
+  font-size: 0.76rem;
+  font-weight: 750;
+  backdrop-filter: blur(10px);
+}
+.game-fs-icon {
+  width: 36px;
+  padding: 0;
+}
+.game-fs-chip:hover,
+.game-fs-icon:hover {
+  border-color: rgba(255, 214, 112, 0.65);
+  color: #ffe07d;
+}
+.game-fs-chip.gold {
+  border-color: rgba(255, 214, 102, 0.55);
+  background: linear-gradient(120deg, rgba(255, 214, 96, 0.25), rgba(255, 130, 52, 0.25));
+  color: #ffe285;
+}
+.game-fs-hearts {
+  font-size: 1.05rem;
+  color: #ff5b73;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 10px rgba(255, 59, 86, 0.45);
+}
+.game-fs-hearts .lost {
+  color: rgba(255, 255, 255, 0.28);
+}
+.game-fs-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 999px;
+  padding: 0.24rem 0.62rem;
+  background: rgba(255, 136, 46, 0.25);
+  border: 1px solid rgba(255, 184, 86, 0.35);
+  color: #ffe08a;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+.game-fs-live-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.25rem 0.85rem;
+  background: rgba(20, 9, 39, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+}
+.game-fs-live-score strong {
+  color: #ffe17d;
+  font-size: 1.15rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.game-fs-live-score small {
+  color: #d6c4e5;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.game-fs-combo {
+  border-radius: 999px;
+  padding: 0.22rem 0.65rem;
+  background: linear-gradient(120deg, #ffe27a, #ff8f3a);
+  color: #29103b;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.game-fs-controls {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+.game-fs-controls button {
+  pointer-events: auto;
+}
+.game-fs-controls > button:not(.game-dash-btn) {
+  display: grid;
+  width: 66px;
+  height: 50px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 16px;
+  background: rgba(20, 9, 39, 0.65);
+  color: #fff6df;
+  font-size: 1.45rem;
+  font-weight: 900;
+  backdrop-filter: blur(10px);
+  touch-action: none;
+}
+.game-fs-controls > button:not(.game-dash-btn):active {
+  background: rgba(255, 207, 98, 0.35);
+}
+
+.game-fs-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  padding: 4.5rem 1rem 1.5rem;
+  background: rgba(15, 6, 30, 0.68);
+  backdrop-filter: blur(7px);
+}
+.game-fs-card {
+  width: min(560px, 100%);
+  border: 1px solid rgba(255, 216, 115, 0.32);
+  border-radius: 28px;
+  padding: 1.8rem 1.5rem;
+  background: linear-gradient(155deg, rgba(39, 16, 68, 0.94), rgba(20, 9, 38, 0.94));
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+.game-fs-card h1 {
+  margin: 0.65rem 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 7vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1;
+  color: #fffbf0;
+}
+.game-fs-card h1 span {
+  background: linear-gradient(120deg, #ffe57e, #ff7b3b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.game-fs-card h2 {
+  margin: 0.55rem 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 4.5vw, 2.2rem);
+  color: #fffbf0;
+}
+.game-fs-card > p:not(.game-fs-hint) {
+  margin: 0.45rem auto 1.15rem;
+  max-width: 460px;
+  color: #e5d5ef;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.game-fs-mini-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.55rem;
+  margin-bottom: 1.25rem;
+}
+.game-fs-mini-stats > div {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 0.6rem 0.5rem;
+  background: rgba(255, 255, 255, 0.06);
+}
+.game-fs-mini-stats span {
+  display: block;
+  color: #cbb8db;
+  font-size: 0.56rem;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+}
+.game-fs-mini-stats strong {
+  color: #ffde7a;
+  font-size: 1.2rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.game-fs-hint {
+  margin: 1rem 0 0;
+  color: #c2b0d4;
+  font-size: 0.72rem;
+}
+.game-fs-hint b {
+  color: #ffe38f;
+}
+
+.game-fs-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow-y: auto;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1rem 2rem;
+  background: rgba(13, 6, 26, 0.92);
+  backdrop-filter: blur(12px);
+}
+.game-fs-drawer-inner {
+  width: min(1040px, 100%);
+  margin: auto;
+  border: 1px solid rgba(255, 214, 112, 0.25);
+  border-radius: 26px;
+  padding: 1.4rem;
+  background: linear-gradient(155deg, #210e3b, #150927);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+}
+.game-fs-drawer-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+}
+.game-fs-drawer-top .game-eyebrow {
+  justify-content: flex-start;
+}
+.game-fs-drawer-top h2 {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 3.5vw, 2rem);
+}
+.game-fs-close {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff6e0;
+  flex-shrink: 0;
+}
+.game-fs-close:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.game-history-list-tall {
+  max-height: min(54dvh, 420px);
+}
+
 /* Dhunro Inferno Arcade Page */
 .game-page {
   min-height: 100dvh;
