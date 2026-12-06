@@ -63,7 +63,7 @@ export function DownloadPage({
               </div>
               <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold tracking-wide text-emerald-900">
                 <Smartphone className="size-3.5" />
-                Android APK · Official
+                Android APK · {APP_DOWNLOAD.version}
               </span>
             </div>
 

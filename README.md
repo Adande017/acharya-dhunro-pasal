@@ -5,7 +5,7 @@
 
   <p>
     <a href="https://adande017.github.io/acharya-dhunro-pasal/"><strong>Live Website</strong></a> ·
-    <a href="https://github.com/Adande017/acharya-dhunro-pasal/releases/download/apk-latest/acharya-dhunro-pasal.apk"><strong>Download Android App (.apk)</strong></a> ·
+    <a href="https://github.com/Adande017/acharya-dhunro-pasal/releases/download/apk-latest/acharya-dhunro-pasal-v1.4.apk"><strong>Download Android App (v1.4 .apk)</strong></a> ·
     <a href="https://adande017.github.io/acharya-dhunro-pasal/#order"><strong>Order Dhungro</strong></a> ·
     <a href="https://adande017.github.io/acharya-dhunro-pasal/#games"><strong>Play Games</strong></a>
   </p>
@@ -13,15 +13,15 @@
 
 ---
 
-## Download Android App (.apk)
+## Download Android App (v1.4)
 
-Get the official **Acharya Dhunro Pasal** Android app for fast ordering and full-screen arcade play:
+Get the official **Acharya Dhunro Pasal** Android app (`v1.4`) for fast ordering, Google sign-in, and full-screen arcade play:
 
-- **Direct Download:** [acharya-dhunro-pasal.apk](https://github.com/Adande017/acharya-dhunro-pasal/releases/download/apk-latest/acharya-dhunro-pasal.apk)
+- **Direct Download (v1.4):** [acharya-dhunro-pasal-v1.4.apk](https://github.com/Adande017/acharya-dhunro-pasal/releases/download/apk-latest/acharya-dhunro-pasal-v1.4.apk)
 - **All Releases:** [GitHub Releases](https://github.com/Adande017/acharya-dhunro-pasal/releases/tag/apk-latest)
 
 **How to install on Android:**
-1. Tap the download link above to save `acharya-dhunro-pasal.apk`.
+1. Tap the download link above to save `acharya-dhunro-pasal-v1.4.apk`.
 2. Open the downloaded file on your phone.
 3. Allow **Install unknown apps** if prompted, then tap **Install**.
 

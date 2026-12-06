@@ -116,9 +116,10 @@ export const mailHref = `mailto:${SHOP.email}`;
 export const waHref = `https://wa.me/${SHOP.whatsapp}`;
 
 export const APP_DOWNLOAD = {
+  version: "v1.4",
   apkUrl:
-    "https://github.com/Adande017/acharya-dhunro-pasal/releases/download/apk-latest/acharya-dhunro-pasal.apk",
+    "https://github.com/Adande017/acharya-dhunro-pasal/releases/download/apk-latest/acharya-dhunro-pasal-v1.4.apk",
   releasesUrl:
     "https://github.com/Adande017/acharya-dhunro-pasal/releases/tag/apk-latest",
-  fileName: "acharya-dhunro-pasal.apk",
+  fileName: "acharya-dhunro-pasal-v1.4.apk",
 } as const;

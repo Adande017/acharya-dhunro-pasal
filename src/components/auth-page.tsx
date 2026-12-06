@@ -1,20 +1,19 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, Gamepad2 } from "lucide-react";
-import type { Provider } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getAuthRedirectUrl, isSupabaseConfigured, supabase } from "@/lib/supabase";
+import {
+  getAuthRedirectUrl,
+  isNativeAndroidApp,
+  isSupabaseConfigured,
+  PUBLIC_WEB_URL,
+  supabase,
+} from "@/lib/supabase";
 import { asset, SHOP } from "@/lib/shop";
 
-type AuthMode = "login" | "signup" | "forgot" | "reset" | "phone" | "phone-verify";
+type AuthMode = "login" | "signup" | "forgot" | "reset";
 type NoticeKind = "error" | "info" | "success";
-
-function isNativeAndroidApp(): boolean {
-  if (typeof window === "undefined") return false;
-  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
-  return Boolean(cap?.isNativePlatform?.());
-}
 
 function withTimeout<T>(promise: Promise<T>, ms = 15000): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -54,10 +53,30 @@ function readableAuthError(error: Error): string {
   if (message.includes("already registered")) {
     return "An account may already use this email. Try logging in or resetting your password.";
   }
-  if (message.includes("invalid otp") || message.includes("token has expired")) {
-    return "That verification code is invalid or expired. Request a new code and try again.";
-  }
   return error.message;
+}
+
+function GoogleLogo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.82-.07-1.64-.22-2.43H12v4.61h6.44a5.51 5.51 0 0 1-2.39 3.62v3h3.87c2.27-2.09 3.57-5.17 3.57-8.8Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.87-3c-1.08.72-2.46 1.15-4.08 1.15-3.14 0-5.8-2.12-6.75-4.97H1.25v3.1A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.25 14.27a7.2 7.2 0 0 1 0-4.54v-3.1H1.25a12 12 0 0 0 0 10.74l4-3.1Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.76c1.76 0 3.35.61 4.6 1.8l3.45-3.45C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.25 6.63l4 3.1C6.2 6.88 8.86 4.76 12 4.76Z"
+      />
+    </svg>
+  );
 }
 
 export function AuthPage({
@@ -86,10 +105,8 @@ export function AuthPage({
   const [notice, setNotice] = useState(initialNotice);
   const [noticeKind, setNoticeKind] = useState<NoticeKind>("info");
   const [pending, setPending] = useState(false);
-  const [phoneIntent, setPhoneIntent] = useState<"login" | "signup">("login");
-  const [phoneNumber, setPhoneNumber] = useState("");
 
-  // Always release any pending lock when returning via Back button (bfcache), tab switch, or focus
+  // Release any pending lock automatically when returning via Back button (bfcache) or app resume
   useEffect(() => {
     const resetLock = () => setPending(false);
     const onVisibility = () => {
@@ -129,32 +146,37 @@ export function AuthPage({
     setNotice("");
   }
 
-  async function handleSocialSignIn(provider: Provider | "custom:tiktok") {
+  async function handleGoogleSignIn() {
     setNotice("");
     if (!supabase) {
       showMessage("Sign-in setup is incomplete. Please try again later.", "error");
       return;
     }
 
-    // Google & social providers block embedded Android WebViews (403 disallowed_useragent)
-    // and trap the Back button in redirect loops. Guide Android APK users cleanly instead of freezing.
+    // Inside Android APK: launch system Chrome browser for Google OAuth (avoids WebView 403 block),
+    // which completes Supabase Google auth and deep-links the verified session straight back into the APK!
     if (isNativeAndroidApp()) {
-      const label = provider === "custom:tiktok" ? "TikTok" : provider.charAt(0).toUpperCase() + provider.slice(1);
-      showMessage(
-        `${label} sign-in isn’t supported inside the Android app WebView. Please log in with your Email & Password (or tap "Forgot password?" to set a password for your Gmail), use Phone OTP, or browse as a guest.`,
-        "info",
-      );
+      const bridge = (
+        window as unknown as {
+          AndroidApp?: { openExternalUrl?: (url: string) => void };
+        }
+      ).AndroidApp;
+      const startUrl = `${PUBLIC_WEB_URL}?start_app_google=1`;
+      showMessage("Opening Google sign-in in your browser…", "info");
+      if (bridge?.openExternalUrl) {
+        bridge.openExternalUrl(startUrl);
+      } else {
+        window.open(startUrl, "_blank", "noopener,noreferrer");
+      }
       return;
     }
 
     setPending(true);
-    // Safety net: if redirect doesn't leave page within 8s, unlock controls automatically
     const unlockTimer = window.setTimeout(() => setPending(false), 8000);
     try {
       const { error } = await withTimeout(
         supabase.auth.signInWithOAuth({
-          // Supabase supports custom OAuth identifiers, but this SDK's Provider type omits them.
-          provider: provider as Provider,
+          provider: "google",
           options: { redirectTo: getAuthRedirectUrl() },
         }),
         12000,
@@ -165,7 +187,7 @@ export function AuthPage({
       if (error instanceof Error) {
         showMessage(readableAuthError(error), "error");
       } else {
-        showMessage("We couldn’t start sign-in. Please try again.", "error");
+        showMessage("We couldn’t start Google sign-in. Please try again.", "error");
       }
       setPending(false);
     }
@@ -187,46 +209,15 @@ export function AuthPage({
     const email = String(formData.get("email") ?? "").trim();
     const password = String(formData.get("password") ?? "");
     const confirmPassword = String(formData.get("confirmPassword") ?? "");
-    const phone = String(formData.get("phone") ?? "").replace(/[\s()-]/g, "");
 
     if ((mode === "signup" || mode === "reset") && password !== confirmPassword) {
       showMessage("Those passwords don’t match. Please try again.", "error");
       return;
     }
 
-    if (mode === "phone" && !/^\+[1-9]\d{7,14}$/.test(phone)) {
-      showMessage("Enter a valid phone number with its country code, such as +977 98XXXXXXXX.", "error");
-      return;
-    }
-
     setPending(true);
     try {
-      if (mode === "phone") {
-        const { error } = await withTimeout(
-          supabase.auth.signInWithOtp({
-            phone,
-            options: {
-              shouldCreateUser: phoneIntent === "signup",
-              ...(phoneIntent === "signup" && {
-                data: { full_name: String(formData.get("name") ?? "").trim() },
-              }),
-            },
-          }),
-        );
-        if (error) throw error;
-        setPhoneNumber(phone);
-        setMode("phone-verify");
-        showMessage("We sent a verification code by SMS.", "success");
-      } else if (mode === "phone-verify") {
-        const { error } = await withTimeout(
-          supabase.auth.verifyOtp({
-            phone: phoneNumber,
-            token: String(formData.get("token") ?? "").trim(),
-            type: "sms",
-          }),
-        );
-        if (error) throw error;
-      } else if (mode === "signup") {
+      if (mode === "signup") {
         const { data, error } = await withTimeout(
           supabase.auth.signUp({
             email,
@@ -243,7 +234,7 @@ export function AuthPage({
         } else if (data.user?.identities?.length === 0) {
           setMode("login");
           showMessage(
-            "You already have an account with this email! We switched you to Log in — just enter your password or tap Forgot password.",
+            "You already have an account with this email! We switched you to Log in — enter your password or use Continue with Google.",
             "info",
           );
         } else {
@@ -284,11 +275,10 @@ export function AuthPage({
   }
 
   const isRecovery = mode === "reset";
-  const isPhoneMode = mode === "phone" || mode === "phone-verify";
   const showsEmail = mode === "login" || mode === "signup" || mode === "forgot";
   const showsPassword = mode === "login" || mode === "signup" || isRecovery;
   const showsConfirmPassword = mode === "signup" || isRecovery;
-  const showsName = mode === "signup" || (mode === "phone" && phoneIntent === "signup");
+  const showsName = mode === "signup";
 
   return (
     <main className="page-transition grid min-h-dvh bg-bg sm:grid-cols-[0.9fr_1.1fr]">
@@ -301,7 +291,11 @@ export function AuthPage({
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#1c1610]/90 via-[#1c1610]/35 to-[#1c1610]/25" />
 
-        <a href="#welcome" className="relative z-10 flex w-fit items-center gap-3">
+        <button
+          type="button"
+          onClick={onContinue}
+          className="relative z-10 flex w-fit items-center gap-3 text-left"
+        >
           <img
             src={asset("brand/acharya-dhunro-pasal-logo.png")}
             alt=""
@@ -310,7 +304,7 @@ export function AuthPage({
             className="size-11 rounded-full object-cover"
           />
           <span className="font-display text-lg font-medium tracking-tight">{SHOP.name}</span>
-        </a>
+        </button>
 
         <div id="welcome" className="relative z-10 mt-10 hidden max-w-lg sm:mt-12 sm:block lg:mb-8">
           <p className="text-xs font-medium tracking-[0.18em] text-white/75 uppercase">
@@ -331,20 +325,10 @@ export function AuthPage({
       <section className="flex items-center justify-center px-5 py-8 sm:px-6 sm:py-10 lg:px-14">
         <div className="w-full max-w-md">
           <p className="text-sm font-medium text-primary">
-            {staffLogin
-              ? "Staff inventory sign-in"
-              : isPhoneMode
-                ? "Phone sign-in"
-                : "Welcome to the pasal"}
+            {staffLogin ? "Staff inventory sign-in" : "Welcome to the pasal"}
           </p>
           <h2 className="mt-2 font-display text-3xl font-medium tracking-tight sm:text-4xl">
-            {mode === "phone"
-              ? phoneIntent === "signup"
-                ? "Join with your phone."
-                : "Sign in with your phone."
-              : mode === "phone-verify"
-                ? "Check your messages."
-                : mode === "login"
+            {mode === "login"
               ? "Good to see you."
               : mode === "signup"
                 ? "Join our community."
@@ -353,19 +337,15 @@ export function AuthPage({
                   : "Choose a new password."}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            {mode === "phone"
-              ? "We’ll text you a one-time verification code."
-              : mode === "phone-verify"
-                ? `Enter the code we sent to ${phoneNumber}.`
-                : staffLogin
+            {staffLogin
               ? "Use your own account. Inventory access is limited to emails approved by the shop owner."
               : mode === "login"
-              ? "Sign in to your account, or browse our snacks as a guest."
-              : mode === "signup"
-                ? "Create an account to make your next visit easier."
-                : mode === "forgot"
-                  ? "We’ll email you a secure link to reset your password."
-                  : "Use at least 8 characters for your new password."}
+                ? "Sign in with Google or email, or return to the shop anytime."
+                : mode === "signup"
+                  ? "Create an account with Google or email."
+                  : mode === "forgot"
+                    ? "We’ll email you a secure link to reset your password."
+                    : "Use at least 8 characters for your new password."}
           </p>
 
           {!isSupabaseConfigured && (
@@ -374,9 +354,31 @@ export function AuthPage({
             </p>
           )}
 
+          {/* Continue with Google — ONLY social sign-in option */}
+          {!staffLogin && (mode === "login" || mode === "signup") && (
+            <div className="mt-6">
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="w-full gap-3 bg-surface font-semibold text-fg hover:bg-surface-muted"
+                onClick={() => void handleGoogleSignIn()}
+                disabled={pending}
+              >
+                <GoogleLogo className="size-5" />
+                <span>Continue with Google</span>
+              </Button>
+              <div className="my-5 flex items-center gap-4 text-xs text-subtle">
+                <span className="h-px flex-1 bg-border" />
+                <span>or with email</span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            </div>
+          )}
+
           {(mode === "login" || mode === "signup") && (
             <div
-              className="mt-6 grid grid-cols-2 gap-1 rounded-full bg-surface-muted p-1"
+              className="grid grid-cols-2 gap-1 rounded-full bg-surface-muted p-1"
               role="tablist"
               aria-label="Account options"
             >
@@ -415,41 +417,6 @@ export function AuthPage({
               </div>
             )}
 
-            {mode === "phone" && (
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone number</Label>
-                <Input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="+977 98XXXXXXXX"
-                  value={phoneNumber}
-                  onChange={(event) => setPhoneNumber(event.target.value)}
-                  required
-                  disabled={pending}
-                />
-                <p className="text-xs text-subtle">Include the +country code.</p>
-              </div>
-            )}
-
-            {mode === "phone-verify" && (
-              <div className="space-y-2">
-                <Label htmlFor="phoneToken">SMS verification code</Label>
-                <Input
-                  id="phoneToken"
-                  name="token"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  placeholder="Enter your code"
-                  required
-                  disabled={pending}
-                />
-              </div>
-            )}
-
             {showsEmail && (
               <div className="space-y-2">
                 <Label htmlFor="email">Email address</Label>
@@ -473,9 +440,7 @@ export function AuthPage({
                     id="password"
                     name="password"
                     type={showPassword ? "text" : "password"}
-                    autoComplete={
-                      mode === "login" ? "current-password" : "new-password"
-                    }
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
                     minLength={mode === "login" ? undefined : 8}
                     placeholder={mode === "login" ? "Enter your password" : "At least 8 characters"}
                     className="pr-12"
@@ -486,8 +451,7 @@ export function AuthPage({
                     type="button"
                     onClick={() => setShowPassword((visible) => !visible)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-muted transition-colors duration-180 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-                    disabled={pending}
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-muted transition-colors duration-180 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
@@ -504,7 +468,7 @@ export function AuthPage({
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
                   minLength={8}
-                  placeholder="Enter your password again"
+                  placeholder="Re-enter your password"
                   required
                   disabled={pending}
                 />
@@ -512,79 +476,59 @@ export function AuthPage({
             )}
 
             {mode === "login" && (
-              <div className="text-right">
+              <div className="flex justify-end">
                 <button
                   type="button"
-                  className="text-sm font-medium text-primary underline-offset-4 hover:underline"
                   onClick={() => changeMode("forgot")}
-                  disabled={pending}
+                  className="text-xs font-medium text-primary underline-offset-4 hover:underline"
                 >
                   Forgot password?
                 </button>
               </div>
             )}
 
+            {notice && (
+              <p
+                role={noticeKind === "error" ? "alert" : "status"}
+                className={`rounded-xl px-4 py-3 text-sm leading-relaxed ${
+                  noticeKind === "error"
+                    ? "border border-primary/25 bg-primary/8 text-primary"
+                    : noticeKind === "success"
+                      ? "border border-emerald-300 bg-emerald-50 text-emerald-900"
+                      : "border border-border bg-surface-muted text-fg"
+                }`}
+              >
+                {notice}
+              </p>
+            )}
+
             <Button type="submit" size="lg" className="w-full" disabled={pending}>
-              {pending
-                ? "Please wait…"
-                : mode === "phone"
-                  ? "Send verification code"
-                  : mode === "phone-verify"
-                    ? "Verify and continue"
-                    : mode === "login"
-                  ? "Log in"
-                  : mode === "signup"
-                    ? "Create account"
-                    : mode === "forgot"
-                      ? "Send reset link"
-                      : "Update password"}
-              {!pending && <ArrowRight />}
+              <span>
+                {pending
+                  ? "Please wait…"
+                  : mode === "login"
+                    ? "Log in"
+                    : mode === "signup"
+                      ? "Create account"
+                      : mode === "forgot"
+                        ? "Send reset link"
+                        : "Save new password"}
+              </span>
+              {!pending && <ArrowRight className="size-4" />}
             </Button>
-
-            <p
-              className={`min-h-5 text-sm ${
-                noticeKind === "error" ? "text-primary" : "text-muted"
-              }`}
-              role={noticeKind === "error" ? "alert" : "status"}
-              aria-live="polite"
-            >
-              {notice}
-            </p>
           </form>
-
-          {mode === "phone-verify" && (
-            <button
-              type="button"
-              className="mt-2 w-full text-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-              onClick={() => changeMode("phone")}
-              disabled={pending}
-            >
-              Change phone number
-            </button>
-          )}
-
-          {isPhoneMode && (
-            <button
-              type="button"
-              className="mt-2 w-full text-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-              onClick={() => changeMode(phoneIntent)}
-              disabled={pending}
-            >
-              Use email instead
-            </button>
-          )}
 
           {(mode === "forgot" || isRecovery) && (
             <button
               type="button"
-              className="mt-2 w-full text-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+              className="mt-3 w-full text-center text-sm font-medium text-primary underline-offset-4 hover:underline"
               onClick={() => changeMode("login")}
             >
               Return to log in
             </button>
           )}
 
-          <div className="my-4 flex items-center gap-4 text-xs text-subtle">
+          <div className="my-5 flex items-center gap-4 text-xs text-subtle">
             <span className="h-px flex-1 bg-border" />
             <span>or</span>
             <span className="h-px flex-1 bg-border" />
@@ -592,57 +536,6 @@ export function AuthPage({
 
           {!staffLogin && (
             <>
-              {(mode === "login" || mode === "signup") && (
-                <div className="mb-5">
-                  <div className="my-4 flex items-center gap-4 text-xs text-subtle">
-                    <span className="h-px flex-1 bg-border" />
-                    <span>or continue with</span>
-                    <span className="h-px flex-1 bg-border" />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => void handleSocialSignIn("google")}
-                      disabled={pending}
-                    >
-                      Google
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => void handleSocialSignIn("facebook")}
-                      disabled={pending}
-                    >
-                      Facebook
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => void handleSocialSignIn("custom:tiktok")}
-                      disabled={pending}
-                    >
-                      TikTok
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => {
-                        setPhoneIntent(mode);
-                        setPhoneNumber("");
-                        changeMode("phone");
-                      }}
-                      disabled={pending}
-                    >
-                      Continue with phone
-                    </Button>
-                  </div>
-                </div>
-              )}
               <Button
                 type="button"
                 variant="outline"
@@ -653,7 +546,7 @@ export function AuthPage({
                   onContinue();
                 }}
               >
-                Browse the shop as a guest
+                Back to Home Page
               </Button>
               {onGames && (
                 <button
@@ -682,13 +575,9 @@ export function AuthPage({
                 type="button"
                 className="mt-4 w-full text-center text-sm font-medium text-primary underline-offset-4 hover:underline"
                 onClick={onStaffLogin}
-                disabled={pending}
               >
                 Staff sign-in
               </button>
-              <p className="mt-3 text-center text-xs leading-relaxed text-subtle">
-                Your password is handled securely by Supabase. Guest browsing is always available.
-              </p>
             </>
           )}
           {staffLogin && (
@@ -696,7 +585,6 @@ export function AuthPage({
               type="button"
               className="mt-4 w-full text-center text-sm font-medium text-primary underline-offset-4 hover:underline"
               onClick={onCustomerLogin}
-              disabled={pending}
             >
               Return to customer sign-in
             </button>

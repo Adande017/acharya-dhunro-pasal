@@ -36,6 +36,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import {
+  APP_DOWNLOAD,
   asset,
   mailHref,
   SHOP,
@@ -551,10 +552,10 @@ export function ShopPage({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-bold tracking-[0.16em] text-emerald-700 uppercase">
-                      Android App Page
+                      Android App · {APP_DOWNLOAD.version}
                     </p>
                     <h3 className="mt-1 font-display text-2xl font-medium tracking-tight text-fg">
-                      Download Android App (.apk)
+                      Download Android App ({APP_DOWNLOAD.version})
                     </h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-muted">
                       Open the dedicated Download page for the official signed APK and quick 3-step install guide.

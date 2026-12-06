@@ -10,7 +10,12 @@ import { ProductsPage } from "./components/products-page";
 import { ShopPage } from "./components/shop-page";
 import { ARCADE_UPDATE_EVENT, readArcadeState } from "./lib/arcade";
 import { SHOP, type PackId } from "./lib/shop";
-import { supabase } from "./lib/supabase";
+import {
+  APP_AUTH_CALLBACK_SCHEME,
+  isNativeAndroidApp,
+  PUBLIC_WEB_URL,
+  supabase,
+} from "./lib/supabase";
 
 const InventoryPage = lazy(() =>
   import("./components/inventory-page").then((module) => ({
@@ -47,6 +52,76 @@ export default function App() {
   const [claimedOrder, setClaimedOrder] = useState<OrderClaimPayload | null>(null);
   const [arcadePoints, setArcadePoints] = useState(() => readArcadeState().points);
   const [notice, setNotice] = useState("");
+  const [apkReturnUrl, setApkReturnUrl] = useState<string | null>(null);
+
+  // 1) Web Chrome helper: if opened from the Android APK (?start_app_google=1), immediately start Google OAuth
+  // and remember to bounce the fresh Supabase tokens right back into the Android APK after sign-in!
+  useEffect(() => {
+    if (!supabase || isNativeAndroidApp()) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("start_app_google") === "1") {
+      try {
+        sessionStorage.setItem("adp_return_to_apk", "1");
+      } catch {
+        // Ignore storage issues
+      }
+      window.history.replaceState(null, "", window.location.pathname);
+      void supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: PUBLIC_WEB_URL,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+    }
+  }, []);
+
+  // 2) Native Android APK listener: receive Supabase access & refresh tokens from deep-link callback
+  useEffect(() => {
+    if (!supabase || !isNativeAndroidApp()) return;
+    const client = supabase;
+
+    async function applyNativeAuthHash(rawUrlOrHash: string) {
+      if (!rawUrlOrHash) return;
+      const hashPart = rawUrlOrHash.includes("#")
+        ? rawUrlOrHash.slice(rawUrlOrHash.indexOf("#") + 1)
+        : rawUrlOrHash.includes("?")
+          ? rawUrlOrHash.slice(rawUrlOrHash.indexOf("?") + 1)
+          : rawUrlOrHash;
+      const params = new URLSearchParams(hashPart);
+      const access_token = params.get("access_token");
+      const refresh_token = params.get("refresh_token");
+      if (!access_token || !refresh_token) return;
+      try {
+        const { error } = await client.auth.setSession({ access_token, refresh_token });
+        if (error) {
+          setNotice(`Could not finish Google sign-in: ${error.message}`);
+        } else {
+          setNotice("");
+          setShowAuth(false);
+        }
+      } catch (err: unknown) {
+        setNotice(err instanceof Error ? err.message : "Could not finish Google sign-in.");
+      }
+    }
+
+    const w = window as unknown as {
+      __onNativeAuthCallback?: (payload: string) => void;
+      AndroidApp?: { consumePendingAuth?: () => string };
+    };
+    w.__onNativeAuthCallback = (payload: string) => {
+      void applyNativeAuthHash(payload);
+    };
+
+    const pendingPayload = w.AndroidApp?.consumePendingAuth?.();
+    if (pendingPayload) {
+      void applyNativeAuthHash(pendingPayload);
+    }
+
+    return () => {
+      delete w.__onNativeAuthCallback;
+    };
+  }, []);
 
   useEffect(() => {
     const syncPoints = () => setArcadePoints(readArcadeState().points);
@@ -73,6 +148,23 @@ export default function App() {
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       setUser(session?.user ?? null);
+
+      // If web Chrome just completed Google sign-in on behalf of the Android APK, bounce tokens back to the APK!
+      if (session?.access_token && session?.refresh_token && !isNativeAndroidApp()) {
+        let shouldReturn = false;
+        try {
+          shouldReturn = sessionStorage.getItem("adp_return_to_apk") === "1";
+          if (shouldReturn) sessionStorage.removeItem("adp_return_to_apk");
+        } catch {
+          shouldReturn = false;
+        }
+        if (shouldReturn) {
+          const deepLink = `${APP_AUTH_CALLBACK_SCHEME}#access_token=${encodeURIComponent(session.access_token)}&refresh_token=${encodeURIComponent(session.refresh_token)}`;
+          setApkReturnUrl(deepLink);
+          window.location.href = deepLink;
+        }
+      }
+
       if (event === "PASSWORD_RECOVERY") {
         setRecoveringPassword(true);
         setShowAuth(true);
@@ -238,6 +330,37 @@ export default function App() {
           : "We couldn’t sign you out. Please try again.",
       );
     }
+  }
+
+  if (apkReturnUrl) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-bg px-6 text-center text-fg">
+        <div className="max-w-sm rounded-3xl bg-surface p-7 shadow-[var(--shadow-border)]">
+          <p className="text-xs font-semibold tracking-[0.16em] text-emerald-700 uppercase">
+            Google Sign-in Complete
+          </p>
+          <h1 className="mt-2 font-display text-2xl font-medium">
+            Returning to {SHOP.name}…
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            If the Android app didn’t open automatically, tap the button below.
+          </p>
+          <a
+            href={apkReturnUrl}
+            className="download-apk-btn mt-5 w-full justify-center py-3 text-sm"
+          >
+            Open Acharya Dhunro Pasal App
+          </a>
+          <button
+            type="button"
+            onClick={() => setApkReturnUrl(null)}
+            className="mt-3 text-xs font-medium text-muted underline underline-offset-4 hover:text-fg"
+          >
+            Continue on website instead
+          </button>
+        </div>
+      </main>
+    );
   }
 
   if (!authReady) {
