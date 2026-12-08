@@ -215,7 +215,7 @@ export function ShopPage({
                 onClick={onDownload}
                 className="whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-muted transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
               >
-                <span className="hidden lg:inline">Android App</span>
+                <span className="hidden lg:inline">iOS &amp; Android</span>
                 <span className="lg:hidden">App</span>
               </button>
             )}
@@ -327,7 +327,7 @@ export function ShopPage({
                       className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg"
                     >
                       <Download className="size-4 text-muted" />
-                      <span>Android App ({APP_DOWNLOAD.version})</span>
+                      <span>iOS &amp; Android App ({APP_DOWNLOAD.version})</span>
                     </button>
                   )}
                   {onAbout && (
@@ -449,14 +449,14 @@ export function ShopPage({
 
         {/* Section 1: Harmonized 60-30-10 Hero (Background Picture + Foreground Blend) */}
         <section className="relative isolate overflow-hidden">
-          {/* Atmospheric golden Dhungro backdrop harmonized seamlessly into the 60% sunlit maize cream canvas */}
+          {/* Soft velvety hero backdrop blended gently into the 60% canvas */}
           <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
             <img
               src={asset("product/basket-bright.jpg")}
               alt=""
               width={1200}
               height={720}
-              className="h-full w-full scale-105 object-cover object-center opacity-35 saturate-[1.08] blur-[2px]"
+              className="h-full w-full scale-105 object-cover object-center opacity-[0.15] saturate-[0.78] contrast-[0.95] blur-[4px]"
             />
             <div className="hero-backdrop-veil absolute inset-0" />
           </div>
@@ -516,16 +516,16 @@ export function ShopPage({
               </ul>
             </div>
 
-            {/* Harmonized Product Photo Frame (Matches warm golden maize edges seamlessly) */}
+            {/* Harmonized Product Photo Frame with soft studio tone */}
             <figure className="rise-in-4 mx-auto mt-8 max-w-5xl sm:mt-10">
-              <div className="relative overflow-hidden rounded-[28px] border border-border/90 bg-[#fffce8] shadow-[var(--shadow-elevated)] sm:rounded-[34px]">
+              <div className="relative overflow-hidden rounded-[28px] border border-border/90 bg-[#f7f2df] shadow-[var(--shadow-elevated)] sm:rounded-[34px]">
                 <img
                   src={asset("product/basket-bright.jpg")}
                   alt="Woven basket filled with freshly puffed golden Corn Puff Pipes"
                   width={1200}
                   height={720}
                   fetchPriority="high"
-                  className="aspect-[16/10] w-full object-cover sm:aspect-[16/9]"
+                  className="aspect-[16/10] w-full object-cover brightness-[0.96] saturate-[0.86] contrast-[1.03] sm:aspect-[16/9]"
                 />
                 <figcaption className="apple-eased-scrim pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 px-6 pt-20 pb-6 text-[#fcf8ec] sm:px-8 sm:pb-7">
                   <div className="text-left">
@@ -583,7 +583,7 @@ export function ShopPage({
                     alt={item.image_alt}
                     loading="lazy"
                     decoding="async"
-                    className="apple-card-media aspect-[4/3] w-full object-cover"
+                    className="apple-card-media aspect-[4/3] w-full object-cover brightness-[0.97] saturate-[0.88] contrast-[1.02]"
                   />
                   <span className="absolute top-3 left-3 rounded-full bg-surface/92 px-3 py-1 text-[0.7rem] font-semibold tracking-[0.04em] text-fg backdrop-blur-md">
                     {item.kicker}
@@ -681,23 +681,23 @@ export function ShopPage({
                       <Smartphone className="size-5" />
                     </span>
                     <span className="rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold tabular-nums text-fg">
-                      Android {APP_DOWNLOAD.version}
+                      iOS &amp; Android {APP_DOWNLOAD.version}
                     </span>
                   </span>
                   <span className="mt-6 block text-[0.7rem] font-semibold tracking-[0.12em] text-subtle uppercase">
-                    Android App
+                    iPhone &amp; Android App
                   </span>
                   <span className="apple-heading mt-1.5 block text-2xl font-medium text-fg sm:text-3xl">
-                    {SHOP.name} for Android
+                    {SHOP.name} Mobile App
                   </span>
                   <span className="mt-2.5 block max-w-[44ch] text-sm leading-relaxed text-muted">
-                    Skip the browser. Order fresh batches, play Dhunro Inferno, and keep your order
-                    QR receipt on your phone.
+                    Install on iPhone straight from Safari or download our signed Android APK for
+                    instant Chitwan pre-orders, Dhunro Inferno, and your QR receipt.
                   </span>
                 </span>
 
                 <span className="mt-8 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-primary-text)]">
-                  <span>Get the APK</span>
+                  <span>Install iOS / Android</span>
                   <ArrowRight className="size-4" />
                 </span>
               </button>
@@ -886,7 +886,7 @@ export function ShopPage({
             )}
             {onDownload && (
               <button type="button" className="hover:text-fg" onClick={onDownload}>
-                Android App
+                iOS &amp; Android App
               </button>
             )}
             {onAbout && (

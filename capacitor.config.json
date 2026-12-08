@@ -6,7 +6,14 @@
     "backgroundColor": "#130a26",
     "allowMixedContent": false
   },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#f6f2e8",
+    "preferredContentMode": "mobile",
+    "allowsLinkPreview": false
+  },
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
   }
 }

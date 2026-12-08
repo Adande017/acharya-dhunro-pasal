@@ -1,0 +1,9 @@
+<!-- Merge these keys into ios/App/App/Info.plist after running `npx cap add ios` -->
+<dict>
+  <key>NSCameraUsageDescription</key>
+  <string>Acharya Dhunro Pasal uses the camera for staff inventory barcode scanning and QR verification.</string>
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>Acharya Dhunro Pasal lets you pick photos when updating your community profile or order proof.</string>
+  <key>ITSAppUsesNonExemptEncryption</key>
+  <false/>
+</dict>

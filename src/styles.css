@@ -4,28 +4,28 @@
 @theme {
   --font-display: "Fraunces", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
   --font-sans: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  /* Default 6:3:1 (60% Cream, 30% Green, 10% Golden Yellow) */
-  --color-bg: #faf5e6;
-  --color-surface: #fffdf6;
-  --color-hero-wash: #f2ead2;
-  --color-fg: #162417;
-  --color-accent: #1e3a24;
-  --color-accent-foreground: #faf5e6;
-  --color-surface-muted: #e8eed9;
-  --color-muted: #495c47;
-  --color-subtle: #697a65;
-  --color-border: #dce3cb;
-  --color-primary: #e5a81b;
-  --color-primary-foreground: #162417;
-  --color-primary-text: #8a6100;
-  --color-ring: #2c6b32;
-  --chrome-bg: rgba(250, 245, 230, 0.84);
-  --dock-bg: rgba(255, 253, 246, 0.92);
-  --veil-rgb: 250, 245, 230;
-  --scrim-rgb: 22, 36, 23;
-  --bento-dark-from: #223e27;
-  --bento-dark-mid: #162a1a;
-  --bento-dark-to: #1b3420;
+  /* Default 6:3:1 (60% Soft Linen Cream, 30% Deep Cypress Green, 10% Muted Maize Gold) */
+  --color-bg: #f6f2e8;
+  --color-surface: #fbf9f3;
+  --color-hero-wash: #eee7d6;
+  --color-fg: #1b241c;
+  --color-accent: #223526;
+  --color-accent-foreground: #f6f2e8;
+  --color-surface-muted: #e9ede4;
+  --color-muted: #525e52;
+  --color-subtle: #748073;
+  --color-border: #e1e3d8;
+  --color-primary: #c5922b;
+  --color-primary-foreground: #182119;
+  --color-primary-text: #7d5b14;
+  --color-ring: #2f5236;
+  --chrome-bg: rgba(246, 242, 232, 0.84);
+  --dock-bg: rgba(251, 249, 243, 0.92);
+  --veil-rgb: 246, 242, 232;
+  --scrim-rgb: 24, 34, 25;
+  --bento-dark-from: #233627;
+  --bento-dark-mid: #1a291d;
+  --bento-dark-to: #1f3123;
   --radius-xs: 6px;
   --radius-sm: 10px;
   --radius-md: 14px;
@@ -40,108 +40,108 @@
   --shadow-elevated: 0 0 0 1px rgba(22, 36, 23, 0.09), 0 14px 38px rgba(22, 36, 23, 0.12), 0 3px 8px rgba(30, 58, 36, 0.07);
 }
 
-/* Random 6:3:1 Yellow / Green / Cream Palette Permutations */
+/* Polished Muted 6:3:1 Yellow / Green / Cream Palette Permutations */
 :root[data-palette="cream-green-yellow"] {
-  /* 60% Cream · 30% Green · 10% Golden Yellow */
-  --color-bg: #faf5e6;
-  --color-surface: #fffdf6;
-  --color-hero-wash: #f2ead2;
-  --color-fg: #162417;
-  --color-accent: #1e3a24;
-  --color-accent-foreground: #faf5e6;
-  --color-surface-muted: #e8eed9;
-  --color-muted: #495c47;
-  --color-subtle: #697a65;
-  --color-border: #dce3cb;
-  --color-primary: #e5a81b;
-  --color-primary-foreground: #162417;
-  --color-primary-text: #8a6100;
-  --color-ring: #2c6b32;
-  --chrome-bg: rgba(250, 245, 230, 0.84);
-  --dock-bg: rgba(255, 253, 246, 0.92);
-  --veil-rgb: 250, 245, 230;
-  --scrim-rgb: 22, 36, 23;
-  --bento-dark-from: #223e27;
-  --bento-dark-mid: #162a1a;
-  --bento-dark-to: #1b3420;
+  /* 60% Soft Linen Cream · 30% Deep Cypress Green · 10% Muted Maize Gold */
+  --color-bg: #f6f2e8;
+  --color-surface: #fbf9f3;
+  --color-hero-wash: #eee7d6;
+  --color-fg: #1b241c;
+  --color-accent: #223526;
+  --color-accent-foreground: #f6f2e8;
+  --color-surface-muted: #e9ede4;
+  --color-muted: #525e52;
+  --color-subtle: #748073;
+  --color-border: #e1e3d8;
+  --color-primary: #c5922b;
+  --color-primary-foreground: #182119;
+  --color-primary-text: #7d5b14;
+  --color-ring: #2f5236;
+  --chrome-bg: rgba(246, 242, 232, 0.84);
+  --dock-bg: rgba(251, 249, 243, 0.92);
+  --veil-rgb: 246, 242, 232;
+  --scrim-rgb: 24, 34, 25;
+  --bento-dark-from: #233627;
+  --bento-dark-mid: #1a291d;
+  --bento-dark-to: #1f3123;
 }
 
 :root[data-palette="cream-yellow-green"] {
-  /* 60% Cream · 30% Golden Yellow · 10% Leaf Green */
-  --color-bg: #fcf8ea;
-  --color-surface: #fffdf7;
-  --color-hero-wash: #f8e8b0;
-  --color-fg: #1b2415;
-  --color-accent: #d99e1c;
-  --color-accent-foreground: #182314;
-  --color-surface-muted: #f6e4a2;
-  --color-muted: #55593c;
-  --color-subtle: #787756;
-  --color-border: #ebda9a;
-  --color-primary: #2c6b32;
-  --color-primary-foreground: #faf5e6;
-  --color-primary-text: #245b2a;
-  --color-ring: #2c6b32;
-  --chrome-bg: rgba(252, 248, 234, 0.84);
-  --dock-bg: rgba(255, 253, 247, 0.92);
-  --veil-rgb: 252, 248, 234;
-  --scrim-rgb: 27, 36, 21;
-  --bento-dark-from: #244626;
-  --bento-dark-mid: #18301a;
-  --bento-dark-to: #1d3a20;
+  /* 60% Soft Cream · 30% Warm Champagne-Oat Yellow · 10% Deep Olive Green */
+  --color-bg: #f7f4eb;
+  --color-surface: #fdfbf6;
+  --color-hero-wash: #efe5c8;
+  --color-fg: #1d2219;
+  --color-accent: #2a422c;
+  --color-accent-foreground: #f7f4eb;
+  --color-surface-muted: #efe6cc;
+  --color-muted: #5c5b48;
+  --color-subtle: #7c7a64;
+  --color-border: #e5dcc0;
+  --color-primary: #2f5734;
+  --color-primary-foreground: #f8f5ec;
+  --color-primary-text: #2a4e2f;
+  --color-ring: #2f5734;
+  --chrome-bg: rgba(247, 244, 235, 0.84);
+  --dock-bg: rgba(253, 251, 246, 0.92);
+  --veil-rgb: 247, 244, 235;
+  --scrim-rgb: 28, 34, 24;
+  --bento-dark-from: #253b27;
+  --bento-dark-mid: #1b2c1d;
+  --bento-dark-to: #203422;
 }
 
 :root[data-palette="yellow-green-cream"] {
-  /* 60% Sunlit Maize Yellow · 30% Leaf Green · 10% Cream */
-  --color-bg: #fcf0c2;
-  --color-surface: #fff9e2;
-  --color-hero-wash: #f5df8c;
-  --color-fg: #152416;
-  --color-accent: #1b3b20;
-  --color-accent-foreground: #fcf0c2;
-  --color-surface-muted: #e3ebc9;
-  --color-muted: #3e543b;
-  --color-subtle: #5b7157;
-  --color-border: #d8d9a3;
-  --color-primary: #24572a;
-  --color-primary-foreground: #fffdf5;
-  --color-primary-text: #1f4e24;
-  --color-ring: #24572a;
-  --chrome-bg: rgba(252, 240, 194, 0.84);
-  --dock-bg: rgba(255, 249, 226, 0.92);
-  --veil-rgb: 252, 240, 194;
-  --scrim-rgb: 21, 36, 22;
-  --bento-dark-from: #1d3c22;
-  --bento-dark-mid: #132817;
-  --bento-dark-to: #18331c;
+  /* 60% Soft Butter-Oat Yellow · 30% Sage & Cypress Green · 10% Crisp Cream */
+  --color-bg: #f3ead0;
+  --color-surface: #faf5e6;
+  --color-hero-wash: #eadcb6;
+  --color-fg: #19241a;
+  --color-accent: #213825;
+  --color-accent-foreground: #f5eedb;
+  --color-surface-muted: #e3e8d8;
+  --color-muted: #4b5a49;
+  --color-subtle: #6b7867;
+  --color-border: #ded8be;
+  --color-primary: #2c5231;
+  --color-primary-foreground: #faf6eb;
+  --color-primary-text: #244729;
+  --color-ring: #2c5231;
+  --chrome-bg: rgba(243, 234, 208, 0.84);
+  --dock-bg: rgba(250, 245, 230, 0.92);
+  --veil-rgb: 243, 234, 208;
+  --scrim-rgb: 24, 35, 25;
+  --bento-dark-from: #213725;
+  --bento-dark-mid: #17281a;
+  --bento-dark-to: #1c3020;
 }
 
 :root[data-palette="green-cream-yellow"] {
-  /* 60% Deep Chitwan Green · 30% Warm Cream · 10% Golden Yellow */
-  --color-bg: #182b1d;
-  --color-surface: #213927;
-  --color-hero-wash: #1f3625;
-  --color-fg: #faf4e2;
-  --color-accent: #faf4e2;
-  --color-accent-foreground: #182b1d;
-  --color-surface-muted: #2a4631;
-  --color-muted: #c7d4c0;
-  --color-subtle: #9ab096;
-  --color-border: #35543c;
-  --color-primary: #f0b92d;
-  --color-primary-foreground: #152417;
-  --color-primary-text: #f4c84a;
-  --color-ring: #f0b92d;
-  --chrome-bg: rgba(24, 43, 29, 0.84);
-  --dock-bg: rgba(33, 57, 39, 0.92);
-  --veil-rgb: 24, 43, 29;
-  --scrim-rgb: 14, 26, 17;
-  --bento-dark-from: #122216;
-  --bento-dark-mid: #0d1a10;
-  --bento-dark-to: #142619;
-  --shadow-border: 0 0 0 1px rgba(250, 244, 226, 0.11), 0 2px 6px rgba(0, 0, 0, 0.22);
-  --shadow-border-hover: 0 0 0 1px rgba(240, 185, 45, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
-  --shadow-elevated: 0 0 0 1px rgba(250, 244, 226, 0.14), 0 16px 40px rgba(0, 0, 0, 0.36);
+  /* 60% Deep Matte Forest Green · 30% Warm Soft Cream · 10% Antique Ochre Gold */
+  --color-bg: #1c2a20;
+  --color-surface: #233428;
+  --color-hero-wash: #203025;
+  --color-fg: #f3ede0;
+  --color-accent: #f3ede0;
+  --color-accent-foreground: #1c2a20;
+  --color-surface-muted: #2b3f31;
+  --color-muted: #bfc9bc;
+  --color-subtle: #96a494;
+  --color-border: #334a3a;
+  --color-primary: #d4a43c;
+  --color-primary-foreground: #172219;
+  --color-primary-text: #dfba62;
+  --color-ring: #d4a43c;
+  --chrome-bg: rgba(28, 42, 32, 0.86);
+  --dock-bg: rgba(35, 52, 40, 0.93);
+  --veil-rgb: 28, 42, 32;
+  --scrim-rgb: 16, 25, 18;
+  --bento-dark-from: #152118;
+  --bento-dark-mid: #101912;
+  --bento-dark-to: #17241a;
+  --shadow-border: 0 0 0 1px rgba(243, 237, 224, 0.1), 0 2px 6px rgba(0, 0, 0, 0.22);
+  --shadow-border-hover: 0 0 0 1px rgba(212, 164, 60, 0.28), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-elevated: 0 0 0 1px rgba(243, 237, 224, 0.12), 0 16px 40px rgba(0, 0, 0, 0.34);
 }
 
 @layer base {

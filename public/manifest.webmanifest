@@ -1,0 +1,19 @@
+{
+  "name": "Acharya Dhunro Pasal",
+  "short_name": "Dhunro Pasal",
+  "description": "Handmade Nepali Corn Puff Pipes (Dhungro) puffed fresh on pre-order in Bharatpur-15, Mangalpur with within-minutes Chitwan delivery.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f2e8",
+  "theme_color": "#f6f2e8",
+  "icons": [
+    {
+      "src": "brand/acharya-dhunro-pasal-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
