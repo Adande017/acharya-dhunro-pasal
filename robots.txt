@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://adande017.github.io/acharya-dhunro-pasal/sitemap.xml
