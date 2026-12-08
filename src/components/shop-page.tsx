@@ -415,88 +415,102 @@ export function ShopPage({
           </div>
         )}
 
-        {/* Section 1: Hero */}
-        <section className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-6 sm:pt-12 sm:pb-14">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="rise-in text-xs font-semibold tracking-[0.14em] text-primary uppercase">
-              Pre-Order Only · {SHOP.city}
-            </p>
-            <h1 className="apple-display rise-in-2 mt-3 font-medium text-fg">
-              Hollow, golden, and gone before the chiya cools.
-            </h1>
-            <p className="rise-in-3 mx-auto mt-4 max-w-[52ch] text-base leading-relaxed text-muted sm:text-[1.125rem]">
-              Puffed fresh on pre-order from traditional local maize in {SHOP.city}. Delivered
-              within minutes inside Chitwan, and you pay only after we call.
-            </p>
-
-            {/* Primary Actions */}
-            <div className="rise-in-4 mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Button
-                type="button"
-                variant="walnut"
-                size="lg"
-                className="px-7"
-                onClick={() => onOrder()}
-              >
-                <span>Pre-Order Dhungro</span>
-                <ArrowRight />
-              </Button>
-              {onProducts && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  className="px-6"
-                  onClick={onProducts}
-                >
-                  See Packs
-                </Button>
-              )}
-            </div>
-
-            {/* Quiet Zero-Risk Ordering Trust Bar (CRO) */}
-            <ul className="rise-in-4 mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted">
-              <li className="inline-flex items-center gap-1.5">
-                <Check className="size-3.5 text-primary" />
-                <span>Pre-order batches only</span>
-              </li>
-              <li className="inline-flex items-center gap-1.5">
-                <Check className="size-3.5 text-primary" />
-                <span>Pay after phone confirmation</span>
-              </li>
-              <li className="inline-flex items-center gap-1.5">
-                <Check className="size-3.5 text-primary" />
-                <span>Inside Chitwan · within-minutes delivery</span>
-              </li>
-            </ul>
+        {/* Section 1: Harmonized 60-30-10 Hero (Background Picture + Foreground Blend) */}
+        <section className="relative isolate overflow-hidden">
+          {/* Atmospheric golden Dhungro backdrop harmonized seamlessly into the 60% sunlit maize cream canvas */}
+          <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+            <img
+              src={asset("product/basket-bright.jpg")}
+              alt=""
+              width={1200}
+              height={720}
+              className="h-full w-full scale-105 object-cover object-center opacity-35 saturate-[1.08] blur-[2px]"
+            />
+            <div className="hero-backdrop-veil absolute inset-0" />
           </div>
 
-          {/* Product Photo Frame */}
-          <figure className="rise-in-4 mx-auto mt-7 max-w-5xl sm:mt-9">
-            <div className="relative overflow-hidden rounded-[28px] bg-surface shadow-[var(--shadow-elevated)] sm:rounded-[34px]">
-              <img
-                src={asset("product/basket-bright.jpg")}
-                alt="Woven basket filled with freshly puffed golden Corn Puff Pipes"
-                width={1200}
-                height={720}
-                fetchPriority="high"
-                className="aspect-[16/10] w-full object-cover sm:aspect-[16/9]"
-              />
-              <figcaption className="apple-eased-scrim pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 px-6 pt-20 pb-6 text-white sm:px-8 sm:pb-7">
-                <div className="text-left">
-                  <p className="text-[0.6875rem] font-semibold tracking-[0.12em] text-white/75 uppercase">
-                    Fresh Batch · Non-Hybrid Maize
-                  </p>
-                  <p className="mt-0.5 font-display text-lg font-medium tracking-[-0.015em] sm:text-xl">
-                    Hot off the puffer in {SHOP.city}.
-                  </p>
-                </div>
-                <span className="inline-flex items-center rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md">
-                  Call {SHOP.phoneDisplay}
-                </span>
-              </figcaption>
+          <div className="mx-auto max-w-6xl px-4 pt-10 pb-10 sm:px-6 sm:pt-14 sm:pb-14">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="rise-in inline-flex items-center gap-2 rounded-full border border-border bg-surface/90 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] text-primary uppercase shadow-xs backdrop-blur-sm">
+                Pre-Order Only · {SHOP.city}
+              </p>
+              <h1 className="apple-display rise-in-2 mt-4 font-medium text-fg">
+                Hollow, golden, and gone before the chiya cools.
+              </h1>
+              <p className="rise-in-3 mx-auto mt-4 max-w-[52ch] text-base leading-relaxed text-muted sm:text-[1.125rem]">
+                Puffed fresh on pre-order from traditional local maize in {SHOP.city}. Delivered
+                within minutes inside Chitwan, and you pay only after we call.
+              </p>
+
+              {/* Primary Actions: 10% Accent CTA + 60% Dominant Secondary */}
+              <div className="rise-in-4 mt-7 flex flex-wrap items-center justify-center gap-3">
+                <Button
+                  type="button"
+                  variant="default"
+                  size="lg"
+                  className="px-7 shadow-md"
+                  onClick={() => onOrder()}
+                >
+                  <span>Pre-Order Dhungro</span>
+                  <ArrowRight />
+                </Button>
+                {onProducts && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    className="px-6"
+                    onClick={onProducts}
+                  >
+                    See Packs
+                  </Button>
+                )}
+              </div>
+
+              {/* Quiet Zero-Risk Ordering Trust Bar */}
+              <ul className="rise-in-4 mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-muted">
+                <li className="inline-flex items-center gap-1.5">
+                  <Check className="size-3.5 text-primary" />
+                  <span>Pre-order batches only</span>
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <Check className="size-3.5 text-primary" />
+                  <span>Pay after phone confirmation</span>
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <Check className="size-3.5 text-primary" />
+                  <span>Inside Chitwan · within-minutes delivery</span>
+                </li>
+              </ul>
             </div>
-          </figure>
+
+            {/* Harmonized Product Photo Frame (Matches warm golden maize edges seamlessly) */}
+            <figure className="rise-in-4 mx-auto mt-8 max-w-5xl sm:mt-10">
+              <div className="relative overflow-hidden rounded-[28px] border border-border/90 bg-[#fffce8] shadow-[var(--shadow-elevated)] sm:rounded-[34px]">
+                <img
+                  src={asset("product/basket-bright.jpg")}
+                  alt="Woven basket filled with freshly puffed golden Corn Puff Pipes"
+                  width={1200}
+                  height={720}
+                  fetchPriority="high"
+                  className="aspect-[16/10] w-full object-cover sm:aspect-[16/9]"
+                />
+                <figcaption className="apple-eased-scrim pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 px-6 pt-20 pb-6 text-[#fcf8ec] sm:px-8 sm:pb-7">
+                  <div className="text-left">
+                    <p className="text-[0.6875rem] font-semibold tracking-[0.12em] text-amber-200 uppercase">
+                      Fresh Batch · Non-Hybrid Maize
+                    </p>
+                    <p className="mt-0.5 font-display text-lg font-medium tracking-[-0.015em] sm:text-xl">
+                      Hot off the puffer in {SHOP.city}.
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center rounded-full bg-surface/18 px-3.5 py-1.5 text-xs font-medium text-[#fcf8ec] ring-1 ring-white/20 backdrop-blur-md">
+                    Call {SHOP.phoneDisplay}
+                  </span>
+                </figcaption>
+              </div>
+            </figure>
+          </div>
         </section>
 
         {/* Section 2: Product Packs */}
@@ -531,7 +545,7 @@ export function ShopPage({
           <div className="grid gap-6 md:grid-cols-3">
             {products.map((item) => (
               <article key={item.product_id} className="apple-card flex flex-col overflow-hidden p-3">
-                <div className="relative overflow-hidden rounded-[20px] bg-surface-muted">
+                <div className="relative overflow-hidden rounded-[20px] bg-[#fffdf3]">
                   <img
                     src={asset(item.image)}
                     alt={item.image_alt}
@@ -663,13 +677,13 @@ export function ShopPage({
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-center">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-primary/12 text-primary">
                       <Bike className="size-5" />
                     </span>
-                    <span className="rounded-full bg-emerald-100 px-3 py-1 text-[0.7rem] font-semibold tracking-[0.06em] text-emerald-900 uppercase">
+                    <span className="rounded-full bg-surface-muted px-3 py-1 text-[0.7rem] font-semibold tracking-[0.06em] text-fg uppercase">
                       Safety-First Delivery Fleet
                     </span>
-                    <span className="rounded-full bg-surface-muted px-3 py-1 text-[0.7rem] font-semibold text-fg">
+                    <span className="rounded-full bg-primary/12 px-3 py-1 text-[0.7rem] font-semibold text-primary">
                       Rider Registration Open
                     </span>
                   </div>
@@ -682,16 +696,16 @@ export function ShopPage({
                   </p>
 
                   <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-2xl bg-bg p-3.5">
+                    <div className="rounded-2xl bg-surface-muted/65 p-3.5">
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
-                        <ShieldCheck className="size-4 text-emerald-700" />
+                        <ShieldCheck className="size-4 text-primary" />
                         Safety Sensors
                       </p>
                       <p className="mt-1 text-xs text-muted">
                         GPS, &gt;3.2G crash check (15s auto-SOS) &amp; 1-tap dispatch alert.
                       </p>
                     </div>
-                    <div className="rounded-2xl bg-bg p-3.5">
+                    <div className="rounded-2xl bg-surface-muted/65 p-3.5">
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
                         <QrCode className="size-4 text-primary" />
                         Compulsory QR Proof
@@ -700,13 +714,13 @@ export function ShopPage({
                         Order QR scan + customer agreement signature + photo proof.
                       </p>
                     </div>
-                    <div className="rounded-2xl bg-bg p-3.5">
+                    <div className="rounded-2xl bg-surface-muted/65 p-3.5">
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
-                        <Timer className="size-4 text-sky-700" />
+                        <Timer className="size-4 text-primary" />
                         Measured SLAs
                       </p>
                       <p className="mt-1 text-xs text-muted">
-                        ≤60s accept, ≤15m pickup, ≤35m delivery tracked server-side.
+                        ≤60s accept, ≤15m pickup, within-minutes Chitwan drop.
                       </p>
                     </div>
                   </div>
@@ -722,7 +736,7 @@ export function ShopPage({
                   </p>
                   <Button
                     type="button"
-                    variant="walnut"
+                    variant="default"
                     size="lg"
                     className="w-full"
                     onClick={onRider}
@@ -769,7 +783,7 @@ export function ShopPage({
                 call before you pay anything.
               </p>
               <div className="mt-6 flex flex-wrap gap-2.5">
-                <Button type="button" variant="walnut" onClick={() => onOrder()}>
+                <Button type="button" variant="default" onClick={() => onOrder()}>
                   <span>Pre-order online</span>
                   <ArrowRight className="size-4" />
                 </Button>
