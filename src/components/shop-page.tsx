@@ -8,9 +8,7 @@ import {
   ChevronDown,
   Coins,
   Download,
-  Flame,
   Gamepad2,
-  MapPin,
   Menu,
   MessageCircle,
   Package,
@@ -22,7 +20,6 @@ import {
   Timer,
   UserRound,
   Users,
-  Zap,
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { VideoReelSection } from "@/components/video-reel-section";
@@ -128,11 +125,9 @@ export function ShopPage({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
-  const [heroPackId, setHeroPackId] = useState<PackId>("snack");
 
   const { availability, loading, error } = useInventoryAvailability();
   const { products } = useProductCatalog();
-  const activeHeroPack = products.find((p) => p.product_id === heroPackId) ?? products[0];
 
   function runAndClose(action?: () => void) {
     setMenuOpen(false);
@@ -420,217 +415,106 @@ export function ShopPage({
           </div>
         )}
 
-        {/* Section 1: Asymmetric Editorial Food-First Hero */}
-        <section className="relative overflow-hidden border-b border-border/70 bg-gradient-to-b from-[#faf6ec] via-[#f6f4ef] to-[#f6f4ef]">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-6 pb-10 sm:px-6 sm:pt-10 sm:pb-14 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-center lg:gap-12">
-            {/* Left: Hook + Instant Interactive Pack Pre-Order */}
-            <div className="text-left">
-              <div className="rise-in inline-flex flex-wrap items-center gap-2 rounded-full border border-amber-900/15 bg-surface px-3.5 py-1.5 text-xs font-medium text-fg shadow-xs">
-                <span className="size-2 rounded-full bg-emerald-600" aria-hidden="true" />
-                <span>Pre-order open</span>
-                <span className="text-border">|</span>
-                <span className="inline-flex items-center gap-1 text-muted">
-                  <MapPin className="size-3.5 text-primary" />
-                  {SHOP.city}
-                </span>
-              </div>
+        {/* Section 1: Hero */}
+        <section className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-6 sm:pt-12 sm:pb-14">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="rise-in text-xs font-semibold tracking-[0.14em] text-primary uppercase">
+              Pre-Order Only · {SHOP.city}
+            </p>
+            <h1 className="apple-display rise-in-2 mt-3 font-medium text-fg">
+              Hollow, golden, and gone before the chiya cools.
+            </h1>
+            <p className="rise-in-3 mx-auto mt-4 max-w-[52ch] text-base leading-relaxed text-muted sm:text-[1.125rem]">
+              Puffed fresh on pre-order from traditional local maize in {SHOP.city}. Delivered
+              within minutes inside Chitwan, and you pay only after we call.
+            </p>
 
-              <h1 className="apple-display rise-in-2 mt-4 font-medium text-fg">
-                Hollow, golden, and gone before the chiya cools.
-              </h1>
-
-              <p className="rise-in-3 mt-4 max-w-[46ch] text-base leading-relaxed text-muted sm:text-[1.125rem]">
-                Puffed fresh on pre-order from traditional non-hybrid maize. Delivered within
-                minutes inside Chitwan, and you pay only after we call.
-              </p>
-
-              {/* Interactive Quick-Pick Pack Selector */}
-              <div className="rise-in-4 mt-6 rounded-3xl border border-border/80 bg-surface p-4 shadow-[var(--shadow-border)] sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-muted">
-                    Choose a pack to reserve
-                  </span>
-                  {activeHeroPack && (
-                    <AvailabilityBadge
-                      status={availability[activeHeroPack.product_id]}
-                      loading={loading}
-                      error={error}
-                    />
-                  )}
-                </div>
-
-                <div className="mt-3 grid grid-cols-3 gap-2" role="tablist" aria-label="Quick pack picker">
-                  {products.map((item) => {
-                    const selected = activeHeroPack?.product_id === item.product_id;
-                    return (
-                      <button
-                        key={item.product_id}
-                        type="button"
-                        role="tab"
-                        aria-selected={selected}
-                        onClick={() => setHeroPackId(item.product_id)}
-                        className={cn(
-                          "rounded-2xl border px-3 py-2.5 text-left transition",
-                          selected
-                            ? "border-fg bg-fg text-white shadow-sm"
-                            : "border-border bg-bg text-fg hover:border-fg/30 hover:bg-surface-muted",
-                        )}
-                      >
-                        <span className="block truncate text-xs font-semibold sm:text-sm">
-                          {item.name}
-                        </span>
-                        <span
-                          className={cn(
-                            "mt-0.5 block truncate text-[11px]",
-                            selected ? "text-white/75" : "text-muted",
-                          )}
-                        >
-                          {item.kicker}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {activeHeroPack && (
-                  <p className="mt-3 text-xs leading-relaxed text-muted">
-                    {activeHeroPack.description}
-                  </p>
-                )}
-
-                <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                  <Button
-                    type="button"
-                    variant="walnut"
-                    size="lg"
-                    className="flex-1 px-6 sm:flex-none"
-                    onClick={() => onOrder(activeHeroPack?.product_id)}
-                  >
-                    <span>Pre-order {activeHeroPack?.name ?? "Dhungro"}</span>
-                    <ArrowRight />
-                  </Button>
-                  <Button asChild variant="outline" size="lg">
-                    <a href={waHref} target="_blank" rel="noopener noreferrer">
-                      <MessageCircle className="size-4" />
-                      <span>WhatsApp</span>
-                    </a>
-                  </Button>
-                  <Button asChild variant="ghost" size="sm" className="px-2.5 text-muted hover:text-fg">
-                    <a href={telHref}>
-                      <Phone className="size-3.5" />
-                      <span>{SHOP.phoneDisplay}</span>
-                    </a>
-                  </Button>
-                </div>
-              </div>
+            {/* Primary Actions */}
+            <div className="rise-in-4 mt-6 flex flex-wrap items-center justify-center gap-3">
+              <Button
+                type="button"
+                variant="walnut"
+                size="lg"
+                className="px-7"
+                onClick={() => onOrder()}
+              >
+                <span>Pre-Order Dhungro</span>
+                <ArrowRight />
+              </Button>
+              {onProducts && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="px-6"
+                  onClick={onProducts}
+                >
+                  See Packs
+                </Button>
+              )}
             </div>
 
-            {/* Right: Immediate Above-the-Fold Golden Dhungro Photography */}
-            <figure className="rise-in-3 relative">
-              <div className="relative overflow-hidden rounded-[30px] bg-[#1a1511] shadow-[var(--shadow-elevated)]">
-                <img
-                  src={asset(activeHeroPack?.image ?? "product/basket-bright.jpg")}
-                  alt={
-                    activeHeroPack?.image_alt ??
-                    "Woven basket filled with freshly puffed golden Corn Puff Pipes"
-                  }
-                  width={1200}
-                  height={900}
-                  fetchPriority="high"
-                  className="aspect-[4/3] w-full object-cover transition-opacity duration-200 sm:aspect-[5/4] lg:aspect-[4/4.3]"
-                />
-                <figcaption className="apple-eased-scrim absolute inset-x-0 bottom-0 flex flex-col gap-3 p-5 pt-24 text-white sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 text-xs font-semibold text-amber-200 backdrop-blur-md">
-                      <Zap className="size-3.5" />
-                      Within-minutes Chitwan delivery
-                    </span>
-                    <span className="rounded-full bg-black/45 px-3 py-1 text-xs font-medium text-white/90 backdrop-blur-md">
-                      {activeHeroPack?.suited ?? "Fresh small batch"}
-                    </span>
-                  </div>
-                  <p className="font-display text-xl font-medium tracking-[-0.015em] sm:text-2xl">
+            {/* Quiet Zero-Risk Ordering Trust Bar (CRO) */}
+            <ul className="rise-in-4 mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted">
+              <li className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 text-primary" />
+                <span>Pre-order batches only</span>
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 text-primary" />
+                <span>Pay after phone confirmation</span>
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 text-primary" />
+                <span>Inside Chitwan · within-minutes delivery</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* Product Photo Frame */}
+          <figure className="rise-in-4 mx-auto mt-7 max-w-5xl sm:mt-9">
+            <div className="relative overflow-hidden rounded-[28px] bg-surface shadow-[var(--shadow-elevated)] sm:rounded-[34px]">
+              <img
+                src={asset("product/basket-bright.jpg")}
+                alt="Woven basket filled with freshly puffed golden Corn Puff Pipes"
+                width={1200}
+                height={720}
+                fetchPriority="high"
+                className="aspect-[16/10] w-full object-cover sm:aspect-[16/9]"
+              />
+              <figcaption className="apple-eased-scrim pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 px-6 pt-20 pb-6 text-white sm:px-8 sm:pb-7">
+                <div className="text-left">
+                  <p className="text-[0.6875rem] font-semibold tracking-[0.12em] text-white/75 uppercase">
+                    Fresh Batch · Non-Hybrid Maize
+                  </p>
+                  <p className="mt-0.5 font-display text-lg font-medium tracking-[-0.015em] sm:text-xl">
                     Hot off the puffer in {SHOP.city}.
                   </p>
-                </figcaption>
-              </div>
-
-              {/* Floating Detail Stamp on Desktop */}
-              <div className="mt-3 flex items-center gap-3 rounded-2xl border border-border/80 bg-surface p-2.5 shadow-[var(--shadow-border)] sm:absolute sm:-bottom-5 sm:-left-5 sm:mt-0 sm:max-w-[270px]">
-                <img
-                  src={asset("product/closeup-bright.jpg")}
-                  alt="Close-up of crisp golden Dhungro pipes"
-                  width={72}
-                  height={72}
-                  decoding="async"
-                  className="size-14 shrink-0 rounded-xl object-cover"
-                />
-                <div className="min-w-0 pr-1">
-                  <p className="text-xs font-semibold text-fg">Traditional non-hybrid maize</p>
-                  <p className="mt-0.5 text-[11px] leading-snug text-muted">
-                    Zero upfront payment. Confirm on the call first.
-                  </p>
                 </div>
-              </div>
-            </figure>
-          </div>
-        </section>
-
-        {/* Full-Width Roasted Charcoal Proof Ribbon */}
-        <section className="bg-[#1a1511] text-[#faf8f4]" aria-label="Why pre-order from us">
-          <div className="mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:grid-cols-3 sm:px-6 sm:py-7">
-            <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-400/15 text-amber-300">
-                <Flame className="size-4" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-white">Puffed fresh to pre-order</p>
-                <p className="mt-0.5 text-xs text-white/70">
-                  Small batches from traditional local maize in {SHOP.city}.
-                </p>
-              </div>
+                <span className="inline-flex items-center rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md">
+                  Call {SHOP.phoneDisplay}
+                </span>
+              </figcaption>
             </div>
-            <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
-                <Zap className="size-4" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-white">Within-minutes Chitwan drop</p>
-                <p className="mt-0.5 text-xs text-white/70">
-                  Serving inside Chitwan with QR-verified rider handoffs.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/10 text-amber-200">
-                <Check className="size-4" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-white">Pay only after we call</p>
-                <p className="mt-0.5 text-xs text-white/70">
-                  Settle via Global IME QR or cash once your batch is confirmed.
-                </p>
-              </div>
-            </div>
-          </div>
+          </figure>
         </section>
 
         {/* Section 2: Product Packs */}
         <section
-          className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16"
+          className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16"
           aria-labelledby="collection-heading"
         >
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
             <div>
+              <p className="text-xs font-semibold tracking-[0.14em] text-subtle uppercase">
+                Pick your crunch
+              </p>
               <h2
                 id="collection-heading"
-                className="apple-heading text-3xl font-medium text-fg sm:text-[2.35rem]"
+                className="apple-heading mt-1.5 text-3xl font-medium text-fg sm:text-[2.25rem]"
               >
                 One bag for tea, or sacks for your whole tol.
               </h2>
-              <p className="mt-2 text-sm text-muted">
-                Every pack is puffed to pre-order in {SHOP.city}. Tap any size to reserve.
-              </p>
             </div>
             {onProducts && (
               <button
@@ -638,7 +522,7 @@ export function ShopPage({
                 onClick={onProducts}
                 className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4"
               >
-                <span>Compare all packs</span>
+                <span>View all packs</span>
                 <ArrowUpRight className="size-4" />
               </button>
             )}
@@ -655,7 +539,7 @@ export function ShopPage({
                     decoding="async"
                     className="apple-card-media aspect-[4/3] w-full object-cover"
                   />
-                  <span className="absolute top-3 left-3 rounded-full bg-surface/92 px-3 py-1 text-xs font-semibold text-fg backdrop-blur-md">
+                  <span className="absolute top-3 left-3 rounded-full bg-surface/92 px-3 py-1 text-[0.7rem] font-semibold tracking-[0.04em] text-fg backdrop-blur-md">
                     {item.kicker}
                   </span>
                 </div>
@@ -677,62 +561,15 @@ export function ShopPage({
                     <button
                       type="button"
                       onClick={() => onOrder(item.product_id)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-fg px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-fg/85"
+                      className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline underline-offset-4"
                     >
-                      <span>Pre-order</span>
+                      <span>Order</span>
                       <ArrowRight className="size-3.5" />
                     </button>
                   </div>
                 </div>
               </article>
             ))}
-          </div>
-
-          {/* Honest 3-Step Pre-Order Sequence */}
-          <div className="mt-10 rounded-[28px] border border-border/80 bg-surface p-6 shadow-[var(--shadow-border)] sm:p-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="apple-heading text-xl font-medium text-fg sm:text-2xl">
-                How our Chitwan pre-order works
-              </h3>
-              <span className="text-xs font-medium text-muted">
-                Currently pre-order only while we scale steadily
-              </span>
-            </div>
-            <ol className="mt-6 grid gap-5 md:grid-cols-3">
-              <li className="flex gap-3.5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-amber-100 text-xs font-bold text-amber-950">
-                  01
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-fg">Reserve your pack</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted">
-                    Pick Snack bag, Party pack, or Bulk sacks online or on WhatsApp in 30 seconds.
-                  </p>
-                </div>
-              </li>
-              <li className="flex gap-3.5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-amber-100 text-xs font-bold text-amber-950">
-                  02
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-fg">We puff fresh &amp; call you</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted">
-                    We schedule your fresh batch in {SHOP.city} and call to confirm before you pay.
-                  </p>
-                </div>
-              </li>
-              <li className="flex gap-3.5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-950">
-                  03
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-fg">Dropped in minutes inside Chitwan</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted">
-                    Delivered with compulsory QR + agreement verification, or ready for pasal pickup.
-                  </p>
-                </div>
-              </li>
-            </ol>
           </div>
         </section>
 
@@ -742,8 +579,11 @@ export function ShopPage({
         {/* Section 3: Arcade, Android App & Rider Fleet */}
         <section className="mx-auto max-w-6xl px-4 pt-4 pb-12 sm:px-6 sm:pb-16">
           <div className="mb-8">
-            <h2 className="apple-heading text-3xl font-medium text-fg sm:text-[2.35rem]">
-              Win Dhungro vouchers, install the app, or ride with us.
+            <p className="text-xs font-semibold tracking-[0.14em] text-subtle uppercase">
+              Play · Install · Deliver
+            </p>
+            <h2 className="apple-heading mt-1.5 text-3xl font-medium text-fg sm:text-[2.25rem]">
+              Win Dhungro vouchers, order in one tap, or ride with us.
             </h2>
           </div>
 
@@ -764,12 +604,15 @@ export function ShopPage({
                       {formatPoints(arcadePoints)} pts
                     </span>
                   </span>
-                  <span className="apple-heading mt-6 block text-2xl font-medium text-white sm:text-3xl">
+                  <span className="mt-6 block text-[0.7rem] font-semibold tracking-[0.12em] text-amber-300/90 uppercase">
+                    Full-Screen Game
+                  </span>
+                  <span className="apple-heading mt-1.5 block text-2xl font-medium text-white sm:text-3xl">
                     Dhunro Inferno
                   </span>
                   <span className="mt-2.5 block max-w-[44ch] text-sm leading-relaxed text-white/75">
                     Catch falling Dhungro pipes, dodge chillies, and trade your account points for
-                    real shop vouchers.
+                    shop vouchers.
                   </span>
                 </span>
 
@@ -795,12 +638,15 @@ export function ShopPage({
                       Android {APP_DOWNLOAD.version}
                     </span>
                   </span>
-                  <span className="apple-heading mt-6 block text-2xl font-medium text-fg sm:text-3xl">
+                  <span className="mt-6 block text-[0.7rem] font-semibold tracking-[0.12em] text-subtle uppercase">
+                    Android App
+                  </span>
+                  <span className="apple-heading mt-1.5 block text-2xl font-medium text-fg sm:text-3xl">
                     {SHOP.name} for Android
                   </span>
                   <span className="mt-2.5 block max-w-[44ch] text-sm leading-relaxed text-muted">
-                    Skip the browser. Pre-order fresh batches, play Dhunro Inferno, and keep your
-                    delivery QR receipt on your phone.
+                    Skip the browser. Order fresh batches, play Dhunro Inferno, and keep your order
+                    QR receipt on your phone.
                   </span>
                 </span>
 
@@ -813,79 +659,88 @@ export function ShopPage({
           </div>
 
           {onRider && (
-            <div className="mt-6 overflow-hidden rounded-[28px] bg-[#14221b] p-6 text-white shadow-[var(--shadow-elevated)] sm:p-9">
+            <div className="mt-6 rounded-[28px] bg-surface p-6 shadow-[var(--shadow-border)] sm:p-9">
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-center">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
+                    <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                       <Bike className="size-5" />
                     </span>
-                    <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-200">
-                      Chitwan Rider Fleet · Registration Open
+                    <span className="rounded-full bg-emerald-100 px-3 py-1 text-[0.7rem] font-semibold tracking-[0.06em] text-emerald-900 uppercase">
+                      Safety-First Delivery Fleet
+                    </span>
+                    <span className="rounded-full bg-surface-muted px-3 py-1 text-[0.7rem] font-semibold text-fg">
+                      Rider Registration Open
                     </span>
                   </div>
-                  <h3 className="apple-heading mt-4 text-2xl font-medium text-white sm:text-3xl">
+                  <h3 className="apple-heading mt-4 text-2xl font-medium text-fg sm:text-3xl">
                     Ride for {SHOP.name}.
                   </h3>
-                  <p className="mt-2.5 max-w-[54ch] text-sm leading-relaxed text-white/75">
+                  <p className="mt-2.5 max-w-[54ch] text-sm leading-relaxed text-muted">
                     Deliver fresh batches within minutes across Chitwan from {SHOP.city} with live
                     crash-alert sensors, QR-verified handoffs, and clear response-time targets.
                   </p>
 
                   <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-2xl bg-white/8 p-3.5">
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                        <ShieldCheck className="size-4 text-emerald-300" />
+                    <div className="rounded-2xl bg-bg p-3.5">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                        <ShieldCheck className="size-4 text-emerald-700" />
                         Safety Sensors
                       </p>
-                      <p className="mt-1 text-xs text-white/70">
+                      <p className="mt-1 text-xs text-muted">
                         GPS, &gt;3.2G crash check (15s auto-SOS) &amp; 1-tap dispatch alert.
                       </p>
                     </div>
-                    <div className="rounded-2xl bg-white/8 p-3.5">
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                        <QrCode className="size-4 text-amber-300" />
+                    <div className="rounded-2xl bg-bg p-3.5">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                        <QrCode className="size-4 text-primary" />
                         Compulsory QR Proof
                       </p>
-                      <p className="mt-1 text-xs text-white/70">
+                      <p className="mt-1 text-xs text-muted">
                         Order QR scan + customer agreement signature + photo proof.
                       </p>
                     </div>
-                    <div className="rounded-2xl bg-white/8 p-3.5">
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                        <Timer className="size-4 text-sky-300" />
+                    <div className="rounded-2xl bg-bg p-3.5">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                        <Timer className="size-4 text-sky-700" />
                         Measured SLAs
                       </p>
-                      <p className="mt-1 text-xs text-white/70">
-                        ≤60s accept, ≤15m pickup, within-minutes Chitwan drop.
+                      <p className="mt-1 text-xs text-muted">
+                        ≤60s accept, ≤15m pickup, ≤35m delivery tracked server-side.
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3 rounded-2xl bg-white/10 p-5 ring-1 ring-white/15 backdrop-blur-sm">
-                  <p className="text-sm font-semibold text-white">Become a verified rider</p>
-                  <p className="text-xs leading-relaxed text-white/75">
-                    Create your rider account, submit your vehicle, license &amp; emergency contact,
-                    and get approved by our {SHOP.city} dispatch team.
+                <div className="flex flex-col gap-3 rounded-2xl bg-bg p-5 shadow-[var(--shadow-border)]">
+                  <p className="text-xs font-semibold tracking-[0.12em] text-subtle uppercase">
+                    Become a verified rider
                   </p>
-                  <button
+                  <p className="text-sm font-medium text-fg">
+                    Create your rider account, submit your vehicle &amp; emergency contact, and get
+                    approved by shop dispatch.
+                  </p>
+                  <Button
                     type="button"
+                    variant="walnut"
+                    size="lg"
+                    className="w-full"
                     onClick={onRider}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-amber-400 px-5 py-3 text-sm font-bold text-[#181410] hover:bg-amber-300"
                   >
                     <Bike className="size-4" />
                     <span>Register as Rider</span>
                     <ArrowRight className="size-4" />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
                     onClick={onRider}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-white/25 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
                   >
                     <span>Rider Portal, Status &amp; SLAs</span>
-                    <ArrowUpRight className="size-3.5" />
-                  </button>
+                    <ArrowUpRight className="size-4" />
+                  </Button>
                 </div>
               </div>
             </div>
