@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -12,6 +12,7 @@ import {
   Menu,
   MessageCircle,
   Package,
+  Palette,
   Phone,
   QrCode,
   ShieldCheck,
@@ -50,6 +51,12 @@ import {
   waHref,
   type PackId,
 } from "@/lib/shop";
+import {
+  getActivePalette,
+  PALETTE_CHANGE_EVENT,
+  shufflePalette,
+  type SitePalette,
+} from "@/lib/theme";
 import { useInventoryAvailability } from "@/lib/use-inventory-availability";
 import { useProductCatalog } from "@/lib/use-product-catalog";
 import { cn } from "@/lib/utils";
@@ -125,6 +132,13 @@ export function ShopPage({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
+  const [palette, setPalette] = useState<SitePalette>(() => getActivePalette());
+
+  useEffect(() => {
+    const syncPalette = () => setPalette(getActivePalette());
+    window.addEventListener(PALETTE_CHANGE_EVENT, syncPalette);
+    return () => window.removeEventListener(PALETTE_CHANGE_EVENT, syncPalette);
+  }, []);
 
   const { availability, loading, error } = useInventoryAvailability();
   const { products } = useProductCatalog();
@@ -189,7 +203,7 @@ export function ShopPage({
               <button
                 type="button"
                 onClick={onRider}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-primary transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-[var(--color-primary-text)] transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
               >
                 <Bike className="size-3.5" />
                 <span>Riders</span>
@@ -216,8 +230,26 @@ export function ShopPage({
             )}
           </nav>
 
-          {/* Two Restrained Right Controls: Primary CTA + Slide-Over Menu */}
+          {/* Restrained Right Controls: 6:3:1 Palette Shuffle + Primary CTA + Slide-Over Menu */}
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPalette(shufflePalette())}
+              title={`Randomize 6:3:1 theme (${palette.ratioLabel})`}
+              aria-label={`Shuffle 6:3:1 color theme, current: ${palette.ratioLabel}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface/90 px-2.5 text-xs font-medium text-fg shadow-xs hover:bg-surface-muted"
+            >
+              <Palette className="size-3.5 text-[var(--color-primary-text)]" />
+              <span className="flex items-center gap-0.5" aria-hidden="true">
+                {palette.swatches.map((hex, i) => (
+                  <span
+                    key={`${palette.id}-${i}`}
+                    className="size-2.5 rounded-full ring-1 ring-black/15"
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </span>
+            </button>
             <Button
               type="button"
               variant="walnut"
@@ -431,7 +463,7 @@ export function ShopPage({
 
           <div className="mx-auto max-w-6xl px-4 pt-10 pb-10 sm:px-6 sm:pt-14 sm:pb-14">
             <div className="mx-auto max-w-3xl text-center">
-              <p className="rise-in inline-flex items-center gap-2 rounded-full border border-border bg-surface/90 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] text-primary uppercase shadow-xs backdrop-blur-sm">
+              <p className="rise-in inline-flex items-center gap-2 rounded-full border border-border bg-surface/90 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] text-[var(--color-primary-text)] uppercase shadow-xs backdrop-blur-sm">
                 Pre-Order Only · {SHOP.city}
               </p>
               <h1 className="apple-display rise-in-2 mt-4 font-medium text-fg">
@@ -470,15 +502,15 @@ export function ShopPage({
               {/* Quiet Zero-Risk Ordering Trust Bar */}
               <ul className="rise-in-4 mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-muted">
                 <li className="inline-flex items-center gap-1.5">
-                  <Check className="size-3.5 text-primary" />
+                  <Check className="size-3.5 text-[var(--color-primary-text)]" />
                   <span>Pre-order batches only</span>
                 </li>
                 <li className="inline-flex items-center gap-1.5">
-                  <Check className="size-3.5 text-primary" />
+                  <Check className="size-3.5 text-[var(--color-primary-text)]" />
                   <span>Pay after phone confirmation</span>
                 </li>
                 <li className="inline-flex items-center gap-1.5">
-                  <Check className="size-3.5 text-primary" />
+                  <Check className="size-3.5 text-[var(--color-primary-text)]" />
                   <span>Inside Chitwan · within-minutes delivery</span>
                 </li>
               </ul>
@@ -534,7 +566,7 @@ export function ShopPage({
               <button
                 type="button"
                 onClick={onProducts}
-                className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4"
+                className="inline-flex items-center gap-1 text-sm font-medium text-[var(--color-primary-text)] hover:underline underline-offset-4"
               >
                 <span>View all packs</span>
                 <ArrowUpRight className="size-4" />
@@ -575,7 +607,7 @@ export function ShopPage({
                     <button
                       type="button"
                       onClick={() => onOrder(item.product_id)}
-                      className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline underline-offset-4"
+                      className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[var(--color-primary-text)] hover:underline underline-offset-4"
                     >
                       <span>Order</span>
                       <ArrowRight className="size-3.5" />
@@ -664,7 +696,7 @@ export function ShopPage({
                   </span>
                 </span>
 
-                <span className="mt-8 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+                <span className="mt-8 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--color-primary-text)]">
                   <span>Get the APK</span>
                   <ArrowRight className="size-4" />
                 </span>
@@ -677,13 +709,13 @@ export function ShopPage({
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-center">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-primary/12 text-primary">
+                    <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-primary/15 text-[var(--color-primary-text)]">
                       <Bike className="size-5" />
                     </span>
                     <span className="rounded-full bg-surface-muted px-3 py-1 text-[0.7rem] font-semibold tracking-[0.06em] text-fg uppercase">
                       Safety-First Delivery Fleet
                     </span>
-                    <span className="rounded-full bg-primary/12 px-3 py-1 text-[0.7rem] font-semibold text-primary">
+                    <span className="rounded-full bg-primary/15 px-3 py-1 text-[0.7rem] font-semibold text-[var(--color-primary-text)]">
                       Rider Registration Open
                     </span>
                   </div>
@@ -698,7 +730,7 @@ export function ShopPage({
                   <div className="mt-5 grid gap-3 sm:grid-cols-3">
                     <div className="rounded-2xl bg-surface-muted/65 p-3.5">
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
-                        <ShieldCheck className="size-4 text-primary" />
+                        <ShieldCheck className="size-4 text-[var(--color-primary-text)]" />
                         Safety Sensors
                       </p>
                       <p className="mt-1 text-xs text-muted">
@@ -707,7 +739,7 @@ export function ShopPage({
                     </div>
                     <div className="rounded-2xl bg-surface-muted/65 p-3.5">
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
-                        <QrCode className="size-4 text-primary" />
+                        <QrCode className="size-4 text-[var(--color-primary-text)]" />
                         Compulsory QR Proof
                       </p>
                       <p className="mt-1 text-xs text-muted">
@@ -716,7 +748,7 @@ export function ShopPage({
                     </div>
                     <div className="rounded-2xl bg-surface-muted/65 p-3.5">
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
-                        <Timer className="size-4 text-primary" />
+                        <Timer className="size-4 text-[var(--color-primary-text)]" />
                         Measured SLAs
                       </p>
                       <p className="mt-1 text-xs text-muted">
@@ -848,7 +880,7 @@ export function ShopPage({
               </button>
             )}
             {onRider && (
-              <button type="button" className="font-medium text-primary hover:underline underline-offset-4" onClick={onRider}>
+              <button type="button" className="font-medium text-[var(--color-primary-text)] hover:underline underline-offset-4" onClick={onRider}>
                 Rider Portal
               </button>
             )}
