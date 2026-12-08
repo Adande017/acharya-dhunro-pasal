@@ -46,7 +46,7 @@ function SheetContent({
       <SheetOverlay />
       <DialogPrimitive.Content
         className={cn(
-          "fixed z-50 flex h-full w-[min(20rem,calc(100vw-1.5rem))] flex-col gap-6 bg-surface p-6 text-fg shadow-lg outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+          "fixed z-50 flex h-full w-[min(20rem,calc(100vw-1.5rem))] flex-col gap-6 overflow-y-auto overscroll-contain bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-fg shadow-lg outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           side === "right"
             ? "top-0 right-0 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right"
             : "top-0 left-0 data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",

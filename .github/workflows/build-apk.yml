@@ -12,6 +12,7 @@ on:
       - "vite.config.ts"
       - "capacitor.config.json"
       - "package.json"
+      - "android/**"
       - ".github/workflows/build-apk.yml"
 
 permissions:
@@ -23,6 +24,25 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Verify signing secrets are configured
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for var in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub secret: $var"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Configure Android signing secrets in Repository Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -39,36 +59,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Load public Supabase config if available
+      - name: Load public Supabase & Turnstile config
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY || secrets.VITE_TURNSTILE_SITE_KEY }}
         run: |
           if [ -n "$VITE_SUPABASE_URL" ] && [ -n "$VITE_SUPABASE_ANON_KEY" ]; then
             echo "VITE_SUPABASE_URL=$VITE_SUPABASE_URL" >> "$GITHUB_ENV"
             echo "VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY" >> "$GITHUB_ENV"
             echo "Using repository Supabase config."
           else
-            node -e '
-              const { execSync } = require("node:child_process");
-              const fs = require("node:fs");
-              try {
-                execSync("git fetch origin gh-pages --depth=1", { stdio: "ignore" });
-                const html = execSync("git show origin/gh-pages:index.html", { encoding: "utf8" });
-                const m = html.match(/src="\/acharya-dhunro-pasal\/(assets\/index-[^"]+\.js)"/);
-                if (m) {
-                  const js = execSync("git show origin/gh-pages:" + m[1], { encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
-                  const u = js.match(/https:\/\/[a-z0-9-]+\.supabase\.co/);
-                  const k = js.match(/sb_publishable_[A-Za-z0-9_-]+/) || js.match(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/);
-                  if (u && k) {
-                    fs.appendFileSync(process.env.GITHUB_ENV, `VITE_SUPABASE_URL=${u[0]}\nVITE_SUPABASE_ANON_KEY=${k[0]}\n`);
-                    console.log("Loaded public Supabase config from gh-pages.");
-                  }
-                }
-              } catch (e) {
-                console.log("Proceeding without gh-pages Supabase config.");
-              }
-            '
+            echo "::warning::VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY not set in repository vars/secrets."
+          fi
+          if [ -n "$VITE_TURNSTILE_SITE_KEY" ]; then
+            echo "VITE_TURNSTILE_SITE_KEY=$VITE_TURNSTILE_SITE_KEY" >> "$GITHUB_ENV"
+            echo "Using repository Cloudflare Turnstile site key."
           fi
 
       - name: Build web bundle for Android
@@ -76,43 +82,25 @@ jobs:
           VITE_BASE_PATH: "/"
         run: npm run build
 
-      - name: Add Capacitor Android platform
+      - name: Sync Capacitor Android assets
         run: |
           npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-          npx cap add android
           npx cap sync android
 
-      - name: Generate Android app icons from brand logo
+      - name: Build & sign hardened Android APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          python3 -c "import PIL" 2>/dev/null || pip3 install --quiet pillow
-          python3 - << 'EOF'
-          import os
-          from PIL import Image
+          set -euo pipefail
+          REPO_ROOT="$PWD"
+          KEYSTORE_PATH="$(mktemp /tmp/acharya-release-XXXXXX.jks)"
+          trap 'rm -f "$KEYSTORE_PATH" "$REPO_ROOT/android/app-aligned.apk"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
 
-          logo_path = "public/brand/acharya-dhunro-pasal-logo.png"
-          if os.path.exists(logo_path):
-              img = Image.open(logo_path).convert("RGBA")
-              sizes = {
-                  "mipmap-mdpi": 48,
-                  "mipmap-hdpi": 72,
-                  "mipmap-xhdpi": 96,
-                  "mipmap-xxhdpi": 144,
-                  "mipmap-xxxhdpi": 192,
-              }
-              res_root = "android/app/src/main/res"
-              for folder, px in sizes.items():
-                  out_dir = os.path.join(res_root, folder)
-                  os.makedirs(out_dir, exist_ok=True)
-                  resized = img.resize((px, px), Image.Resampling.LANCZOS)
-                  resized.save(os.path.join(out_dir, "ic_launcher.png"))
-                  resized.save(os.path.join(out_dir, "ic_launcher_round.png"))
-                  resized.save(os.path.join(out_dir, "ic_launcher_foreground.png"))
-              print("Generated Android mipmap icons from brand logo.")
-          EOF
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
-
-      - name: Build & sign Android APK
-        run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
@@ -120,27 +108,15 @@ jobs:
           UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
           SIGNED_APK="../acharya-dhunro-pasal.apk"
 
-          # Locate Android build-tools (zipalign & apksigner)
           BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           echo "Using build-tools: $BUILD_TOOLS_DIR"
 
-          # Generate release signing keystore (use repo secret if configured, else generate ephemeral release key)
-          keytool -genkey -v \
-            -keystore release-key.jks \
-            -alias acharya \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -storepass acharya123 \
-            -keypass acharya123 \
-            -dname "CN=Acharya Dhunro Pasal, OU=Mobile, O=Acharya Dhunro Pasal, L=Kathmandu, C=NP"
-
           "$BUILD_TOOLS_DIR/zipalign" -v -p 4 "$UNSIGNED_APK" app-aligned.apk
           "$BUILD_TOOLS_DIR/apksigner" sign \
-            --ks release-key.jks \
-            --ks-key-alias acharya \
-            --ks-pass pass:acharya123 \
-            --key-pass pass:acharya123 \
+            --ks "$KEYSTORE_PATH" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
             --out "$SIGNED_APK" \
             app-aligned.apk
           "$BUILD_TOOLS_DIR/apksigner" verify --verbose "$SIGNED_APK"
@@ -157,20 +133,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="apk-latest"
-          TITLE="Acharya Dhunro Pasal — Android APK (with Dhunro Inferno Games)"
+          TITLE="Acharya Dhunro Pasal — Android APK"
           NOTES=$(cat << 'EOF'
           ## Acharya Dhunro Pasal Android App (`.apk`)
 
-          Installable Android APK for **Acharya Dhunro Pasal**, including:
-          - **Dhunro Inferno** brutal-from-second-zero arcade game
-          - **Buy Dhungro with Points** reward store & voucher checkout
-          - **Run History & Dhungro Purchase Logbook**
-          - Full online ordering, products, and shop details
-
-          ### How to Install on Android
-          1. Download **`acharya-dhunro-pasal.apk`** from Assets below.
-          2. Tap the downloaded file on your Android phone.
-          3. If prompted, allow **"Install from unknown sources"** for your browser/Files app, then tap **Install**.
+          Signed release build of **Acharya Dhunro Pasal** with verified HTTPS App Links, PKCE OAuth, R8 optimization, and Dhunro Inferno arcade.
           EOF
           )
           if gh release view "$TAG" >/dev/null 2>&1; then

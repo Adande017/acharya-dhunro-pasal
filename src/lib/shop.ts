@@ -56,8 +56,32 @@ export type PackId = string;
 
 const CONTROL_CHARS = /[\u0000-\u001F\u007F]/g;
 
+export function sanitizeInputDraft(value: string, max = 120): string {
+  return value.replace(CONTROL_CHARS, "").slice(0, max);
+}
+
 export function sanitizeLine(value: string, max = 120): string {
   return value.replace(CONTROL_CHARS, "").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+export function createIdempotencyKey(): string {
+  const c = typeof globalThis !== "undefined" ? globalThis.crypto : undefined;
+  if (c && typeof c.randomUUID === "function") {
+    return c.randomUUID();
+  }
+  if (c && typeof c.getRandomValues === "function") {
+    const bytes = new Uint8Array(16);
+    c.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => {
+    const r = Math.floor(Math.random() * 16);
+    const v = ch === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
 }
 
 export function clampQty(n: number): number {
@@ -118,7 +142,7 @@ export const waHref = `https://wa.me/${SHOP.whatsapp}`;
 export const APP_DOWNLOAD = {
   version: "v1.4",
   apkUrl:
-    "https://github.com/Adande017/acharya-dhunro-pasal/releases/download/apk-latest/acharya-dhunro-pasal-v1.4.apk",
+    "https://github.com/Adande017/acharya-dhunro-pasal/releases/download/apk-latest/acharya-dhunro-pasal.apk",
   releasesUrl:
     "https://github.com/Adande017/acharya-dhunro-pasal/releases/tag/apk-latest",
   fileName: "acharya-dhunro-pasal-v1.4.apk",

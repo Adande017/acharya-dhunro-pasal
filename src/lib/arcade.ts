@@ -23,6 +23,8 @@ export type DhungroPurchase = {
   pointsCost: number;
   code: string;
   date: string;
+  status?: "active" | "redeemed" | "expired" | "revoked";
+  isMasked?: boolean;
 };
 
 export type SavedArcadeState = {
@@ -55,8 +57,8 @@ export const DHUNGRO_REWARDS: readonly DhungroReward[] = [
     qty: 1,
     name: "Dhungro Snack Bag",
     tagline: "Everyday Crunch",
-    description: "Redeem your arcade points for a crisp, handmade golden Dhungro snack bag from the pasal.",
-    pointsCost: 250,
+    description: "Trade 1,000 points for one regular Dhungro snack bag from the shop.",
+    pointsCost: 1000,
     image: PACKS[0].image,
     badge: "POPULAR",
   },
@@ -65,11 +67,11 @@ export const DHUNGRO_REWARDS: readonly DhungroReward[] = [
     packId: "snack",
     qty: 2,
     name: "Double Crunch Duo",
-    tagline: "2× Snack Bags",
-    description: "Two freshly puffed golden Corn Puff Pipe bags — one for now, one to pass around at teatime.",
-    pointsCost: 450,
+    tagline: "2x Snack Bags",
+    description: "Two regular Corn Puff Pipe bags. Keep one at home and share the other.",
+    pointsCost: 1900,
     image: PACKS[0].image,
-    badge: "SAVE 50 PTS",
+    badge: "SAVE 100 PTS",
   },
   {
     id: "party-pack",
@@ -77,8 +79,8 @@ export const DHUNGRO_REWARDS: readonly DhungroReward[] = [
     qty: 1,
     name: "Dhungro Party Pack",
     tagline: "Gatherings Basket",
-    description: "A generous celebration share pack for birthdays, puja, and family evenings.",
-    pointsCost: 900,
+    description: "One large share pack for birthdays, puja, or family evenings.",
+    pointsCost: 4000,
     image: PACKS[1].image,
     badge: "PARTY SIZE",
   },
@@ -86,12 +88,12 @@ export const DHUNGRO_REWARDS: readonly DhungroReward[] = [
     id: "bulk-sack",
     packId: "bulk",
     qty: 1,
-    name: "Champion Bulk Sack",
-    tagline: "Wholesale Master Reward",
-    description: "For true Inferno survivors: redeem for a wholesale sack voucher for events or your kirana.",
-    pointsCost: 2200,
+    name: "Wholesale Bulk Sack",
+    tagline: "Bulk Voucher",
+    description: "Redeem for a wholesale sack voucher for events or your kirana.",
+    pointsCost: 10000,
     image: PACKS[2].image,
-    badge: "LEGENDARY",
+    badge: "BULK",
   },
 ] as const;
 
@@ -100,10 +102,10 @@ const LEGACY_STORAGE_KEY = "dhunro-arcade-v1";
 export const ARCADE_UPDATE_EVENT = "dhunro-arcade-updated";
 
 export function computeRank(score: number, tierReached: number): GameRank {
-  if (score >= 900 || tierReached >= 5) return "S+";
-  if (score >= 550 || tierReached >= 4) return "S";
-  if (score >= 300 || tierReached >= 3) return "A";
-  if (score >= 130 || tierReached >= 2) return "B";
+  if (score >= 120 || tierReached >= 5) return "S+";
+  if (score >= 75 || tierReached >= 4) return "S";
+  if (score >= 40 || tierReached >= 3) return "A";
+  if (score >= 18 || tierReached >= 2) return "B";
   return "C";
 }
 
@@ -115,7 +117,7 @@ export function tierLabel(tier: number): string {
   return `APOCALYPSE +${tier - 4}`;
 }
 
-function emptyState(): SavedArcadeState {
+export function emptyArcadeState(): SavedArcadeState {
   return {
     points: 0,
     lifetimePoints: 0,
@@ -224,7 +226,7 @@ export function readArcadeState(): SavedArcadeState {
   } catch {
     // Ignore storage errors in restricted environments
   }
-  return emptyState();
+  return emptyArcadeState();
 }
 
 export function saveArcadeState(state: SavedArcadeState): void {

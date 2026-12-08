@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
+  Ban,
   Camera,
   Check,
   Heart,
@@ -9,6 +10,7 @@ import {
   MessagesSquare,
   Search,
   Send,
+  ShieldCheck,
   Store,
   Users,
   UserPlus,
@@ -18,6 +20,8 @@ import type { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { validateAvatarFile } from "@/lib/security";
+import { createIdempotencyKey } from "@/lib/shop";
 import { supabase } from "@/lib/supabase";
 
 type CommunityTab = "feed" | "members" | "messages" | "profile";
@@ -154,7 +158,7 @@ async function signedProfiles(rows: ProfileRow[]): Promise<CommunityProfile[]> {
       const { data, error } = await client.storage
         .from("avatars")
         .createSignedUrl(row.avatar_path, 3600);
-      if (error) throw error;
+      if (error || !data?.signedUrl) return { ...row, avatarUrl: null };
       return { ...row, avatarUrl: data.signedUrl };
     }),
   );
@@ -177,6 +181,7 @@ export function CommunityPage({
   const [activeConversation, setActiveConversation] = useState<string | null>(null);
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [friendships, setFriendships] = useState<FriendshipRow[]>([]);
+  const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const [displayName, setDisplayName] = useState("");
   const [postText, setPostText] = useState("");
   const [commentText, setCommentText] = useState<Record<string, string>>({});
@@ -187,6 +192,9 @@ export function CommunityPage({
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
+  const activeConversationRef = useRef<string | null>(activeConversation);
+  const messagesRequestIdRef = useRef(0);
+  activeConversationRef.current = activeConversation;
 
   useEffect(() => {
     if (!avatarFile) {
@@ -377,14 +385,21 @@ export function CommunityPage({
 
   async function loadMessages(conversationId: string): Promise<void> {
     if (!supabase) throw new Error("Community service is unavailable.");
+    const requestId = ++messagesRequestIdRef.current;
     const { data, error } = await supabase
       .from("messages")
       .select("*")
       .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
       .limit(200);
     if (error) throw error;
-    setMessages(data);
+    if (
+      requestId !== messagesRequestIdRef.current ||
+      activeConversationRef.current !== conversationId
+    ) {
+      return;
+    }
+    setMessages([...data].reverse());
   }
 
   async function loadFriendships(): Promise<FriendshipRow[]> {
@@ -399,6 +414,21 @@ export function CommunityPage({
     return data;
   }
 
+  async function loadBlocks(): Promise<string[]> {
+    if (!supabase) return [];
+    const { data, error } = await supabase
+      .from("user_blocks")
+      .select("blocked_id")
+      .eq("blocker_id", user.id);
+    if (error) {
+      // Migration may not be applied yet; degrade gracefully
+      return [];
+    }
+    const ids = (data ?? []).map((row) => row.blocked_id);
+    setBlockedIds(ids);
+    return ids;
+  }
+
   async function refreshCommunity(): Promise<void> {
     setNotice("");
     setLoading(true);
@@ -409,6 +439,7 @@ export function CommunityPage({
         loadFeed(loadedMembers),
         loadConversations(loadedMembers),
         loadFriendships(),
+        loadBlocks(),
       ]);
     } catch (error: unknown) {
       setNotice(messageOf(error));
@@ -422,6 +453,7 @@ export function CommunityPage({
   }, [user.id]);
 
   useEffect(() => {
+    setMessages([]);
     if (tab !== "messages" || !activeConversation) return;
     let active = true;
     const refreshMessages = () => {
@@ -433,6 +465,7 @@ export function CommunityPage({
     const interval = window.setInterval(refreshMessages, 5000);
     return () => {
       active = false;
+      messagesRequestIdRef.current += 1;
       window.clearInterval(interval);
     };
   }, [tab, activeConversation]);
@@ -503,16 +536,17 @@ export function CommunityPage({
       return;
     }
     await withPending(async () => {
+      const previousAvatarPath = profile.avatar_path;
       let avatarPath = profile.avatar_path;
       if (avatarFile) {
-        const extension = avatarFile.type.split("/")[1];
-        if (!["jpeg", "png", "webp"].includes(extension) || avatarFile.size > 5 * 1024 * 1024) {
-          throw new Error("Choose a JPG, PNG, or WebP image smaller than 5 MB.");
+        const validation = await validateAvatarFile(avatarFile);
+        if (!validation.ok) {
+          throw new Error(validation.error);
         }
-        avatarPath = `${user.id}/${crypto.randomUUID()}.${extension}`;
+        avatarPath = `${user.id}/${createIdempotencyKey()}.${validation.extension}`;
         const { error: uploadError } = await client.storage
           .from("avatars")
-          .upload(avatarPath, avatarFile, { contentType: avatarFile.type, upsert: false });
+          .upload(avatarPath, avatarFile, { contentType: validation.mime, upsert: false });
         if (uploadError) throw uploadError;
       }
       const { data, error } = await client
@@ -522,12 +556,18 @@ export function CommunityPage({
         .select("*")
         .single();
       if (error) throw error;
+
+      // Clean up replaced avatar object so orphaned storage files don't accumulate
+      if (avatarFile && previousAvatarPath && previousAvatarPath !== avatarPath) {
+        void client.storage.from("avatars").remove([previousAvatarPath]).catch(() => {});
+      }
+
       const [updatedProfile] = await signedProfiles([data]);
       if (!updatedProfile) throw new Error("Your profile could not be refreshed.");
       setProfile(updatedProfile);
       setAvatarFile(null);
-      await loadMembers();
-      await loadFeed();
+      const updatedMembers = await loadMembers();
+      await loadFeed(updatedMembers);
       setNotice("Your profile has been updated.");
     });
   }
@@ -569,6 +609,30 @@ export function CommunityPage({
     });
   }
 
+  async function toggleBlockMember(member: CommunityProfile, block: boolean): Promise<void> {
+    const client = supabase;
+    if (!client) return;
+    if (
+      block &&
+      !window.confirm(
+        `Block ${member.display_name}? They will no longer be able to send you friend requests or messages.`,
+      )
+    ) {
+      return;
+    }
+    await withPending(async () => {
+      const { error } = block
+        ? await client.rpc("block_user", { target_user: member.id })
+        : await client.rpc("unblock_user", { target_user: member.id });
+      if (error) throw error;
+      await Promise.all([loadBlocks(), loadFriendships(), loadConversations()]);
+      if (block && activeChat?.other.id === member.id) {
+        setActiveConversation(null);
+      }
+      setNotice(block ? `Blocked ${member.display_name}.` : `Unblocked ${member.display_name}.`);
+    });
+  }
+
   async function sendMessage(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const content = messageText.trim();
@@ -600,23 +664,33 @@ export function CommunityPage({
     );
   }
 
+  const blockedSet = new Set(blockedIds);
+  const blockedMembers = members.filter((member) => blockedSet.has(member.id));
   const incomingRequests = friendships
-    .filter((friendship) => friendship.status === "pending" && friendship.requester_id !== user.id)
+    .filter(
+      (friendship) =>
+        friendship.status === "pending" &&
+        friendship.requester_id !== user.id &&
+        !blockedSet.has(friendship.requester_id),
+    )
     .map((friendship) => ({
       friendship,
       member: members.find((item) => item.id === friendship.requester_id),
     }))
     .filter((item): item is { friendship: FriendshipRow; member: CommunityProfile } => Boolean(item.member));
-  const friends = members.filter((member) =>
-    friendships.some(
-      (friendship) =>
-        friendship.status === "accepted" &&
-        (friendship.user_low === member.id || friendship.user_high === member.id),
-    ),
+  const friends = members.filter(
+    (member) =>
+      member.id !== user.id &&
+      !blockedSet.has(member.id) &&
+      friendships.some(
+        (friendship) =>
+          friendship.status === "accepted" &&
+          (friendship.user_low === member.id || friendship.user_high === member.id),
+      ),
   );
   const suggestions = members
     .filter((member) => {
-      if (member.id === user.id) return false;
+      if (member.id === user.id || blockedSet.has(member.id)) return false;
       const relationship = friendships.find(
         (friendship) =>
           friendship.user_low === member.id || friendship.user_high === member.id,
@@ -829,7 +903,7 @@ export function CommunityPage({
                       </article>
                     ))
                   )}
-                  <Button variant="outline" className="w-full" onClick={() => void loadFeed()} disabled={pending}>
+                  <Button variant="outline" className="w-full" onClick={() => void withPending(() => loadFeed())} disabled={pending}>
                     Refresh feed
                   </Button>
                 </div>
@@ -881,14 +955,21 @@ export function CommunityPage({
                         <Button size="sm" variant="outline" onClick={() => void requestFriend(member.id)} disabled={pending || requestSent}>
                           <UserPlus /> {requestSent ? "Request sent" : "Add friend"}
                         </Button>
-                        <Button size="icon" variant="ghost" aria-label={`Message ${member.display_name}`} onClick={() => void startConversation(member)} disabled={pending}>
-                          <MessageCircle />
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Block ${member.display_name}`}
+                          title="Block user"
+                          onClick={() => void toggleBlockMember(member, true)}
+                          disabled={pending}
+                        >
+                          <Ban className="size-4 text-muted" />
                         </Button>
                           </article>
                         );
                       })}
                       {suggestions.length === 0 && (
-                        <p className="rounded-2xl bg-surface p-5 text-sm text-muted">You’re all caught up—there are no new suggestions right now.</p>
+                        <p className="rounded-2xl bg-surface p-5 text-sm text-muted">No new member suggestions right now.</p>
                       )}
                     </div>
                   </section>
@@ -903,6 +984,16 @@ export function CommunityPage({
                           <Button size="sm" variant="outline" onClick={() => void startConversation(member)} disabled={pending}>
                             <MessageCircle /> Message
                           </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Block ${member.display_name}`}
+                            title="Block user"
+                            onClick={() => void toggleBlockMember(member, true)}
+                            disabled={pending}
+                          >
+                            <Ban className="size-4 text-muted" />
+                          </Button>
                         </article>
                       ))}
                       {friends.length === 0 && (
@@ -910,6 +1001,28 @@ export function CommunityPage({
                       )}
                     </div>
                   </section>
+
+                  {blockedMembers.length > 0 && (
+                    <section>
+                      <h2 className="font-display text-xl font-semibold">Blocked users</h2>
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        {blockedMembers.map((member) => (
+                          <article key={member.id} className="flex min-w-0 items-center gap-3 rounded-2xl bg-surface p-4 shadow-[var(--shadow-border)]">
+                            <Avatar profile={member} />
+                            <p className="min-w-0 flex-1 truncate text-sm font-semibold">{member.display_name}</p>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => void toggleBlockMember(member, false)}
+                              disabled={pending}
+                            >
+                              <ShieldCheck /> Unblock
+                            </Button>
+                          </article>
+                        ))}
+                      </div>
+                    </section>
+                  )}
                 </div>
               )}
 
@@ -933,7 +1046,7 @@ export function CommunityPage({
                           className="mt-2 h-auto max-w-full py-2"
                           onChange={(event) => setAvatarFile(event.target.files?.[0] ?? null)}
                         />
-                        <p className="mt-1 text-xs text-muted">JPG, PNG, or WebP up to 5 MB. Only signed-in members can view it.</p>
+                        <p className="mt-1 text-xs text-muted">JPG, PNG, or WebP up to 2 MB (validated by file signature). Only signed-in members can view it.</p>
                       </div>
                     </div>
                     <div className="space-y-2">
@@ -1070,10 +1183,19 @@ export function CommunityPage({
                               <ArrowLeft />
                             </Button>
                             <Avatar profile={activeChat.other} />
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold">{activeChat.other.display_name}</p>
                               <p className="text-xs text-muted">Private conversation</p>
                             </div>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => void toggleBlockMember(activeChat.other, true)}
+                              disabled={pending}
+                            >
+                              <Ban className="size-4" />
+                              <span className="hidden sm:inline">Block</span>
+                            </Button>
                           </header>
                           <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6" aria-live="polite">
                             {messages.map((message) => {

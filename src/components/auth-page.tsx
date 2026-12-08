@@ -1,15 +1,16 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, Gamepad2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  APP_LINK_AUTH_CALLBACK_URL,
   getAuthRedirectUrl,
   isNativeAndroidApp,
   isSupabaseConfigured,
-  PUBLIC_WEB_URL,
   supabase,
 } from "@/lib/supabase";
+import { isApprovedOAuthAuthorizeUrl } from "@/lib/security";
 import { asset, SHOP } from "@/lib/shop";
 
 type AuthMode = "login" | "signup" | "forgot" | "reset";
@@ -81,6 +82,7 @@ function GoogleLogo({ className }: { className?: string }) {
 
 export function AuthPage({
   onContinue,
+  onCancelRecovery,
   onGames,
   arcadePoints = 0,
   onStaffLogin,
@@ -91,6 +93,7 @@ export function AuthPage({
   onPasswordChanged,
 }: {
   onContinue: () => void;
+  onCancelRecovery?: () => void;
   onGames?: () => void;
   arcadePoints?: number;
   onStaffLogin: () => void;
@@ -105,21 +108,36 @@ export function AuthPage({
   const [notice, setNotice] = useState(initialNotice);
   const [noticeKind, setNoticeKind] = useState<NoticeKind>("info");
   const [pending, setPending] = useState(false);
+  const oauthInFlightRef = useRef(false);
+  const unlockTimerRef = useRef<number | null>(null);
 
-  // Release any pending lock automatically when returning via Back button (bfcache) or app resume
+  function clearUnlockTimer() {
+    if (unlockTimerRef.current !== null) {
+      window.clearTimeout(unlockTimerRef.current);
+      unlockTimerRef.current = null;
+    }
+  }
+
+  // Release pending lock when returning from external OAuth browser via Back button (bfcache) or app resume
   useEffect(() => {
-    const resetLock = () => setPending(false);
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") setPending(false);
+    const resetOAuthLock = () => {
+      if (!oauthInFlightRef.current) return;
+      oauthInFlightRef.current = false;
+      clearUnlockTimer();
+      setPending(false);
     };
-    window.addEventListener("pageshow", resetLock);
-    window.addEventListener("focus", resetLock);
-    window.addEventListener("popstate", resetLock);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") resetOAuthLock();
+    };
+    window.addEventListener("pageshow", resetOAuthLock);
+    window.addEventListener("focus", resetOAuthLock);
+    window.addEventListener("popstate", resetOAuthLock);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      window.removeEventListener("pageshow", resetLock);
-      window.removeEventListener("focus", resetLock);
-      window.removeEventListener("popstate", resetLock);
+      clearUnlockTimer();
+      window.removeEventListener("pageshow", resetOAuthLock);
+      window.removeEventListener("focus", resetOAuthLock);
+      window.removeEventListener("popstate", resetOAuthLock);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
@@ -141,6 +159,8 @@ export function AuthPage({
   }
 
   function changeMode(nextMode: AuthMode) {
+    oauthInFlightRef.current = false;
+    clearUnlockTimer();
     setPending(false);
     setMode(nextMode);
     setNotice("");
@@ -153,26 +173,67 @@ export function AuthPage({
       return;
     }
 
-    // Inside Android APK: launch system Chrome browser for Google OAuth (avoids WebView 403 block),
-    // which completes Supabase Google auth and deep-links the verified session straight back into the APK!
+    // Inside Android APK: initiate PKCE OAuth locally so code_verifier stays in the APK,
+    // then open the Supabase Google authorize URL in the system browser; Verified App Links
+    // return ONLY the one-time authorization code (?code=...) directly to the APK.
     if (isNativeAndroidApp()) {
-      const bridge = (
-        window as unknown as {
-          AndroidApp?: { openExternalUrl?: (url: string) => void };
+      clearUnlockTimer();
+      oauthInFlightRef.current = true;
+      setPending(true);
+      unlockTimerRef.current = window.setTimeout(() => {
+        oauthInFlightRef.current = false;
+        unlockTimerRef.current = null;
+        setPending(false);
+      }, 12000);
+      try {
+        const { data, error } = await withTimeout(
+          supabase.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+              redirectTo: APP_LINK_AUTH_CALLBACK_URL,
+              skipBrowserRedirect: true,
+              queryParams: { prompt: "select_account" },
+            },
+          }),
+          12000,
+        );
+        if (error) throw error;
+        if (!data?.url || !isApprovedOAuthAuthorizeUrl(data.url, import.meta.env.VITE_SUPABASE_URL)) {
+          throw new Error("Received an unapproved sign-in redirect URL.");
         }
-      ).AndroidApp;
-      const startUrl = `${PUBLIC_WEB_URL}?start_app_google=1`;
-      showMessage("Opening Google sign-in in your browser…", "info");
-      if (bridge?.openExternalUrl) {
-        bridge.openExternalUrl(startUrl);
-      } else {
-        window.open(startUrl, "_blank", "noopener,noreferrer");
+
+        const bridge = (
+          window as unknown as {
+            AndroidApp?: { openOAuthUrl?: (url: string) => void };
+          }
+        ).AndroidApp;
+        showMessage("Opening Google sign-in in your browser…", "info");
+        if (bridge?.openOAuthUrl) {
+          bridge.openOAuthUrl(data.url);
+        } else {
+          window.open(data.url, "_blank", "noopener,noreferrer");
+        }
+      } catch (error: unknown) {
+        oauthInFlightRef.current = false;
+        clearUnlockTimer();
+        if (error instanceof Error) {
+          showMessage(readableAuthError(error), "error");
+        } else {
+          showMessage("We couldn’t start Google sign-in. Please try again.", "error");
+        }
+        setPending(false);
       }
       return;
     }
 
+    clearUnlockTimer();
+    oauthInFlightRef.current = true;
     setPending(true);
-    const unlockTimer = window.setTimeout(() => setPending(false), 8000);
+    unlockTimerRef.current = window.setTimeout(() => {
+      oauthInFlightRef.current = false;
+      unlockTimerRef.current = null;
+      setPending(false);
+    }, 12000);
     try {
       const { error } = await withTimeout(
         supabase.auth.signInWithOAuth({
@@ -183,7 +244,8 @@ export function AuthPage({
       );
       if (error) throw error;
     } catch (error: unknown) {
-      window.clearTimeout(unlockTimer);
+      oauthInFlightRef.current = false;
+      clearUnlockTimer();
       if (error instanceof Error) {
         showMessage(readableAuthError(error), "error");
       } else {
@@ -215,6 +277,8 @@ export function AuthPage({
       return;
     }
 
+    oauthInFlightRef.current = false;
+    clearUnlockTimer();
     setPending(true);
     try {
       if (mode === "signup") {
@@ -231,12 +295,6 @@ export function AuthPage({
         if (error) throw error;
         if (data.session) {
           showMessage("Your account is ready. Welcome to the pasal!", "success");
-        } else if (data.user?.identities?.length === 0) {
-          setMode("login");
-          showMessage(
-            "You already have an account with this email! We switched you to Log in — enter your password or use Continue with Google.",
-            "info",
-          );
         } else {
           showMessage(
             "If this email can be registered, a confirmation link is on its way. After confirming, come back here to log in.",
@@ -522,7 +580,14 @@ export function AuthPage({
             <button
               type="button"
               className="mt-3 w-full text-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-              onClick={() => changeMode("login")}
+              onClick={() => {
+                if (isRecovery && onCancelRecovery) {
+                  changeMode("login");
+                  onCancelRecovery();
+                } else {
+                  changeMode("login");
+                }
+              }}
             >
               Return to log in
             </button>

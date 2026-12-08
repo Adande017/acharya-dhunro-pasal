@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Acharya Dhunro Pasal — Multi-Phone Device Preview Lab</title>
+    <style>
+      :root {
+        --bg: #0e0d0c;
+        --panel: #171513;
+        --panel-2: #1f1c19;
+        --border: rgba(255, 255, 255, 0.1);
+        --fg: #f7f4ee;
+        --muted: #a49c91;
+        --accent: #d97242;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        background: radial-gradient(circle at top, #221d19 0%, var(--bg) 58%);
+        color: var(--fg);
+        display: grid;
+        grid-template-rows: auto 1fr;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 14px;
+        padding: 10px 18px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(20, 18, 16, 0.88);
+        backdrop-filter: blur(20px);
+        position: sticky;
+        top: 0;
+        z-index: 30;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; }
+      .brand-dot {
+        width: 10px; height: 10px; border-radius: 999px;
+        background: #34d399; box-shadow: 0 0 12px rgba(52, 211, 153, 0.65);
+      }
+      .brand strong { font-size: 14px; letter-spacing: -0.01em; display: block; }
+      .brand span { font-size: 11px; color: var(--muted); display: block; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .group {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px;
+      }
+      button, select {
+        font: 500 12px/1 system-ui, sans-serif;
+      }
+      button {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        padding: 7px 11px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 150ms ease, color 150ms ease, transform 100ms ease;
+        user-select: none;
+      }
+      button:hover { color: var(--fg); background: rgba(255, 255, 255, 0.08); }
+      button:active { transform: scale(0.96); }
+      button.active { background: #f7f4ee; color: #161310; font-weight: 600; }
+
+      select.device-select {
+        appearance: none;
+        background: var(--panel-2);
+        color: var(--fg);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 999px;
+        padding: 8px 30px 8px 13px;
+        cursor: pointer;
+        outline: none;
+        min-width: 215px;
+        background-image: linear-gradient(45deg, transparent 50%, #c8c0b4 50%), linear-gradient(135deg, #c8c0b4 50%, transparent 50%);
+        background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+        background-size: 5px 5px, 5px 5px;
+        background-repeat: no-repeat;
+      }
+      select.device-select:focus { border-color: var(--accent); }
+
+      main {
+        display: grid;
+        grid-template-columns: 290px minmax(0, 1fr);
+        gap: 18px;
+        padding: 18px;
+        align-items: start;
+      }
+      @media (max-width: 980px) {
+        main { grid-template-columns: 1fr; }
+      }
+      aside {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 15px;
+        display: grid;
+        gap: 14px;
+        max-height: calc(100dvh - 96px);
+        overflow-y: auto;
+      }
+      .section-label {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0 0 7px;
+      }
+      .brand-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 8px;
+      }
+      .brand-tabs button {
+        padding: 5px 9px;
+        font-size: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .model-list {
+        display: grid;
+        gap: 5px;
+        max-height: 270px;
+        overflow-y: auto;
+        padding-right: 2px;
+      }
+      .model-btn {
+        text-align: left;
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--fg);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .model-btn:hover { background: rgba(255, 255, 255, 0.08); }
+      .model-btn.active {
+        background: #f7f4ee;
+        color: #161310;
+      }
+      .model-btn .m-name { font-weight: 600; font-size: 12px; display: block; }
+      .model-btn .m-tag { font-size: 10px; opacity: 0.72; display: block; margin-top: 2px; }
+      .model-btn .m-dim {
+        font-family: ui-monospace, monospace;
+        font-size: 10.5px;
+        opacity: 0.78;
+        white-space: nowrap;
+      }
+      .route-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+      }
+      .route-btn {
+        text-align: left;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--fg);
+        font-size: 11.5px;
+      }
+      .route-btn.active { background: var(--accent); color: #fffaf5; font-weight: 600; }
+
+      .spec-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px;
+        font-size: 11px;
+      }
+      .spec-grid div span { display: block; color: var(--muted); font-size: 10px; }
+      .spec-grid div strong { font-variant-numeric: tabular-nums; font-size: 11.5px; }
+
+      .lan-box {
+        background: rgba(217, 114, 66, 0.11);
+        border: 1px solid rgba(217, 114, 66, 0.34);
+        border-radius: 14px;
+        padding: 11px;
+        font-size: 11.5px;
+        line-height: 1.45;
+      }
+      .lan-box code {
+        display: block;
+        margin-top: 6px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.4);
+        color: #ffd8c4;
+        font-size: 10.5px;
+        word-break: break-all;
+      }
+
+      .stage-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        min-height: calc(100dvh - 104px);
+      }
+      .stage-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 8px 14px;
+        font-size: 12px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .stage-pill {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 4px 10px;
+        color: var(--fg);
+        font-size: 11.5px;
+        font-weight: 600;
+      }
+      .stage-devices {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 28px;
+        width: 100%;
+      }
+      .device-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      .device-slot-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .scale-holder {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        transform-origin: top center;
+        transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      /* Hardware Bezels per Phone Style */
+      .phone-bezel {
+        position: relative;
+        flex-shrink: 0;
+        background: #0a0a0a;
+        padding: 12px;
+        box-shadow:
+          0 0 0 2px #3c3834,
+          0 0 0 5px #151311,
+          0 30px 80px rgba(0, 0, 0, 0.65);
+        transition: width 240ms cubic-bezier(0.23, 1, 0.32, 1), height 240ms cubic-bezier(0.23, 1, 0.32, 1), border-radius 220ms ease;
+      }
+      .phone-bezel.style-iphone { border-radius: 50px; }
+      .phone-bezel.style-iphone .phone-screen { border-radius: 40px; }
+
+      .phone-bezel.style-ultra { border-radius: 20px; box-shadow: 0 0 0 2px #524d47, 0 0 0 5px #191715, 0 30px 80px rgba(0,0,0,0.65); }
+      .phone-bezel.style-ultra .phone-screen { border-radius: 12px; }
+
+      .phone-bezel.style-galaxy { border-radius: 40px; }
+      .phone-bezel.style-galaxy .phone-screen { border-radius: 30px; }
+
+      .phone-bezel.style-fold {
+        border-radius: 30px;
+        box-shadow: 0 0 0 2px #4c4640, 0 0 0 6px #181614, 0 32px 90px rgba(0, 0, 0, 0.72);
+      }
+      .phone-bezel.style-fold .phone-screen { border-radius: 20px; }
+
+      .phone-bezel.style-classic { border-radius: 36px; padding: 44px 14px; }
+      .phone-bezel.style-classic .phone-screen { border-radius: 6px; }
+
+      .phone-screen {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #f6f4ef;
+        display: flex;
+        flex-direction: column;
+      }
+      .status-bar {
+        height: 34px;
+        background: #f6f4ef;
+        color: #181410;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        font-size: 11px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 5;
+      }
+      .dynamic-island {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 96px;
+        height: 24px;
+        border-radius: 999px;
+        background: #0c0c0c;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .punch-hole {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        background: #0e0e0e;
+      }
+      .fold-hinge {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 18px;
+        transform: translateX(-50%);
+        pointer-events: none;
+        z-index: 10;
+        background: linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 0, 0, 0.14) 44%,
+          rgba(255, 255, 255, 0.35) 50%,
+          rgba(0, 0, 0, 0.14) 56%,
+          rgba(0, 0, 0, 0) 100%
+        );
+      }
+      .fold-hinge::after {
+        content: "FOLD CREASE";
+        position: absolute;
+        top: 40px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(24, 20, 16, 0.76);
+        color: #ffd8a8;
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        padding: 3px 6px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .hide-hinge .fold-hinge { display: none; }
+      .hide-chrome .status-bar,
+      .hide-chrome .home-indicator { display: none; }
+      iframe {
+        width: 100%;
+        flex: 1;
+        border: 0;
+        background: #f6f4ef;
+      }
+      .home-indicator {
+        height: 20px;
+        background: #f6f4ef;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+      .home-indicator span {
+        width: 118px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(24, 20, 16, 0.28);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <strong>Acharya Dhunro Pasal — Multi-Phone Preview Lab</strong>
+          <span>iPhone 15–18 · iPhone Duo · Galaxy S24–S27 · Z Fold &amp; Flip</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <select id="primarySelect" class="device-select" aria-label="Select primary phone model"></select>
+
+        <div class="group" id="zoomGroup" aria-label="Preview zoom">
+          <button type="button" data-zoom="auto" class="active">Auto Fit</button>
+          <button type="button" data-zoom="0.75">75%</button>
+          <button type="button" data-zoom="1">100%</button>
+        </div>
+
+        <div class="group">
+          <button type="button" id="compareBtn">Side-by-Side</button>
+          <button type="button" id="rotateBtn">Rotate</button>
+          <button type="button" id="hingeBtn" class="active">Fold Guide</button>
+          <button type="button" id="chromeBtn" class="active">Frame</button>
+          <button type="button" id="reloadBtn">Reload</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <aside>
+        <div>
+          <p class="section-label">Phone Models</p>
+          <div class="brand-tabs" id="brandTabs">
+            <button type="button" data-brand="all" class="active">All</button>
+            <button type="button" data-brand="apple">iPhone</button>
+            <button type="button" data-brand="foldable">Duo / Fold</button>
+            <button type="button" data-brand="samsung">Samsung</button>
+            <button type="button" data-brand="android">Pixel / Other</button>
+          </div>
+          <div class="model-list" id="modelList"></div>
+        </div>
+
+        <div>
+          <p class="section-label">Jump to Website Screen</p>
+          <div class="route-grid" id="routeList">
+            <button type="button" class="route-btn active" data-hash="#top">Home</button>
+            <button type="button" class="route-btn" data-hash="#products">All Packs</button>
+            <button type="button" class="route-btn" data-hash="#order">Order Page</button>
+            <button type="button" class="route-btn" data-hash="#games">Dhunro Inferno</button>
+            <button type="button" class="route-btn" data-hash="#download">Android App</button>
+            <button type="button" class="route-btn" data-hash="#about">Our Story</button>
+            <button type="button" class="route-btn" data-hash="#account">Sign In</button>
+            <button type="button" class="route-btn" data-hash="#community">Community</button>
+          </div>
+        </div>
+
+        <div>
+          <p class="section-label">Active Device CSS Specs</p>
+          <div class="spec-grid" id="specGrid">
+            <div><span>Viewport</span><strong id="specViewport">393 × 852</strong></div>
+            <div><span>Tailwind Breakpoint</span><strong id="specBp">&lt; sm (mobile)</strong></div>
+            <div><span>OS / Notch</span><strong id="specNotch">iOS · Dynamic Island</strong></div>
+            <div><span>Form Factor</span><strong id="specForm">Standard Bar</strong></div>
+          </div>
+        </div>
+
+        <div class="lan-box">
+          <strong>Real Phone Wi-Fi Test (No APK Install):</strong>
+          <p style="margin: 4px 0 0; opacity: 0.85">Open in Chrome/Safari on the same Wi-Fi:</p>
+          <code>__LAN_APP_URL__</code>
+        </div>
+      </aside>
+
+      <section class="stage-wrap">
+        <div class="stage-bar" id="stageBar"></div>
+        <div class="stage-devices" id="stageDevices">
+          <div class="device-slot" id="primarySlot">
+            <div class="device-slot-title" id="primaryTitle"></div>
+            <div class="scale-holder" id="primaryHolder">
+              <div class="phone-bezel style-fold" id="primaryBezel">
+                <div class="phone-screen">
+                  <div class="status-bar">
+                    <span class="js-clock">9:41</span>
+                    <span id="primaryNotch"></span>
+                    <span>5G · 100%</span>
+                  </div>
+                  <div class="fold-hinge" id="primaryHinge" aria-hidden="true"></div>
+                  <iframe id="primaryFrame" src="__LOCAL_APP_URL__" title="Primary Phone Preview"></iframe>
+                  <div class="home-indicator"><span aria-hidden="true"></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="device-slot" id="secondarySlot" style="display: none">
+            <div class="device-slot-title">
+              <select id="secondarySelect" class="device-select" style="min-width: 190px; padding: 6px 26px 6px 11px" aria-label="Compare second phone model"></select>
+            </div>
+            <div class="scale-holder" id="secondaryHolder">
+              <div class="phone-bezel style-ultra" id="secondaryBezel">
+                <div class="phone-screen">
+                  <div class="status-bar">
+                    <span class="js-clock">9:41</span>
+                    <span id="secondaryNotch"></span>
+                    <span>5G · 100%</span>
+                  </div>
+                  <div class="fold-hinge" id="secondaryHinge" aria-hidden="true"></div>
+                  <iframe id="secondaryFrame" title="Comparison Phone Preview"></iframe>
+                  <div class="home-indicator"><span aria-hidden="true"></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const BASE_APP_URL = "__LOCAL_APP_URL__";
+
+      const DEVICES = [
+        // Foldables & Duo (Featured right near top!)
+        { id: "iphone-duo-open", name: "iPhone Duo (Unfolded)", brand: "apple", category: ["apple", "foldable"], w: 780, h: 860, style: "fold", notch: "island", os: "iOS Dual-Screen", form: "Foldable Dual-Pane", foldable: true },
+        { id: "iphone-duo-cover", name: "iPhone Duo (Folded Cover)", brand: "apple", category: ["apple", "foldable"], w: 390, h: 844, style: "iphone", notch: "island", os: "iOS Cover Screen", form: "Foldable Cover", foldable: false },
+        { id: "galaxy-z-fold-open", name: "Samsung Galaxy Z Fold (Open)", brand: "samsung", category: ["samsung", "foldable"], w: 717, h: 882, style: "fold", notch: "punch", os: "Android One UI", form: "Foldable Inner Display", foldable: true },
+        { id: "galaxy-z-fold-cover", name: "Samsung Galaxy Z Fold (Cover)", brand: "samsung", category: ["samsung", "foldable"], w: 344, h: 882, style: "galaxy", notch: "punch", os: "Android One UI", form: "Narrow Cover Display", foldable: false },
+        { id: "galaxy-z-flip", name: "Samsung Galaxy Z Flip", brand: "samsung", category: ["samsung", "foldable"], w: 412, h: 915, style: "galaxy", notch: "punch", os: "Android One UI", form: "Clamshell Tall Display", foldable: false },
+
+        // Apple iPhone 15 -> 18 Lineup
+        { id: "iphone-15", name: "iPhone 15 / 15 Pro", brand: "apple", category: ["apple"], w: 393, h: 852, style: "iphone", notch: "island", os: "iOS", form: "6.1\" Dynamic Island" },
+        { id: "iphone-15-pm", name: "iPhone 15 Pro Max", brand: "apple", category: ["apple"], w: 430, h: 932, style: "iphone", notch: "island", os: "iOS", form: "6.7\" Dynamic Island" },
+        { id: "iphone-16", name: "iPhone 16", brand: "apple", category: ["apple"], w: 393, h: 852, style: "iphone", notch: "island", os: "iOS", form: "6.1\" Dynamic Island" },
+        { id: "iphone-16-pro", name: "iPhone 16 Pro", brand: "apple", category: ["apple"], w: 402, h: 874, style: "iphone", notch: "island", os: "iOS", form: "6.3\" Dynamic Island" },
+        { id: "iphone-16-pm", name: "iPhone 16 Pro Max", brand: "apple", category: ["apple"], w: 440, h: 956, style: "iphone", notch: "island", os: "iOS", form: "6.9\" Dynamic Island" },
+        { id: "iphone-17", name: "iPhone 17", brand: "apple", category: ["apple"], w: 402, h: 874, style: "iphone", notch: "island", os: "iOS", form: "6.3\" ProMotion" },
+        { id: "iphone-17-air", name: "iPhone 17 Air", brand: "apple", category: ["apple"], w: 420, h: 912, style: "iphone", notch: "island", os: "iOS", form: "6.6\" Ultra-Thin" },
+        { id: "iphone-17-pm", name: "iPhone 17 Pro Max", brand: "apple", category: ["apple"], w: 440, h: 956, style: "iphone", notch: "island", os: "iOS", form: "6.9\" Pro Max" },
+        { id: "iphone-18", name: "iPhone 18", brand: "apple", category: ["apple"], w: 402, h: 874, style: "iphone", notch: "island", os: "iOS", form: "6.3\" Next-Gen" },
+        { id: "iphone-18-pm", name: "iPhone 18 Pro Max", brand: "apple", category: ["apple"], w: 440, h: 956, style: "iphone", notch: "island", os: "iOS", form: "6.9\" Next-Gen Max" },
+        { id: "iphone-se", name: "iPhone SE (Compact)", brand: "apple", category: ["apple"], w: 375, h: 667, style: "classic", notch: "none", os: "iOS", form: "4.7\" Classic Bezel" },
+
+        // Samsung Galaxy S24 -> S27 Lineup
+        { id: "galaxy-s24", name: "Samsung Galaxy S24", brand: "samsung", category: ["samsung"], w: 360, h: 780, style: "galaxy", notch: "punch", os: "Android One UI", form: "6.2\" Compact Flagship" },
+        { id: "galaxy-s24-ultra", name: "Samsung Galaxy S24 Ultra", brand: "samsung", category: ["samsung"], w: 412, h: 915, style: "ultra", notch: "punch", os: "Android One UI", form: "6.8\" Sharp Titanium" },
+        { id: "galaxy-s25", name: "Samsung Galaxy S25", brand: "samsung", category: ["samsung"], w: 360, h: 780, style: "galaxy", notch: "punch", os: "Android One UI", form: "6.2\" Compact Flagship" },
+        { id: "galaxy-s25-ultra", name: "Samsung Galaxy S25 Ultra", brand: "samsung", category: ["samsung"], w: 412, h: 915, style: "ultra", notch: "punch", os: "Android One UI", form: "6.9\" Titanium Ultra" },
+        { id: "galaxy-s27", name: "Samsung Galaxy S27", brand: "samsung", category: ["samsung"], w: 384, h: 832, style: "galaxy", notch: "punch", os: "Android One UI", form: "6.3\" Next-Gen Galaxy" },
+        { id: "galaxy-s27-ultra", name: "Samsung Galaxy S27 Ultra", brand: "samsung", category: ["samsung"], w: 420, h: 932, style: "ultra", notch: "punch", os: "Android One UI", form: "6.9\" Next-Gen Ultra" },
+
+        // Other Android & Tablet
+        { id: "pixel-9-pro", name: "Google Pixel 9 Pro", brand: "android", category: ["android"], w: 412, h: 915, style: "galaxy", notch: "punch", os: "Android Stock", form: "6.3\" Pixel" },
+        { id: "android-budget", name: "Android Standard (Redmi/Realme)", brand: "android", category: ["android"], w: 360, h: 800, style: "galaxy", notch: "punch", os: "Android", form: "Most Common Nepal Size" },
+        { id: "ipad-mini", name: "iPad Mini / Tablet", brand: "android", category: ["apple", "android"], w: 768, h: 1024, style: "fold", notch: "none", os: "iPadOS / Tablet", form: "md Breakpoint (768px)" },
+      ];
+
+      let primaryId = "iphone-duo-open";
+      let secondaryId = "galaxy-s25-ultra";
+      let activeBrand = "all";
+      let currentHash = "#top";
+      let compareMode = false;
+      let landscape = false;
+      let showChrome = true;
+      let showHinge = true;
+      let zoomMode = "auto";
+
+      const primarySelect = document.getElementById("primarySelect");
+      const secondarySelect = document.getElementById("secondarySelect");
+      const modelList = document.getElementById("modelList");
+      const brandTabs = document.getElementById("brandTabs");
+      const routeList = document.getElementById("routeList");
+      const stageBar = document.getElementById("stageBar");
+      const primaryTitle = document.getElementById("primaryTitle");
+      const primaryHolder = document.getElementById("primaryHolder");
+      const primaryBezel = document.getElementById("primaryBezel");
+      const primaryNotch = document.getElementById("primaryNotch");
+      const primaryHinge = document.getElementById("primaryHinge");
+      const primaryFrame = document.getElementById("primaryFrame");
+      const secondarySlot = document.getElementById("secondarySlot");
+      const secondaryHolder = document.getElementById("secondaryHolder");
+      const secondaryBezel = document.getElementById("secondaryBezel");
+      const secondaryNotch = document.getElementById("secondaryNotch");
+      const secondaryHinge = document.getElementById("secondaryHinge");
+      const secondaryFrame = document.getElementById("secondaryFrame");
+      const zoomGroup = document.getElementById("zoomGroup");
+      const compareBtn = document.getElementById("compareBtn");
+      const rotateBtn = document.getElementById("rotateBtn");
+      const hingeBtn = document.getElementById("hingeBtn");
+      const chromeBtn = document.getElementById("chromeBtn");
+      const reloadBtn = document.getElementById("reloadBtn");
+
+      function getDevice(id) {
+        return DEVICES.find((d) => d.id === id) || DEVICES[0];
+      }
+
+      function tailwindBreakpoint(w) {
+        if (w >= 1024) return "lg (≥1024px)";
+        if (w >= 768) return "md (≥768px)";
+        if (w >= 640) return "sm (≥640px)";
+        return "< sm (mobile)";
+      }
+
+      function syncClock() {
+        const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        document.querySelectorAll(".js-clock").forEach((el) => { el.textContent = t; });
+      }
+      syncClock();
+      setInterval(syncClock, 30000);
+
+      function populateDropdowns() {
+        primarySelect.innerHTML = "";
+        secondarySelect.innerHTML = "";
+        for (const d of DEVICES) {
+          const opt1 = document.createElement("option");
+          opt1.value = d.id;
+          opt1.textContent = `${d.name} (${d.w}×${d.h})`;
+          if (d.id === primaryId) opt1.selected = true;
+          primarySelect.appendChild(opt1);
+
+          const opt2 = document.createElement("option");
+          opt2.value = d.id;
+          opt2.textContent = `${d.name} (${d.w}×${d.h})`;
+          if (d.id === secondaryId) opt2.selected = true;
+          secondarySelect.appendChild(opt2);
+        }
+      }
+
+      function renderModelList() {
+        modelList.innerHTML = "";
+        const filtered = DEVICES.filter((d) => activeBrand === "all" || d.category.includes(activeBrand));
+        for (const d of filtered) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "model-btn" + (d.id === primaryId ? " active" : "");
+          btn.innerHTML = `
+            <span>
+              <span class="m-name">${d.name}</span>
+              <span class="m-tag">${d.form}</span>
+            </span>
+            <span class="m-dim">${d.w}×${d.h}</span>
+          `;
+          btn.addEventListener("click", () => {
+            primaryId = d.id;
+            primarySelect.value = d.id;
+            renderAll();
+          });
+          modelList.appendChild(btn);
+        }
+      }
+
+      function computeScale(bezelW, bezelH) {
+        if (zoomMode !== "auto") return Number(zoomMode);
+        const availW = Math.max(320, window.innerWidth - (window.innerWidth > 980 ? 350 : 40));
+        const availH = Math.max(460, window.innerHeight - 165);
+        const slotAvailW = compareMode ? (availW - 36) / 2 : availW;
+        const s = Math.min(1, slotAvailW / bezelW, availH / bezelH);
+        return Math.max(0.45, Math.round(s * 100) / 100);
+      }
+
+      function applyDeviceToSlot(device, holder, bezel, notchEl, hingeEl, titleEl) {
+        const w = landscape ? device.h : device.w;
+        const h = landscape ? device.w : device.h;
+        const extraH = device.style === "classic" ? 88 : 24;
+        const extraW = device.style === "classic" ? 28 : 24;
+        const bezelW = w + extraW;
+        const bezelH = h + extraH;
+        const scale = computeScale(bezelW, bezelH);
+
+        if (titleEl) {
+          titleEl.innerHTML = `<strong style="color:#f7f4ee">${device.name}</strong><span>${w} × ${h} px · ${tailwindBreakpoint(w)} · ${Math.round(scale * 100)}%</span>`;
+        }
+
+        holder.style.width = `${Math.round(bezelW * scale)}px`;
+        holder.style.height = `${Math.round(bezelH * scale)}px`;
+        bezel.className = `phone-bezel style-${device.style}${showChrome ? "" : " hide-chrome"}${showHinge ? "" : " hide-hinge"}`;
+        bezel.style.width = `${bezelW}px`;
+        bezel.style.height = `${bezelH}px`;
+        bezel.style.zoom = scale < 1 ? String(scale) : "";
+        bezel.style.transform = "";
+
+        notchEl.className = device.notch === "island" ? "dynamic-island" : device.notch === "punch" ? "punch-hole" : "";
+        hingeEl.style.display = device.foldable && showHinge ? "block" : "none";
+      }
+
+      function renderSpecs() {
+        const d = getDevice(primaryId);
+        const w = landscape ? d.h : d.w;
+        const h = landscape ? d.w : d.h;
+        document.getElementById("specViewport").textContent = `${w} × ${h} px`;
+        document.getElementById("specBp").textContent = tailwindBreakpoint(w);
+        document.getElementById("specNotch").textContent = `${d.os} · ${d.notch === "island" ? "Dynamic Island" : d.notch === "punch" ? "Punch-Hole" : "Classic"}`;
+        document.getElementById("specForm").textContent = d.form;
+
+        stageBar.innerHTML = `
+          <span class="stage-pill">${d.name}</span>
+          <span>${w} × ${h} px (${landscape ? "Landscape" : "Portrait"})</span>
+          <span>Breakpoint: <strong style="color:#f7f4ee">${tailwindBreakpoint(w)}</strong></span>
+          ${d.foldable ? '<span class="stage-pill" style="border-color:rgba(217,114,66,0.5);color:#ffd8c4">Dual-Screen Fold Hinge Active</span>' : ""}
+        `;
+      }
+
+      function renderStage() {
+        applyDeviceToSlot(getDevice(primaryId), primaryHolder, primaryBezel, primaryNotch, primaryHinge, primaryTitle);
+        if (compareMode) {
+          secondarySlot.style.display = "flex";
+          const expectedSrc = new URL(`${BASE_APP_URL}${currentHash}`, window.location.origin).href;
+          if (secondaryFrame.src !== expectedSrc) {
+            secondaryFrame.src = `${BASE_APP_URL}${currentHash}`;
+          }
+          applyDeviceToSlot(getDevice(secondaryId), secondaryHolder, secondaryBezel, secondaryNotch, secondaryHinge, null);
+        } else {
+          secondarySlot.style.display = "none";
+        }
+        renderSpecs();
+      }
+
+      function renderAll() {
+        populateDropdowns();
+        renderModelList();
+        renderStage();
+      }
+
+      primarySelect.addEventListener("change", () => {
+        primaryId = primarySelect.value;
+        renderAll();
+      });
+
+      secondarySelect.addEventListener("change", () => {
+        secondaryId = secondarySelect.value;
+        renderStage();
+      });
+
+      brandTabs.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        brandTabs.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeBrand = btn.dataset.brand;
+        renderModelList();
+      });
+
+      routeList.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        routeList.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentHash = btn.dataset.hash;
+        primaryFrame.src = `${BASE_APP_URL}${currentHash}`;
+        if (compareMode) secondaryFrame.src = `${BASE_APP_URL}${currentHash}`;
+      });
+
+      zoomGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        zoomGroup.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        zoomMode = btn.dataset.zoom;
+        renderStage();
+      });
+
+      compareBtn.addEventListener("click", () => {
+        compareMode = !compareMode;
+        compareBtn.classList.toggle("active", compareMode);
+        renderStage();
+      });
+
+      rotateBtn.addEventListener("click", () => {
+        landscape = !landscape;
+        rotateBtn.classList.toggle("active", landscape);
+        renderStage();
+      });
+
+      hingeBtn.addEventListener("click", () => {
+        showHinge = !showHinge;
+        hingeBtn.classList.toggle("active", showHinge);
+        renderStage();
+      });
+
+      chromeBtn.addEventListener("click", () => {
+        showChrome = !showChrome;
+        chromeBtn.classList.toggle("active", showChrome);
+        renderStage();
+      });
+
+      reloadBtn.addEventListener("click", () => {
+        try {
+          primaryFrame.contentWindow?.location.reload();
+        } catch {
+          primaryFrame.src = `${BASE_APP_URL}${currentHash}`;
+        }
+        if (compareMode) {
+          try {
+            secondaryFrame.contentWindow?.location.reload();
+          } catch {
+            secondaryFrame.src = `${BASE_APP_URL}${currentHash}`;
+          }
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (zoomMode === "auto") renderStage();
+      });
+
+      renderAll();
+    </script>
+  </body>
+</html>

@@ -25,6 +25,12 @@ try {
   });
   worktreeAdded = true;
 
+  // Clean previously published files so stale bundles and removed assets don't accumulate on gh-pages
+  for (const existing of readdirSync(worktree)) {
+    if (existing === ".git") continue;
+    rmSync(path.join(worktree, existing), { recursive: true, force: true });
+  }
+
   for (const entry of readdirSync(dist, { withFileTypes: true })) {
     cpSync(path.join(dist, entry.name), path.join(worktree, entry.name), {
       recursive: true,

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.acharya.dhunropasal",
+      "sha256_cert_fingerprints": [
+        "61:2F:00:42:BF:41:6A:CB:72:F1:DF:FF:7B:25:00:3A:C1:48:88:81:D7:95:B2:3E:69:80:99:BD:1B:17:88:A7"
+      ]
+    }
+  }
+]

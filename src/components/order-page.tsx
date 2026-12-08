@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -28,13 +28,15 @@ import {
   buildMailtoUrl,
   buildWhatsAppUrl,
   clampQty,
+  createIdempotencyKey,
   mailHref,
+  sanitizeInputDraft,
   sanitizeLine,
   SHOP,
   telHref,
   type PackId,
 } from "@/lib/shop";
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAnonKey, getSupabaseFunctionsUrl, supabase } from "@/lib/supabase";
 import { resetTilt, updateTilt } from "@/lib/tilt";
 import { useInventoryAvailability } from "@/lib/use-inventory-availability";
 import { useProductCatalog } from "@/lib/use-product-catalog";
@@ -44,8 +46,31 @@ type CustomerOrderReceipt = {
   order_id: string;
   product_id: string;
   quantity: number;
+  status?: "pending" | "confirmed" | "cancelled";
   created_at: string;
+  deduplicated?: boolean;
 };
+
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim() || "";
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: HTMLElement,
+        options: {
+          sitekey: string;
+          callback: (token: string) => void;
+          "expired-callback"?: () => void;
+          "error-callback"?: () => void;
+          theme?: "light" | "dark" | "auto";
+        },
+      ) => string;
+      remove?: (widgetId: string) => void;
+      reset?: (widgetId: string) => void;
+    };
+  }
+}
 
 function messageOf(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -85,6 +110,7 @@ export function OrderPage({
 }) {
   const [pack, setPack] = useState<PackId>(claimedOrder?.packId ?? initialPack);
   const [qty, setQty] = useState(claimedOrder?.qty ?? 1);
+  const [qtyText, setQtyText] = useState(String(claimedOrder?.qty ?? 1));
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState(claimedOrder?.note ?? "");
@@ -95,6 +121,17 @@ export function OrderPage({
   const [orderPending, setOrderPending] = useState(false);
   const [orderError, setOrderError] = useState("");
   const [orderReceipt, setOrderReceipt] = useState<CustomerOrderReceipt | null>(null);
+  const [idempotencyKey, setIdempotencyKey] = useState<string>(() => createIdempotencyKey());
+  const [turnstileToken, setTurnstileToken] = useState<string>("");
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  function updateQty(nextQty: number) {
+    const clamped = clampQty(nextQty);
+    setQty(clamped);
+    setQtyText(String(clamped));
+  }
 
   const formId = useId();
   const { availability, loading, error, refresh } = useInventoryAvailability();
@@ -102,12 +139,15 @@ export function OrderPage({
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
   }, []);
 
   useEffect(() => {
     if (claimedOrder) {
       setPack(claimedOrder.packId);
-      setQty(clampQty(claimedOrder.qty));
+      updateQty(claimedOrder.qty);
       setNote(sanitizeLine(claimedOrder.note, 200));
     }
   }, [claimedOrder]);
@@ -129,19 +169,81 @@ export function OrderPage({
   };
 
   function copyPhoneNumber() {
-    if (navigator.clipboard) {
-      void navigator.clipboard.writeText(SHOP.phoneDisplay).catch(() => {});
-    }
-    setCopiedPhone(true);
-    window.setTimeout(() => setCopiedPhone(false), 2000);
+    if (!navigator.clipboard?.writeText) return;
+    void navigator.clipboard
+      .writeText(SHOP.phoneDisplay)
+      .then(() => {
+        setCopiedPhone(true);
+        if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = window.setTimeout(() => {
+          setCopiedPhone(false);
+          copyTimerRef.current = null;
+        }, 2000);
+      })
+      .catch(() => {});
   }
 
   function reviewOrder(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    const clamped = clampQty(Number(qtyText || qty));
+    setQty(clamped);
+    setQtyText(String(clamped));
     setOrderError("");
     setOrderAcknowledged(false);
     setOrderReviewOpen(true);
   }
+
+  useEffect(() => {
+    setIdempotencyKey(createIdempotencyKey());
+  }, [name, phone, pack, qty, note]);
+
+  // Mount Cloudflare Turnstile challenge only when configured via VITE_TURNSTILE_SITE_KEY
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY || !orderReviewOpen) {
+      setTurnstileToken("");
+      return;
+    }
+
+    let cancelled = false;
+    const renderWidget = () => {
+      if (cancelled || !turnstileContainerRef.current || !window.turnstile) return;
+      if (turnstileWidgetIdRef.current && window.turnstile.remove) {
+        window.turnstile.remove(turnstileWidgetIdRef.current);
+        turnstileWidgetIdRef.current = null;
+      }
+      turnstileWidgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: "light",
+        callback: (token: string) => setTurnstileToken(token),
+        "expired-callback": () => setTurnstileToken(""),
+        "error-callback": () => setTurnstileToken(""),
+      });
+    };
+
+    if (window.turnstile) {
+      renderWidget();
+    } else {
+      let script = document.querySelector<HTMLScriptElement>(
+        'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]',
+      );
+      if (!script) {
+        script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
+      }
+      script.addEventListener("load", renderWidget, { once: true });
+    }
+
+    return () => {
+      cancelled = true;
+      if (turnstileWidgetIdRef.current && window.turnstile?.remove) {
+        window.turnstile.remove(turnstileWidgetIdRef.current);
+        turnstileWidgetIdRef.current = null;
+      }
+    };
+  }, [orderReviewOpen]);
 
   async function confirmOrder(): Promise<void> {
     if (!supabase) {
@@ -149,22 +251,74 @@ export function OrderPage({
       return;
     }
 
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setOrderError("Please complete the human verification check before submitting.");
+      return;
+    }
+
     setOrderPending(true);
     setOrderError("");
+    const cleanName = sanitizeLine(name, 80);
+    const cleanPhone = sanitizeLine(phone, 24);
+    const cleanNote = sanitizeLine(note, 200);
     try {
-      const { data, error: orderErrorResult } = await supabase.rpc("place_customer_order", {
-        p_customer_name: name,
-        p_customer_phone: phone,
-        p_note: note,
-        p_items: [{ product_id: pack, quantity: qty }],
-      });
-      if (orderErrorResult) throw orderErrorResult;
-      if (!data) throw new Error("The shop did not return an order confirmation.");
+      let receipt: CustomerOrderReceipt | null = null;
+      const fnUrl = TURNSTILE_SITE_KEY ? getSupabaseFunctionsUrl("submit-order") : null;
 
-      setOrderReceipt(data);
+      if (TURNSTILE_SITE_KEY && fnUrl) {
+        const resp = await fetch(fnUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: getSupabaseAnonKey(),
+            Authorization: `Bearer ${getSupabaseAnonKey()}`,
+          },
+          body: JSON.stringify({
+            customer_name: cleanName,
+            customer_phone: cleanPhone,
+            note: cleanNote,
+            items: [{ product_id: pack, quantity: qty }],
+            idempotency_key: idempotencyKey,
+            turnstile_token: turnstileToken,
+          }),
+        });
+        const rawBody = await resp.text();
+        let payload: { data?: CustomerOrderReceipt; error?: string } = {};
+        if (rawBody) {
+          try {
+            payload = JSON.parse(rawBody) as { data?: CustomerOrderReceipt; error?: string };
+          } catch {
+            // Non-JSON gateway response (e.g. 502/504 HTML)
+          }
+        }
+        if (!resp.ok || payload.error || !payload.data) {
+          throw new Error(payload.error || "Could not verify and submit your order.");
+        }
+        receipt = payload.data;
+      } else {
+        const { data, error: orderErrorResult } = await supabase.rpc("place_customer_order", {
+          p_customer_name: cleanName,
+          p_customer_phone: cleanPhone,
+          p_note: cleanNote,
+          p_items: [{ product_id: pack, quantity: qty }],
+          p_idempotency_key: idempotencyKey,
+        });
+        if (orderErrorResult) throw orderErrorResult;
+        if (!data) throw new Error("The shop did not return an order confirmation.");
+        receipt = data;
+      }
+
+      setOrderReceipt(receipt);
       setOrderReviewOpen(false);
+      setIdempotencyKey(createIdempotencyKey());
+      setTurnstileToken("");
+      onClearClaimedOrder?.();
       void refresh();
     } catch (err: unknown) {
+      setTurnstileToken("");
+      if (turnstileWidgetIdRef.current && window.turnstile?.reset) {
+        window.turnstile.reset(turnstileWidgetIdRef.current);
+      }
       setOrderError(`Your order was not placed: ${messageOf(err)}`);
     } finally {
       setOrderPending(false);
@@ -173,23 +327,23 @@ export function OrderPage({
 
   return (
     <div className="page-transition min-h-dvh bg-bg text-fg">
-      <header className="sticky top-0 z-40 border-b border-border/80 bg-bg/92 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <header className="apple-chrome sticky top-0 z-40">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
           <Button type="button" variant="ghost" size="sm" onClick={onHome}>
             <ArrowLeft />
-            <span>Back to pasal</span>
+            <span>Home</span>
           </Button>
           <div className="flex items-center gap-2">
             {onProducts && (
               <Button type="button" variant="ghost" size="sm" onClick={onProducts}>
                 <Package />
-                <span className="hidden sm:inline">Products</span>
+                <span className="hidden sm:inline">Packs</span>
               </Button>
             )}
             {onGames && (
               <Button type="button" variant="ghost" size="sm" onClick={onGames}>
                 <Gamepad2 />
-                <span className="hidden sm:inline">Games</span>
+                <span className="hidden sm:inline">Arcade</span>
               </Button>
             )}
             <Button type="button" variant="walnut" size="sm" onClick={() => setPayOpen(true)}>
@@ -210,7 +364,8 @@ export function OrderPage({
                 Tell us the pack. We’ll confirm on the call.
               </h1>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-muted sm:text-base">
-                No cart or upfront payment needed. Place your order below, send it on WhatsApp, or ring us directly. Confirm first — then scan the {SHOP.payNetwork} QR to pay {SHOP.payName}.
+                Send your pack choice below, message us on WhatsApp, or call directly. Wait for our
+                confirmation call before scanning the {SHOP.payNetwork} QR to pay {SHOP.payName}.
               </p>
             </div>
 
@@ -298,7 +453,7 @@ export function OrderPage({
                   autoComplete="name"
                   maxLength={80}
                   value={name}
-                  onChange={(e) => setName(sanitizeLine(e.target.value, 80))}
+                  onChange={(e) => setName(sanitizeInputDraft(e.target.value, 80))}
                   placeholder="Full name"
                   required
                 />
@@ -313,7 +468,7 @@ export function OrderPage({
                   inputMode="tel"
                   maxLength={24}
                   value={phone}
-                  onChange={(e) => setPhone(sanitizeLine(e.target.value, 24))}
+                  onChange={(e) => setPhone(sanitizeInputDraft(e.target.value, 24))}
                   placeholder="98XXXXXXXX"
                   required
                 />
@@ -329,7 +484,7 @@ export function OrderPage({
                     <label
                       key={item.product_id}
                       className={cn(
-                        "depth-card-3d cursor-pointer rounded-2xl bg-bg px-3.5 py-3 text-sm shadow-[var(--shadow-border)] transition-[box-shadow] duration-180 ease-out",
+                        "depth-card-3d cursor-pointer rounded-2xl bg-bg px-3.5 py-3 text-sm shadow-[var(--shadow-border)] transition-[box-shadow] duration-180 ease-out has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
                         selected && "bg-surface shadow-[var(--shadow-border-hover)] ring-2 ring-ring",
                       )}
                       data-tilt-strength="3"
@@ -357,8 +512,8 @@ export function OrderPage({
               </div>
               <p className="mt-2 text-xs leading-relaxed text-muted">
                 {availability[pack] === "unavailable"
-                  ? "This pack is currently unavailable. You can still send an inquiry by WhatsApp or email."
-                  : "Confirming an online order reserves available stock immediately; we’ll contact you about fulfillment and payment."}
+                  ? "This pack is currently out of stock. You can still message us on WhatsApp or email to ask when the next batch is ready."
+                  : "Online orders stay pending until we call you to confirm. Stock is set aside after that call."}
               </p>
               {(error || catalogError) && (
                 <p className="mt-2 text-xs text-muted" role="status">
@@ -375,7 +530,7 @@ export function OrderPage({
                   variant="outline"
                   size="icon"
                   aria-label="Decrease quantity"
-                  onClick={() => setQty((n) => clampQty(n - 1))}
+                  onClick={() => updateQty(qty - 1)}
                 >
                   <Minus />
                 </Button>
@@ -387,15 +542,28 @@ export function OrderPage({
                   max={99}
                   inputMode="numeric"
                   className="w-20 text-center tabular-nums"
-                  value={qty}
-                  onChange={(e) => setQty(clampQty(Number(e.target.value)))}
+                  value={qtyText}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    if (raw === "") {
+                      setQtyText("");
+                      return;
+                    }
+                    const parsed = Number(raw);
+                    if (Number.isFinite(parsed)) {
+                      const clamped = clampQty(parsed);
+                      setQty(clamped);
+                      setQtyText(String(clamped));
+                    }
+                  }}
+                  onBlur={() => updateQty(Number(qtyText || 1))}
                 />
                 <Button
                   type="button"
                   variant="outline"
                   size="icon"
                   aria-label="Increase quantity"
-                  onClick={() => setQty((n) => clampQty(n + 1))}
+                  onClick={() => updateQty(qty + 1)}
                 >
                   <Plus />
                 </Button>
@@ -404,7 +572,7 @@ export function OrderPage({
                     <button
                       key={preset}
                       type="button"
-                      onClick={() => setQty(preset)}
+                      onClick={() => updateQty(preset)}
                       className={cn(
                         "rounded-lg border px-2.5 py-1.5 text-xs font-semibold tabular-nums transition-colors",
                         qty === preset
@@ -434,7 +602,7 @@ export function OrderPage({
                 rows={3}
                 maxLength={200}
                 value={note}
-                onChange={(e) => setNote(sanitizeLine(e.target.value, 200))}
+                onChange={(e) => setNote(sanitizeInputDraft(e.target.value, 200))}
                 placeholder="Delivery area, preferred time, or shop name"
                 className="w-full resize-y rounded-xl bg-bg px-3.5 py-3 text-sm text-fg shadow-[var(--shadow-border)] outline-none transition-[box-shadow] duration-180 ease-out placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
               />
@@ -444,13 +612,13 @@ export function OrderPage({
               <div className="mt-5 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950" role="status" aria-live="polite">
                 <p className="flex items-center gap-2 font-semibold">
                   <Check className="size-4" />
-                  Order confirmed — {products.find((item) => item.product_id === orderReceipt.product_id)?.name ?? orderReceipt.product_id}, {orderReceipt.quantity} {orderReceipt.quantity === 1 ? "unit" : "units"} reserved.
+                  Order received (pending confirmation): {products.find((item) => item.product_id === orderReceipt.product_id)?.name ?? orderReceipt.product_id}, {orderReceipt.quantity} {orderReceipt.quantity === 1 ? "unit" : "units"}.
                 </p>
                 <p className="mt-1 break-all text-xs">
                   Reference: <span className="font-mono">{orderReceipt.order_id}</span>
                 </p>
                 <p className="mt-2 text-xs leading-relaxed">
-                  We’ll contact you to confirm fulfillment and payment. No payment was collected online.
+                  We’ll call you to confirm fulfillment and reserve your stock. No payment was collected online.
                 </p>
               </div>
             )}
@@ -500,7 +668,7 @@ export function OrderPage({
           <DialogHeader>
             <DialogTitle>Review your order</DialogTitle>
             <DialogDescription>
-              Confirming reserves this quantity from available stock. No payment is collected online; the shop will contact you about fulfillment and payment.
+              Your order will be sent as pending confirmation. Stock is reserved only after our staff confirms with you by phone; no payment is collected online.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 rounded-2xl bg-bg p-4 text-sm">
@@ -510,6 +678,11 @@ export function OrderPage({
             <p><span className="text-muted">Quantity:</span> {qty}</p>
             {note && <p className="break-words"><span className="text-muted">Note:</span> {note}</p>}
           </div>
+          {TURNSTILE_SITE_KEY && (
+            <div className="flex justify-center py-1">
+              <div ref={turnstileContainerRef} />
+            </div>
+          )}
           <label className="flex items-start gap-3 text-sm leading-relaxed">
             <input
               type="checkbox"
@@ -517,15 +690,19 @@ export function OrderPage({
               onChange={(event) => setOrderAcknowledged(event.target.checked)}
               className="mt-1 size-4 accent-primary"
             />
-            <span>I have reviewed these order details and acknowledge that placing this order reserves the selected stock.</span>
+            <span>I have reviewed these order details and understand that staff will call to confirm before reserving stock.</span>
           </label>
           {orderError && (
             <p className="rounded-2xl border border-primary/20 bg-primary/5 p-3 text-sm text-primary" role="alert">
               {orderError}
             </p>
           )}
-          <Button type="button" onClick={() => void confirmOrder()} disabled={!orderAcknowledged || orderPending}>
-            {orderPending ? "Placing order…" : "Confirm and reserve stock"}
+          <Button
+            type="button"
+            onClick={() => void confirmOrder()}
+            disabled={!orderAcknowledged || orderPending || (Boolean(TURNSTILE_SITE_KEY) && !turnstileToken)}
+          >
+            {orderPending ? "Submitting order…" : "Submit pending order"}
           </Button>
         </DialogContent>
       </Dialog>

@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { asset, SHOP, telHref, type PackId } from "@/lib/shop";
-import { resetTilt, updateTilt } from "@/lib/tilt";
 import { useInventoryAvailability } from "@/lib/use-inventory-availability";
 import { useProductCatalog } from "@/lib/use-product-catalog";
 
@@ -27,9 +26,12 @@ export function ProductsPage({
       label: kicker,
     })),
   ];
+  const activeFilter = productFilters.some((filter) => filter.id === productFilter)
+    ? productFilter
+    : "all";
   const search = productSearch.trim().toLocaleLowerCase();
   const visiblePacks = products.filter((item) => {
-    const matchesFilter = productFilter === "all" || item.kicker === productFilter;
+    const matchesFilter = activeFilter === "all" || item.kicker === activeFilter;
     const matchesSearch =
       !search ||
       `${item.name} ${item.kicker} ${item.description} ${item.suited}`
@@ -39,43 +41,31 @@ export function ProductsPage({
   });
 
   return (
-    <div className="page-transition pasal-watermark relative min-h-dvh bg-bg text-fg">
-      <div
-        className="watermark-layer"
-        aria-hidden="true"
-        style={{
-          backgroundImage: `linear-gradient(rgba(243, 238, 228, 0.94), rgba(243, 238, 228, 0.94)), url("${asset("product/basket-bright.jpg")}")`,
-        }}
-      />
-      <header className="sticky top-0 z-40 border-b border-border/80 bg-bg/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:h-[4.5rem] sm:px-6">
+    <div className="page-transition min-h-dvh bg-bg text-fg">
+      <header className="apple-chrome sticky top-0 z-40">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
           <button
             type="button"
             onClick={onHome}
-            className="flex min-w-0 items-center gap-3 text-left"
+            className="flex min-w-0 items-center gap-2.5 text-left"
           >
             <img
               src={asset("brand/acharya-dhunro-pasal-logo.png")}
               alt=""
-              width={40}
-              height={40}
-              className="size-10 rounded-md object-cover"
+              width={36}
+              height={36}
+              className="media size-8 shrink-0 rounded-full object-cover sm:size-9"
             />
-            <span className="min-w-0 leading-tight">
-              <span className="block truncate font-display text-base font-medium tracking-tight sm:text-lg">
-                {SHOP.name}
-              </span>
-              <span className="hidden truncate text-xs text-muted sm:block">
-                {SHOP.product} · {SHOP.city}
-              </span>
+            <span className="truncate font-display text-[1.02rem] font-medium tracking-[-0.02em] sm:text-lg">
+              {SHOP.name}
             </span>
           </button>
           <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={onHome}>
+            <Button type="button" variant="ghost" size="sm" onClick={onHome}>
               <ArrowLeft />
-              Shop home
+              Home
             </Button>
-            <Button asChild size="sm" className="hidden sm:inline-flex">
+            <Button asChild variant="walnut" size="sm" className="hidden sm:inline-flex">
               <a href={telHref}>
                 Call to order
                 <ArrowUpRight />
@@ -121,10 +111,10 @@ export function ProductsPage({
                 <button
                   key={filter.id}
                   type="button"
-                  aria-pressed={productFilter === filter.id}
+                  aria-pressed={activeFilter === filter.id}
                   onClick={() => setProductFilter(filter.id)}
                   className={`rounded-full border px-4 py-2 text-sm font-medium transition-[background-color,color,box-shadow,transform] duration-180 ${
-                    productFilter === filter.id
+                    activeFilter === filter.id
                       ? "border-accent bg-accent text-accent-foreground shadow-[var(--shadow-border)]"
                       : "border-border bg-surface/90 text-muted hover:-translate-y-0.5 hover:bg-surface hover:text-fg"
                   }`}
@@ -138,7 +128,7 @@ export function ProductsPage({
               <p className="text-sm text-muted" aria-live="polite">
                 {visiblePacks.length} {visiblePacks.length === 1 ? "product" : "products"}
               </p>
-              {(productFilter !== "all" || search) && (
+              {(activeFilter !== "all" || search) && (
                 <button
                   type="button"
                   onClick={() => {
@@ -164,23 +154,20 @@ export function ProductsPage({
             )}
 
             {visiblePacks.length > 0 ? (
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
+              <div className="mt-5 grid gap-5 md:grid-cols-2">
                 {visiblePacks.map((item) => (
                   <article
                     key={item.product_id}
-                    className="pack-card-3d flex items-center gap-4 rounded-3xl bg-surface/90 p-3 shadow-[var(--shadow-border)] transition-[box-shadow] duration-180 ease-out hover:shadow-[var(--shadow-border-hover)] sm:gap-5 sm:p-4"
-                    data-tilt-strength="4"
-                    onPointerMove={updateTilt}
-                    onPointerLeave={resetTilt}
+                    className="apple-card flex items-start gap-4 p-4 sm:gap-5 sm:p-5"
                   >
                     <img
                       src={asset(item.image)}
                       alt={item.image_alt}
-                      width={96}
-                      height={96}
+                      width={112}
+                      height={112}
                       loading="lazy"
                       decoding="async"
-                      className="pack-card-visual size-16 shrink-0 rounded-2xl object-cover sm:size-20"
+                      className="apple-card-media size-20 shrink-0 rounded-2xl object-cover sm:size-24"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium tracking-[0.14em] text-muted uppercase">

@@ -8,3 +8,10 @@ dist
 .deploy-*
 .vercel
 refs/
+*.jks
+*.keystore
+*.idsig
+/*.apk
+.agents/skills/
+
+

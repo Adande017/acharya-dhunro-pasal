@@ -3,21 +3,23 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  Check,
+  ChevronDown,
   Coins,
   Download,
-  Flame,
   Gamepad2,
   Menu,
+  MessageCircle,
   Package,
   Phone,
   QrCode,
   ShoppingBag,
   Smartphone,
-  Sparkles,
   UserRound,
   Users,
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/availability-badge";
+import { VideoReelSection } from "@/components/video-reel-section";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -41,22 +43,41 @@ import {
   mailHref,
   SHOP,
   telHref,
+  waHref,
   type PackId,
 } from "@/lib/shop";
-import { resetTilt, updateTilt } from "@/lib/tilt";
 import { useInventoryAvailability } from "@/lib/use-inventory-availability";
 import { useProductCatalog } from "@/lib/use-product-catalog";
 import { cn } from "@/lib/utils";
+
+const BUYER_FAQS = [
+  {
+    q: "Do I have to pay online when I place an order?",
+    a: "No. Your order stays pending until we call you to confirm stock and pickup or delivery. You only pay after that confirmation via Global IME QR or in person.",
+  },
+  {
+    q: "Can kirana shops or events order in bulk?",
+    a: "Yes. Pick Bulk order on the order page or call +977 984-5044572 directly for wholesale sack quantities and Kathmandu delivery details.",
+  },
+  {
+    q: "What maize do you use?",
+    a: "We use traditional non-hybrid local maize and puff it in small batches in Kathmandu so every bag stays light and crisp.",
+  },
+  {
+    q: "How do Dhunro Inferno vouchers work?",
+    a: "Sign in with Google or email before playing so your points save to your account. Once you reach a reward tier, redeem a single-use shop voucher and share the code when ordering.",
+  },
+] as const;
 
 function BrandMark({ className }: { className?: string }) {
   return (
     <img
       src={asset("brand/acharya-dhunro-pasal-logo.png")}
       alt=""
-      width={40}
-      height={40}
+      width={38}
+      height={38}
       decoding="async"
-      className={cn("media block rounded-lg object-cover", className)}
+      className={cn("media block shrink-0 rounded-full object-cover", className)}
     />
   );
 }
@@ -100,122 +121,113 @@ export function ShopPage({
   }
 
   return (
-    <div className="page-transition pasal-watermark relative min-h-dvh bg-bg text-fg">
-      <div
-        className="watermark-layer"
-        aria-hidden="true"
-        style={{
-          backgroundImage: `linear-gradient(rgba(243, 238, 228, 0.95), rgba(243, 238, 228, 0.96)), url("${asset("product/basket-bright.jpg")}")`,
-        }}
-      />
+    <div className="page-transition min-h-dvh overflow-x-clip bg-bg text-fg">
       <a
         href="#top"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:text-sm"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:shadow-md"
       >
         Skip to content
       </a>
 
-      {/* Clean, Uncluttered Sticky Header */}
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-bg/88 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:h-[4.5rem] sm:px-6">
-          <a href="#top" className="flex min-w-0 items-center gap-3">
-            <BrandMark className="size-10" />
-            <span className="min-w-0 leading-tight">
-              <span className="block truncate font-display text-base font-medium tracking-tight sm:text-lg">
-                {SHOP.name}
-              </span>
-              <span className="hidden truncate text-xs text-muted sm:block">
-                {SHOP.product} · {SHOP.city}
-              </span>
+      {/* Apple-style Translucent Floating Navigation Bar */}
+      <header className="apple-chrome sticky top-0 z-40">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6">
+          <a href="#top" className="flex min-w-0 items-center gap-2.5">
+            <BrandMark className="size-8 sm:size-9" />
+            <span className="truncate font-display text-[1.02rem] font-medium tracking-[-0.02em] sm:text-lg">
+              {SHOP.name}
             </span>
           </a>
 
-          {/* Single Calm Center Nav (Desktop) */}
-          <nav
-            className="hidden items-center gap-1 rounded-full border border-border/80 bg-surface/80 p-1 shadow-xs md:flex"
-            aria-label="Primary"
-          >
+          {/* Quiet, Uniform Single-Row Navigation (Desktop) */}
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
             {onProducts && (
               <button
                 type="button"
                 onClick={onProducts}
-                className="rounded-full px-3.5 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-bg hover:text-fg"
+                className="whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-muted transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
               >
-                Products
+                Packs
               </button>
             )}
             <button
               type="button"
               onClick={() => onOrder()}
-              className="rounded-full px-3.5 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-bg hover:text-fg"
+              className="whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-muted transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
             >
               Order
             </button>
-            {onAbout && (
+            {onGames && (
               <button
                 type="button"
-                onClick={onAbout}
-                className="rounded-full px-3.5 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-bg hover:text-fg"
+                onClick={onGames}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-muted transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
               >
-                About
+                <span>Games</span>
+                {arcadePoints > 0 && (
+                  <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[0.7rem] font-semibold tabular-nums text-fg">
+                    {arcadePoints.toLocaleString()}
+                  </span>
+                )}
               </button>
             )}
             {onDownload && (
               <button
                 type="button"
                 onClick={onDownload}
-                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium text-emerald-800 transition-colors hover:bg-emerald-50"
+                className="whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-muted transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
               >
-                <Download className="size-3.5" />
-                <span>App</span>
+                <span className="hidden lg:inline">Android App</span>
+                <span className="lg:hidden">App</span>
               </button>
             )}
-            {onGames && (
+            {onAbout && (
               <button
                 type="button"
-                onClick={onGames}
-                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#5d1b79] via-[#c8334e] to-[#eb8a2f] px-3.5 py-1.5 text-sm font-semibold text-white shadow-xs transition-all hover:brightness-110"
+                onClick={onAbout}
+                className="whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-muted transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
               >
-                <Gamepad2 className="size-4" />
-                <span>Games</span>
+                About
               </button>
             )}
           </nav>
 
-          {/* Just 2 Clean Right Controls: Primary Order CTA + Slide-Out Menu */}
+          {/* Two Restrained Right Controls: Primary CTA + Slide-Over Menu */}
           <div className="flex items-center gap-2">
             <Button
               type="button"
+              variant="walnut"
               size="sm"
-              className="hidden sm:inline-flex"
+              className="hidden h-9 px-4 sm:inline-flex"
               onClick={() => onOrder()}
             >
-              <ShoppingBag />
-              <span>Order now</span>
+              Order
             </Button>
 
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   aria-label="Open menu"
-                  className="gap-1.5"
+                  className="h-9 gap-1.5 rounded-full px-3 text-fg hover:bg-surface/80"
                 >
                   <Menu className="size-4" />
-                  <span className="hidden sm:inline">Menu</span>
+                  <span className="hidden text-[0.8125rem] sm:inline">Menu</span>
                 </Button>
               </SheetTrigger>
               <SheetContent side="right">
                 <SheetHeader>
                   <SheetTitle>{SHOP.name}</SheetTitle>
-                  <SheetDescription>{SHOP.product} · {SHOP.city}</SheetDescription>
+                  <SheetDescription>
+                    {SHOP.product} · {SHOP.city}
+                  </SheetDescription>
                 </SheetHeader>
 
-                <div className="flex flex-col gap-1.5">
-                  <p className="px-2 text-[11px] font-semibold tracking-[0.14em] text-subtle uppercase">
-                    Explore
+                <div className="flex flex-col gap-1">
+                  <p className="px-3 pb-1 text-[0.6875rem] font-semibold tracking-[0.12em] text-subtle uppercase">
+                    Shop
                   </p>
                   <button
                     type="button"
@@ -232,24 +244,34 @@ export function ShopPage({
                       className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg"
                     >
                       <Package className="size-4 text-muted" />
-                      <span>Products &amp; Packs</span>
+                      <span>All Packs</span>
                     </button>
                   )}
                   {onGames && (
                     <button
                       type="button"
                       onClick={() => runAndClose(onGames)}
-                      className="flex items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-[#5d1b79]/12 via-[#c8334e]/12 to-[#eb8a2f]/15 px-3 py-2.5 text-left text-sm font-semibold text-fg hover:brightness-95"
+                      className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg"
                     >
                       <span className="flex items-center gap-3">
-                        <Gamepad2 className="size-4 text-[#b72d4d]" />
-                        <span>Games · Dhunro Inferno</span>
+                        <Gamepad2 className="size-4 text-primary" />
+                        <span>Dhunro Inferno Arcade</span>
                       </span>
                       {arcadePoints > 0 && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
-                          {arcadePoints} pts
+                        <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold tabular-nums text-fg">
+                          {arcadePoints.toLocaleString()} pts
                         </span>
                       )}
+                    </button>
+                  )}
+                  {onDownload && (
+                    <button
+                      type="button"
+                      onClick={() => runAndClose(onDownload)}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg"
+                    >
+                      <Download className="size-4 text-muted" />
+                      <span>Android App ({APP_DOWNLOAD.version})</span>
                     </button>
                   )}
                   {onAbout && (
@@ -259,17 +281,7 @@ export function ShopPage({
                       className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg"
                     >
                       <BookOpen className="size-4 text-muted" />
-                      <span>About the Pasal</span>
-                    </button>
-                  )}
-                  {onDownload && (
-                    <button
-                      type="button"
-                      onClick={() => runAndClose(onDownload)}
-                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-emerald-800 hover:bg-emerald-50"
-                    >
-                      <Download className="size-4" />
-                      <span>Download Android App</span>
+                      <span>Our Story</span>
                     </button>
                   )}
                   {onCommunity && (
@@ -279,16 +291,16 @@ export function ShopPage({
                       className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg"
                     >
                       <Users className="size-4 text-muted" />
-                      <span>Community</span>
+                      <span>Pasal Community</span>
                     </button>
                   )}
                 </div>
 
                 <Separator />
 
-                <div className="flex flex-col gap-1.5">
-                  <p className="px-2 text-[11px] font-semibold tracking-[0.14em] text-subtle uppercase">
-                    Quick Actions
+                <div className="flex flex-col gap-1">
+                  <p className="px-3 pb-1 text-[0.6875rem] font-semibold tracking-[0.12em] text-subtle uppercase">
+                    Direct Contact
                   </p>
                   <button
                     type="button"
@@ -310,7 +322,7 @@ export function ShopPage({
 
                 <Separator />
 
-                <div className="mt-auto flex flex-col gap-1.5">
+                <div className="mt-auto flex flex-col gap-1">
                   {onInventory && (
                     <button
                       type="button"
@@ -318,7 +330,7 @@ export function ShopPage({
                       className="flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-muted hover:bg-bg hover:text-fg"
                     >
                       <Package className="size-4" />
-                      <span>Staff Inventory</span>
+                      <span>Staff Stock Desk</span>
                     </button>
                   )}
                   {onStaffLogin && (
@@ -357,185 +369,222 @@ export function ShopPage({
         </div>
       </header>
 
-      <main id="top" className="relative z-10">
+      <main id="top">
         {accountNotice && (
-          <p className="mx-auto max-w-6xl px-4 pt-4 text-sm text-primary sm:px-6" role="status">
-            {accountNotice}
-          </p>
+          <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+            <p
+              className="rounded-2xl bg-surface px-4 py-3 text-sm text-primary shadow-[var(--shadow-border)]"
+              role="status"
+            >
+              {accountNotice}
+            </p>
+          </div>
         )}
 
-        {/* Calm, Airy Editorial Hero */}
-        <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-20">
-          <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
-            <div>
-              <p className="rise-in text-xs font-medium tracking-[0.2em] text-muted uppercase">
-                Small-Batch · {SHOP.city}, {SHOP.country}
-              </p>
-              <h1 className="rise-in-2 mt-4 font-display text-4xl leading-[1.08] font-medium tracking-tight sm:text-5xl lg:text-[3.5rem]">
-                Corn Puff Pipes from traditional maize.
-              </h1>
-              <p className="rise-in-3 mt-5 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
-                Light, golden handmade Dhungro puffed from traditional non-hybrid maize — crisp for teatime, gatherings, and local shops.
-              </p>
+        {/* Section 1: Hero */}
+        <section className="mx-auto max-w-6xl px-4 pt-12 pb-12 sm:px-6 sm:pt-20 sm:pb-16">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="rise-in text-xs font-semibold tracking-[0.14em] text-primary uppercase">
+              {SHOP.city}, {SHOP.country}
+            </p>
+            <h1 className="apple-display rise-in-2 mt-3.5 font-medium text-fg">
+              Handmade Corn Puff Pipes from local maize.
+            </h1>
+            <p className="rise-in-3 mx-auto mt-5 max-w-[50ch] text-base leading-relaxed text-muted sm:text-[1.125rem]">
+              We puff traditional non-hybrid maize in small batches at our Kathmandu pasal. Order a
+              bag for afternoon tea, a pack for family gatherings, or sacks for your shop.
+            </p>
 
-              {/* Just 2 Crisp Primary Actions */}
-              <div className="rise-in-4 mt-8 flex flex-wrap items-center gap-3">
-                <Button type="button" size="lg" onClick={() => onOrder()}>
-                  <ShoppingBag />
-                  <span>Order Dhungro</span>
-                  <ArrowRight />
+            {/* Primary Actions */}
+            <div className="rise-in-4 mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Button
+                type="button"
+                variant="walnut"
+                size="lg"
+                className="px-7"
+                onClick={() => onOrder()}
+              >
+                <span>Order Dhungro</span>
+                <ArrowRight />
+              </Button>
+              {onProducts && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="px-6"
+                  onClick={onProducts}
+                >
+                  See Packs
                 </Button>
-                {onProducts && (
-                  <Button type="button" variant="outline" size="lg" onClick={onProducts}>
-                    Browse Packs
-                  </Button>
-                )}
-              </div>
-
-              {/* Clean Quiet Quick-Link */}
-              {onGames && (
-                <div className="rise-in-4 mt-6 flex flex-wrap items-center gap-4 text-sm">
-                  <button
-                    type="button"
-                    onClick={onGames}
-                    className="inline-flex items-center gap-2 font-semibold text-[#8c204d] transition-colors hover:text-[#c8334e]"
-                  >
-                    <span className="inline-grid size-7 place-items-center rounded-lg bg-gradient-to-br from-[#ffe27a] to-[#ff983d] text-[#29113b] shadow-xs">
-                      <Gamepad2 className="size-4" />
-                    </span>
-                    <span>Play Games</span>
-                    {arcadePoints > 0 && (
-                      <span className="rounded-full bg-amber-100/90 px-2 py-0.5 text-xs font-bold text-amber-900">
-                        {arcadePoints.toLocaleString()} pts
-                      </span>
-                    )}
-                  </button>
-                </div>
               )}
             </div>
 
-            {/* Clean Visual Showcase */}
-            <div
-              className="rise-in-3 depth-card-3d overflow-hidden rounded-[28px] bg-surface p-2.5 shadow-[0_20px_50px_rgba(28,22,16,0.1)]"
-              data-tilt-strength="3"
-              onPointerMove={updateTilt}
-              onPointerLeave={resetTilt}
-            >
-              <div className="relative overflow-hidden rounded-[22px]">
-                <img
-                  src={asset("product/basket-bright.jpg")}
-                  alt="Woven basket overflowing with freshly puffed golden Corn Puff Pipes"
-                  width={680}
-                  height={540}
-                  className="aspect-[5/4] w-full object-cover"
-                />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/68 via-black/20 to-transparent px-5 pt-12 pb-5 text-white">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/16 px-3 py-1 text-[11px] font-medium backdrop-blur-md">
-                    <Sparkles className="size-3 text-amber-300" />
-                    100% Traditional Maize · Handmade Small Batches
-                  </span>
-                </div>
-              </div>
-            </div>
+            {/* Quiet Zero-Risk Ordering Trust Bar (CRO) */}
+            <ul className="rise-in-4 mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted">
+              <li className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 text-primary" />
+                <span>No upfront online payment</span>
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 text-primary" />
+                <span>Confirmed by phone first</span>
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 text-primary" />
+                <span>Kathmandu pickup &amp; delivery</span>
+              </li>
+            </ul>
           </div>
+
+          {/* Product Photo Frame */}
+          <figure className="rise-in-4 mx-auto mt-10 max-w-5xl sm:mt-14">
+            <div className="relative overflow-hidden rounded-[28px] bg-surface shadow-[var(--shadow-elevated)] sm:rounded-[34px]">
+              <img
+                src={asset("product/basket-bright.jpg")}
+                alt="Woven basket filled with freshly puffed golden Corn Puff Pipes"
+                width={1200}
+                height={720}
+                fetchPriority="high"
+                className="aspect-[16/10] w-full object-cover sm:aspect-[16/9]"
+              />
+              <figcaption className="apple-eased-scrim pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 px-6 pt-20 pb-6 text-white sm:px-8 sm:pb-7">
+                <div className="text-left">
+                  <p className="text-[0.6875rem] font-semibold tracking-[0.12em] text-white/75 uppercase">
+                    Traditional Maize
+                  </p>
+                  <p className="mt-0.5 font-display text-lg font-medium tracking-[-0.015em] sm:text-xl">
+                    Puffed fresh in small batches in {SHOP.city}.
+                  </p>
+                </div>
+                <span className="inline-flex items-center rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md">
+                  Call {SHOP.phoneDisplay}
+                </span>
+              </figcaption>
+            </div>
+          </figure>
         </section>
 
-        {/* Airy 3-Pack Showcase (Clicking opens the dedicated Order page!) */}
-        <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14" aria-labelledby="shelf-heading">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        {/* Section 2: Product Packs */}
+        <section
+          className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16"
+          aria-labelledby="collection-heading"
+        >
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
             <div>
-              <p className="text-xs font-medium tracking-[0.2em] text-muted uppercase">The Shelf</p>
-              <h2 id="shelf-heading" className="mt-1.5 font-display text-3xl font-medium tracking-tight">
-                Three ways to take them home.
+              <p className="text-xs font-semibold tracking-[0.14em] text-subtle uppercase">
+                Packs we make
+              </p>
+              <h2
+                id="collection-heading"
+                className="apple-heading mt-1.5 text-3xl font-medium text-fg sm:text-[2.25rem]"
+              >
+                Pick a size for home or shop.
               </h2>
             </div>
             {onProducts && (
               <button
                 type="button"
                 onClick={onProducts}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline underline-offset-4"
+                className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4"
               >
-                See all details <ArrowUpRight className="size-4" />
+                <span>View all packs</span>
+                <ArrowUpRight className="size-4" />
               </button>
             )}
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-3">
             {products.map((item) => (
-              <article
-                key={item.product_id}
-                className="group flex flex-col overflow-hidden rounded-3xl bg-surface p-3 shadow-[var(--shadow-border)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_36px_rgba(28,22,16,0.09)]"
-              >
-                <div className="relative overflow-hidden rounded-2xl bg-surface-muted">
+              <article key={item.product_id} className="apple-card flex flex-col overflow-hidden p-3">
+                <div className="relative overflow-hidden rounded-[20px] bg-surface-muted">
                   <img
                     src={asset(item.image)}
                     alt={item.image_alt}
                     loading="lazy"
-                    className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    decoding="async"
+                    className="apple-card-media aspect-[4/3] w-full object-cover"
                   />
-                  <span className="absolute top-3 left-3 rounded-full bg-bg/92 px-3 py-1 text-[11px] font-semibold tracking-wide text-fg backdrop-blur-sm">
+                  <span className="absolute top-3 left-3 rounded-full bg-surface/92 px-3 py-1 text-[0.7rem] font-semibold tracking-[0.04em] text-fg backdrop-blur-md">
                     {item.kicker}
                   </span>
                 </div>
-                <div className="flex flex-1 flex-col px-2 pt-4 pb-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-xl font-medium tracking-tight">{item.name}</h3>
+
+                <div className="flex flex-1 flex-col px-3 pt-5 pb-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="apple-heading text-xl font-medium text-fg">{item.name}</h3>
                     <AvailabilityBadge
                       status={availability[item.product_id]}
                       loading={loading}
                       error={error}
                     />
                   </div>
-                  <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">{item.description}</p>
-                  <button
-                    type="button"
-                    onClick={() => onOrder(item.product_id)}
-                    className="mt-4 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary transition-all hover:gap-2.5"
-                  >
-                    <span>Order {item.name}</span>
-                    <ArrowRight className="size-4" />
-                  </button>
+                  <p className="mt-2.5 flex-1 text-sm leading-relaxed text-muted">
+                    {item.description}
+                  </p>
+                  <div className="mt-5 flex items-center justify-between border-t border-border/70 pt-4">
+                    <span className="text-xs text-subtle">{item.suited}</span>
+                    <button
+                      type="button"
+                      onClick={() => onOrder(item.product_id)}
+                      className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline underline-offset-4"
+                    >
+                      <span>Order</span>
+                      <ArrowRight className="size-3.5" />
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}
           </div>
         </section>
 
-        {/* Clean 2-Card Feature Section: Arcade Games + Android App */}
-        <section className="mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6 sm:pb-24">
+        {/* Section 2.5: Remotion-ready Pasal Video Reel Showcase */}
+        <VideoReelSection onOrder={onOrder} />
+
+        {/* Section 3: Arcade & Android App */}
+        <section className="mx-auto max-w-6xl px-4 pt-4 pb-12 sm:px-6 sm:pb-16">
+          <div className="mb-8">
+            <p className="text-xs font-semibold tracking-[0.14em] text-subtle uppercase">
+              Game &amp; Phone App
+            </p>
+            <h2 className="apple-heading mt-1.5 text-3xl font-medium text-fg sm:text-[2.25rem]">
+              Play Dhunro Inferno or install our Android app.
+            </h2>
+          </div>
+
           <div className="grid gap-6 lg:grid-cols-2">
             {onGames && (
               <button
                 type="button"
                 onClick={onGames}
-                className="hero-games-card group w-full text-left"
-                aria-label="Open Games — Play Dhunro Inferno and buy Dhungro with your points"
+                className="apple-bento-dark flex flex-col justify-between rounded-[28px] p-7 text-left sm:p-9"
               >
-                <span className="hero-games-sheen" aria-hidden="true" />
-                <span className="hero-games-logo" aria-hidden="true">
-                  <Gamepad2 className="size-7" />
+                <span className="block">
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-white/10 text-amber-300">
+                      <Gamepad2 className="size-5" />
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tabular-nums text-amber-200">
+                      <Coins className="size-3.5" />
+                      {arcadePoints.toLocaleString()} pts
+                    </span>
+                  </span>
+                  <span className="mt-6 block text-[0.7rem] font-semibold tracking-[0.12em] text-amber-300/90 uppercase">
+                    Full-Screen Game
+                  </span>
+                  <span className="apple-heading mt-1.5 block text-2xl font-medium text-white sm:text-3xl">
+                    Dhunro Inferno
+                  </span>
+                  <span className="mt-2.5 block max-w-[44ch] text-sm leading-relaxed text-white/75">
+                    Catch falling Dhungro pipes, dodge chillies, and trade your account points for
+                    shop vouchers.
+                  </span>
                 </span>
-                <span className="hero-games-body">
-                  <span className="hero-games-eyebrow">
-                    <Flame className="size-3.5" />
-                    BRUTAL ARCADE · EARN POINTS &amp; BUY DHUNGRO
-                  </span>
-                  <span className="hero-games-title">
-                    Games
-                    <span className="hero-games-pill">Dhunro Inferno</span>
-                  </span>
-                  <span className="hero-games-sub">
-                    High difficulty from second zero. Collect points, track your run history, and redeem real Dhungro packs.
-                  </span>
-                </span>
-                <span className="hero-games-cta">
-                  <span className="hero-games-points">
-                    <Coins className="size-3.5" />
-                    {arcadePoints.toLocaleString()} pts
-                  </span>
-                  <span className="hero-games-play">
-                    Play <ArrowUpRight className="size-4" />
-                  </span>
+
+                <span className="mt-8 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300">
+                  <span>Open game</span>
+                  <ArrowUpRight className="size-4" />
                 </span>
               </button>
             )}
@@ -544,104 +593,181 @@ export function ShopPage({
               <button
                 type="button"
                 onClick={onDownload}
-                className="app-download-card group w-full rounded-3xl p-6 text-left transition-transform hover:-translate-y-1"
+                className="apple-bento-light flex flex-col justify-between rounded-[28px] p-7 text-left sm:p-9"
               >
-                <div className="flex items-start gap-4">
-                  <span className="app-download-icon" aria-hidden="true">
-                    <Smartphone className="size-6" />
+                <span className="block">
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-bg text-fg shadow-[var(--shadow-border)]">
+                      <Smartphone className="size-5" />
+                    </span>
+                    <span className="rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold tabular-nums text-fg">
+                      Android {APP_DOWNLOAD.version}
+                    </span>
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-bold tracking-[0.16em] text-emerald-700 uppercase">
-                      Android App · {APP_DOWNLOAD.version}
-                    </p>
-                    <h3 className="mt-1 font-display text-2xl font-medium tracking-tight text-fg">
-                      Download Android App ({APP_DOWNLOAD.version})
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                      Open the dedicated Download page for the official signed APK and quick 3-step install guide.
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0d7a52] to-[#149666] px-4 py-2.5 text-sm font-bold text-white shadow-sm">
-                  <Download className="size-4" />
-                  <span>Open Download Page</span>
+                  <span className="mt-6 block text-[0.7rem] font-semibold tracking-[0.12em] text-subtle uppercase">
+                    Android App
+                  </span>
+                  <span className="apple-heading mt-1.5 block text-2xl font-medium text-fg sm:text-3xl">
+                    {SHOP.name} for Android
+                  </span>
+                  <span className="mt-2.5 block max-w-[44ch] text-sm leading-relaxed text-muted">
+                    Download our signed APK to order Dhungro, play Dhunro Inferno, and open your
+                    account right from your phone.
+                  </span>
+                </span>
+
+                <span className="mt-8 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+                  <span>Get the APK</span>
                   <ArrowRight className="size-4" />
-                </div>
+                </span>
               </button>
             )}
           </div>
         </section>
+
+        {/* Section 4: Common Questions & Direct Order Conversion Strip (CRO) */}
+        <section
+          className="mx-auto max-w-6xl px-4 pt-4 pb-20 sm:px-6 sm:pb-28"
+          aria-labelledby="faq-heading"
+        >
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start">
+            <div className="apple-card p-6 sm:p-8">
+              <p className="text-xs font-semibold tracking-[0.14em] text-subtle uppercase">
+                Ready when you are
+              </p>
+              <h2
+                id="faq-heading"
+                className="apple-heading mt-1.5 text-2xl font-medium text-fg sm:text-3xl"
+              >
+                Order in under a minute.
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted">
+                Pick a pack online, send a message on WhatsApp, or call our Kathmandu number
+                directly. We confirm availability before you pay anything.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                <Button type="button" variant="walnut" onClick={() => onOrder()}>
+                  <span>Order online</span>
+                  <ArrowRight className="size-4" />
+                </Button>
+                <Button asChild variant="outline">
+                  <a href={waHref} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle className="size-4" />
+                    <span>WhatsApp</span>
+                  </a>
+                </Button>
+                <Button asChild variant="ghost">
+                  <a href={telHref}>
+                    <Phone className="size-4" />
+                    <span>{SHOP.phoneDisplay}</span>
+                  </a>
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {BUYER_FAQS.map((item) => (
+                <details
+                  key={item.q}
+                  className="group rounded-[22px] bg-surface px-5 py-4 shadow-[var(--shadow-border)]"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-fg">
+                    <span>{item.q}</span>
+                    <ChevronDown className="size-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-muted">{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
-      {/* Calm Minimal Footer */}
-      <footer className="relative z-10 border-t border-border bg-accent text-accent-foreground">
-        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-12 sm:px-6 md:flex-row md:items-center md:justify-between">
+      {/* Quiet, Refined Apple-Style Footer */}
+      <footer className="border-t border-border/80 bg-surface text-fg">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-3">
-            <BrandMark className="size-11" />
+            <BrandMark className="size-9" />
             <div>
-              <p className="font-display text-lg font-medium tracking-tight">{SHOP.name}</p>
-              <p className="text-xs text-accent-foreground/70">
-                {SHOP.product} · Traditional Maize · {SHOP.city}
+              <p className="font-display text-base font-medium tracking-[-0.015em]">{SHOP.name}</p>
+              <p className="text-xs text-muted">
+                {SHOP.product} · {SHOP.city}, {SHOP.country}
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-accent-foreground/85">
-            <button type="button" className="hover:text-white hover:underline" onClick={() => onOrder()}>
+
+          <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted" aria-label="Footer">
+            <button type="button" className="hover:text-fg" onClick={() => onOrder()}>
               Order
             </button>
             {onProducts && (
-              <button type="button" className="hover:text-white hover:underline" onClick={onProducts}>
-                Products
+              <button type="button" className="hover:text-fg" onClick={onProducts}>
+                Packs
               </button>
             )}
             {onGames && (
-              <button type="button" className="hover:text-white hover:underline" onClick={onGames}>
-                Games
+              <button type="button" className="hover:text-fg" onClick={onGames}>
+                Arcade
+              </button>
+            )}
+            {onDownload && (
+              <button type="button" className="hover:text-fg" onClick={onDownload}>
+                Android App
               </button>
             )}
             {onAbout && (
-              <button type="button" className="hover:text-white hover:underline" onClick={onAbout}>
-                About
+              <button type="button" className="hover:text-fg" onClick={onAbout}>
+                Story
               </button>
             )}
-            <button type="button" className="hover:text-white hover:underline" onClick={() => setPayOpen(true)}>
+            <button type="button" className="hover:text-fg" onClick={() => setPayOpen(true)}>
               Pay QR
             </button>
-          </div>
+          </nav>
         </div>
-        <Separator className="bg-accent-foreground/10" />
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-accent-foreground/55 sm:px-6">
-          <span>Handmade snacks · {SHOP.phoneDisplay}</span>
-          <a href={mailHref} className="hover:text-accent-foreground/85 hover:underline">
-            {SHOP.email}
-          </a>
+
+        <div className="border-t border-border/60">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-subtle sm:px-6">
+            <span>{SHOP.phoneDisplay}</span>
+            <a href={mailHref} className="hover:text-fg hover:underline underline-offset-4">
+              {SHOP.email}
+            </a>
+          </div>
         </div>
       </footer>
 
-      {/* Clean Minimal 3-Tab Mobile Bottom Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-bg/95 px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:hidden">
-        <div className="grid grid-cols-3 gap-2">
-          <Button type="button" size="sm" onClick={() => onOrder()}>
-            <ShoppingBag />
+      {/* Floating Translucent Apple-Style Mobile Dock */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
+        <div className="apple-dock pointer-events-auto flex items-center gap-1.5 rounded-full p-1.5">
+          <Button type="button" variant="walnut" size="sm" className="h-9 px-4" onClick={() => onOrder()}>
+            <ShoppingBag className="size-3.5" />
             <span>Order</span>
           </Button>
           {onGames && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
+              className="h-9 rounded-full px-3.5 text-fg"
               onClick={onGames}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#5d1b79] via-[#c8334e] to-[#eb8a2f] text-xs font-bold text-white shadow-xs"
             >
-              <Gamepad2 className="size-4" />
-              <span>Games</span>
-            </button>
+              <Gamepad2 className="size-3.5 text-primary" />
+              <span>Arcade</span>
+            </Button>
           )}
-          <Button type="button" variant="outline" size="sm" onClick={() => setMenuOpen(true)}>
-            <Menu />
-            <span>More</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-9 rounded-full px-3.5 text-fg"
+            onClick={() => setMenuOpen(true)}
+          >
+            <Menu className="size-3.5" />
+            <span>Menu</span>
           </Button>
         </div>
       </div>
-      <div className="h-16 sm:hidden" aria-hidden="true" />
+      <div className="h-20 sm:hidden" aria-hidden="true" />
 
       {/* Global IME QR Pay Modal */}
       <Dialog open={payOpen} onOpenChange={setPayOpen}>
@@ -649,7 +775,8 @@ export function ShopPage({
           <DialogHeader>
             <DialogTitle>Scan to pay</DialogTitle>
             <DialogDescription>
-              {SHOP.payNetwork} · {SHOP.payName}. Confirm your order with us first before sending payment.
+              {SHOP.payNetwork} · {SHOP.payName}. Confirm your order with us by phone before
+              sending payment.
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-2xl bg-bg p-4">
@@ -659,10 +786,10 @@ export function ShopPage({
               width={220}
               height={220}
               decoding="async"
-              className="mx-auto h-auto w-full max-w-[220px] rounded-lg bg-surface p-2"
+              className="mx-auto h-auto w-full max-w-[220px] rounded-xl bg-surface p-2 shadow-[var(--shadow-border)]"
             />
           </div>
-          <Button asChild>
+          <Button asChild variant="walnut">
             <a href={telHref}>
               <Phone />
               Confirm by phone

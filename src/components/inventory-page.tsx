@@ -3,6 +3,7 @@ import type { IScannerControls } from "@zxing/browser";
 import {
   ArrowLeft,
   Archive,
+  CalendarClock,
   Camera,
   Check,
   ClipboardList,
@@ -16,7 +17,9 @@ import {
   RefreshCw,
   ScanLine,
   ShoppingCart,
+  TicketCheck,
   Trash2,
+  XCircle,
 } from "lucide-react";
 import JsBarcode from "jsbarcode";
 import { Button } from "@/components/ui/button";
@@ -29,6 +32,7 @@ import type { Database, Json } from "@/lib/database.types";
 type InventoryItem = Database["public"]["Tables"]["inventory_items"]["Row"];
 type InventoryTransaction = Database["public"]["Tables"]["inventory_transactions"]["Row"];
 type CustomerOrder = Database["public"]["Tables"]["customer_orders"]["Row"];
+type CustomerAppointment = Database["public"]["Tables"]["customer_appointments"]["Row"];
 type InventoryProduct = Database["public"]["Tables"]["inventory_products"]["Row"];
 type InventoryAuditEvent = Database["public"]["Tables"]["inventory_audit_log"]["Row"];
 type Cart = Partial<Record<PackId, number>>;
@@ -79,23 +83,35 @@ function formatTime(value: string): string {
 
 function BarcodeLabel({ item, productName }: { item: InventoryItem; productName: string }) {
   const barcodeRef = useRef<SVGSVGElement>(null);
+  const [barcodeError, setBarcodeError] = useState(false);
 
   useEffect(() => {
     if (!barcodeRef.current) return;
-    JsBarcode(barcodeRef.current, item.barcode, {
-      format: "CODE128",
-      height: 54,
-      width: 2,
-      displayValue: true,
-      fontSize: 13,
-      margin: 8,
-    });
+    try {
+      JsBarcode(barcodeRef.current, item.barcode, {
+        format: "CODE128",
+        height: 54,
+        width: 2,
+        displayValue: true,
+        fontSize: 13,
+        margin: 8,
+      });
+      setBarcodeError(false);
+    } catch {
+      barcodeRef.current.innerHTML = "";
+      setBarcodeError(true);
+    }
   }, [item.barcode]);
 
   return (
     <article className="barcode-label rounded-2xl border border-border bg-white p-3 text-center text-fg">
       <p className="text-sm font-semibold">{productName}</p>
-      <svg ref={barcodeRef} className="mx-auto mt-2 max-w-full" aria-label={`Barcode ${item.barcode}`} />
+      <svg ref={barcodeRef} className={`mx-auto mt-2 max-w-full ${barcodeError ? "hidden" : ""}`} aria-label={`Barcode ${item.barcode}`} />
+      {barcodeError && (
+        <p className="mt-2 font-mono text-xs text-primary">
+          Invalid barcode ({item.barcode || "empty"})
+        </p>
+      )}
     </article>
   );
 }
@@ -113,10 +129,16 @@ export function InventoryPage({
   const [products, setProducts] = useState<InventoryProduct[]>([]);
   const [history, setHistory] = useState<InventoryTransaction[]>([]);
   const [customerOrders, setCustomerOrders] = useState<CustomerOrder[]>([]);
+  const [appointments, setAppointments] = useState<CustomerAppointment[]>([]);
+  const [busyApptIds, setBusyApptIds] = useState<Set<string>>(() => new Set());
+  const [apptActionNotice, setApptActionNotice] = useState("");
   const [auditEvents, setAuditEvents] = useState<InventoryAuditEvent[]>([]);
   const [auditHasMore, setAuditHasMore] = useState(true);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditNotice, setAuditNotice] = useState("");
+  const auditRequestRef = useRef(0);
+  const auditEventsRef = useRef<InventoryAuditEvent[]>([]);
+  auditEventsRef.current = auditEvents;
   const [staffEmails, setStaffEmails] = useState<string[]>([]);
   const [staffEmailInput, setStaffEmailInput] = useState("");
   const [staffNotice, setStaffNotice] = useState("");
@@ -133,16 +155,26 @@ export function InventoryPage({
   const [productNotice, setProductNotice] = useState("");
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [productDraft, setProductDraft] = useState<ProductDraft>(EMPTY_PRODUCT_DRAFT);
+  const [busyOrderIds, setBusyOrderIds] = useState<Set<string>>(() => new Set());
+  const [orderActionNotice, setOrderActionNotice] = useState("");
+  const [voucherCodeInput, setVoucherCodeInput] = useState("");
+  const [voucherPending, setVoucherPending] = useState(false);
+  const [voucherResult, setVoucherResult] = useState<{
+    ok: boolean;
+    message: string;
+    detail?: string;
+  } | null>(null);
   const [scanning, setScanning] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const scannerControls = useRef<IScannerControls | null>(null);
   const cameraRequest = useRef(0);
+  const addBarcodeRef = useRef<(value: string) => void>(() => {});
   const cart = mode === "receive" ? receiveCart : saleCart;
   const setCart = mode === "receive" ? setReceiveCart : setSaleCart;
 
   async function refreshInventory(): Promise<void> {
     if (!supabase) throw new Error("Inventory service is unavailable.");
-    const [itemsResult, historyResult, ordersResult, productsResult] = await Promise.all([
+    const [itemsResult, historyResult, ordersResult, productsResult, apptsResult] = await Promise.all([
       supabase.from("inventory_items").select("*").order("product_id"),
       supabase
         .from("inventory_transactions")
@@ -155,6 +187,11 @@ export function InventoryPage({
         .order("created_at", { ascending: false })
         .limit(25),
       supabase.from("inventory_products").select("*").order("sort_order").order("name"),
+      supabase
+        .from("customer_appointments")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(25),
     ]);
     if (itemsResult.error) throw itemsResult.error;
     if (historyResult.error) throw historyResult.error;
@@ -164,6 +201,9 @@ export function InventoryPage({
     setHistory(historyResult.data);
     setCustomerOrders(ordersResult.data);
     setProducts(productsResult.data);
+    if (!apptsResult.error && apptsResult.data) {
+      setAppointments(apptsResult.data);
+    }
   }
 
   function editProduct(product: InventoryProduct): void {
@@ -287,12 +327,14 @@ export function InventoryPage({
       return;
     }
 
-    const cursor = auditEvents[auditEvents.length - 1]?.id;
+    const latestEvents = auditEventsRef.current;
+    const cursor = latestEvents[latestEvents.length - 1]?.id;
     if (!reset && cursor === undefined) {
       setAuditHasMore(false);
       return;
     }
 
+    const requestId = ++auditRequestRef.current;
     setAuditLoading(true);
     setAuditNotice("");
     try {
@@ -304,12 +346,28 @@ export function InventoryPage({
       if (!reset && cursor !== undefined) query = query.lt("id", cursor);
       const { data, error } = await query;
       if (error) throw error;
-      setAuditEvents((current) => reset ? data : [...current, ...data]);
+      if (requestId !== auditRequestRef.current) return;
+      setAuditEvents((current) => {
+        if (reset) return data;
+        const seen = new Set(current.map((entry) => entry.id));
+        const merged = [...current];
+        for (const entry of data) {
+          if (!seen.has(entry.id)) {
+            seen.add(entry.id);
+            merged.push(entry);
+          }
+        }
+        return merged;
+      });
       setAuditHasMore(data.length === AUDIT_PAGE_SIZE);
     } catch (error: unknown) {
-      setAuditNotice(`Owner activity could not be loaded: ${messageOf(error)}`);
+      if (requestId === auditRequestRef.current) {
+        setAuditNotice(`Owner activity could not be loaded: ${messageOf(error)}`);
+      }
     } finally {
-      setAuditLoading(false);
+      if (requestId === auditRequestRef.current) {
+        setAuditLoading(false);
+      }
     }
   }
 
@@ -400,13 +458,13 @@ export function InventoryPage({
         undefined,
         videoRef.current,
         (result, _error, activeControls) => {
-          if (!result) return;
-          activeControls.stop();
+          if (!result || cameraRequest.current !== requestId) return;
           cameraRequest.current += 1;
+          activeControls.stop();
           scannerControls.current = null;
           setScanning(false);
           setBarcodeInput("");
-          addBarcode(result.getText());
+          addBarcodeRef.current(result.getText());
         },
       );
       if (cameraRequest.current !== requestId) {
@@ -434,6 +492,7 @@ export function InventoryPage({
   }
 
   function addBarcode(value: string): void {
+    if (pending || loading) return;
     const barcode = value.trim().toUpperCase();
     if (!barcode) return;
     const item = items.find((candidate) => candidate.barcode.toUpperCase() === barcode);
@@ -455,6 +514,7 @@ export function InventoryPage({
     }));
     setNotice(`${item.barcode} added to the ${mode === "receive" ? "receiving" : "sales"} cart.`);
   }
+  addBarcodeRef.current = addBarcode;
 
   function submitBarcode(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -510,9 +570,107 @@ export function InventoryPage({
     }
   }
 
+  async function handleConfirmOrder(orderId: string): Promise<void> {
+    if (!supabase || busyOrderIds.has(orderId)) return;
+    setBusyOrderIds((prev) => new Set(prev).add(orderId));
+    setOrderActionNotice("");
+    try {
+      const { data, error } = await supabase.rpc("confirm_customer_order", { p_order_id: orderId });
+      if (error || !data) throw error ?? new Error("Order confirmation failed.");
+      setOrderActionNotice(
+        `Order ${orderId.slice(0, 8)} confirmed and stock deducted (remaining: ${data.stock_after} units).`,
+      );
+      await refreshInventory();
+      if (isOwner) void refreshAuditEvents(true);
+    } catch (error: unknown) {
+      setOrderActionNotice(`Order could not be confirmed: ${messageOf(error)}`);
+    } finally {
+      setBusyOrderIds((prev) => {
+        const next = new Set(prev);
+        next.delete(orderId);
+        return next;
+      });
+    }
+  }
+
+  async function handleCancelOrder(orderId: string): Promise<void> {
+    if (!supabase || busyOrderIds.has(orderId) || !window.confirm("Cancel this pending order without deducting stock?")) return;
+    setBusyOrderIds((prev) => new Set(prev).add(orderId));
+    setOrderActionNotice("");
+    try {
+      const { error } = await supabase.rpc("cancel_customer_order", { p_order_id: orderId });
+      if (error) throw error;
+      setOrderActionNotice(`Order ${orderId.slice(0, 8)} was cancelled.`);
+      await refreshInventory();
+    } catch (error: unknown) {
+      setOrderActionNotice(`Order could not be cancelled: ${messageOf(error)}`);
+    } finally {
+      setBusyOrderIds((prev) => {
+        const next = new Set(prev);
+        next.delete(orderId);
+        return next;
+      });
+    }
+  }
+
+  async function handleVerifyVoucher(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (!supabase) return;
+    const code = voucherCodeInput.trim();
+    if (!code) return;
+
+    setVoucherPending(true);
+    setVoucherResult(null);
+    try {
+      const { data, error } = await supabase.rpc("redeem_arcade_voucher", { p_voucher_code: code });
+      if (error || !data) throw error ?? new Error("Voucher verification failed.");
+      setVoucherResult({
+        ok: true,
+        message: `Verified & redeemed: ${data.reward_name} (Qty: ${data.qty})`,
+        detail: `Pack: ${data.pack_id} · ${data.points_cost} pts · Code ${data.code_hint} · Redeemed ${formatTime(data.redeemed_at)}`,
+      });
+      setVoucherCodeInput("");
+    } catch (error: unknown) {
+      setVoucherResult({
+        ok: false,
+        message: `Voucher rejected: ${messageOf(error)}`,
+      });
+    } finally {
+      setVoucherPending(false);
+    }
+  }
+
+  async function handleAppointmentStatus(
+    appointmentId: string,
+    status: "confirmed" | "completed" | "cancelled",
+  ): Promise<void> {
+    if (!supabase || busyApptIds.has(appointmentId)) return;
+    setBusyApptIds((prev) => new Set(prev).add(appointmentId));
+    setApptActionNotice("");
+    try {
+      const { error } = await supabase.rpc("update_customer_appointment_status", {
+        p_appointment_id: appointmentId,
+        p_status: status,
+      });
+      if (error) throw error;
+      setApptActionNotice(`Appointment ${appointmentId.slice(0, 8)} marked ${status}.`);
+      await refreshInventory();
+    } catch (error: unknown) {
+      setApptActionNotice(`Appointment could not be updated: ${messageOf(error)}`);
+    } finally {
+      setBusyApptIds((prev) => {
+        const next = new Set(prev);
+        next.delete(appointmentId);
+        return next;
+      });
+    }
+  }
+
   const cartCount = Object.values(cart).reduce<number>((total, quantity) => total + (quantity ?? 0), 0);
   const activeProductCount = products.filter((product) => product.active).length;
   const lowStockCount = items.filter((item) => item.quantity_on_hand <= item.low_stock_threshold).length;
+  const pendingOrdersCount = customerOrders.filter((order) => order.status === "pending").length;
+  const pendingAppointmentsCount = appointments.filter((appt) => appt.status === "pending").length;
 
   return (
     <main className="inventory-screen page-transition min-h-dvh bg-bg text-fg">
@@ -561,7 +719,7 @@ export function InventoryPage({
               <p className="mt-1 text-sm text-muted">Open a task directly. Stock counts and product tools are staff-only.</p>
             </div>
             <p className="text-xs text-muted">
-              {activeProductCount} active products · {lowStockCount} low/out of stock · {customerOrders.length} recent orders
+              {activeProductCount} active products · {lowStockCount} low/out of stock · {pendingOrdersCount} pending orders · {pendingAppointmentsCount} pending appointments
             </p>
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -584,7 +742,21 @@ export function InventoryPage({
                 <ClipboardList className="size-5" />
               </span>
               <span className="mt-3 block font-semibold">Customer orders</span>
-              <span className="mt-1 block text-xs leading-relaxed text-muted">Review customer details and stock reservations from online orders.</span>
+              <span className="mt-1 block text-xs leading-relaxed text-muted">Confirm or cancel pending online orders before deducting stock.</span>
+            </a>
+            <a href="#staff-vouchers" className="group rounded-2xl border border-border bg-bg p-4 transition-colors hover:border-primary/40 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              <span className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground">
+                <TicketCheck className="size-5" />
+              </span>
+              <span className="mt-3 block font-semibold">Verify arcade vouchers</span>
+              <span className="mt-1 block text-xs leading-relaxed text-muted">Check and mark server-issued Dhunro Inferno vouchers as redeemed.</span>
+            </a>
+            <a href="#staff-appointments" className="group rounded-2xl border border-border bg-bg p-4 transition-colors hover:border-primary/40 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              <span className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground">
+                <CalendarClock className="size-5" />
+              </span>
+              <span className="mt-3 block font-semibold">Appointments</span>
+              <span className="mt-1 block text-xs leading-relaxed text-muted">Review customer callback and in-person meeting requests from the Pasal Helper.</span>
             </a>
             <a href="#staff-activity" className="group rounded-2xl border border-border bg-bg p-4 transition-colors hover:border-primary/40 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
               <span className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground">
@@ -708,10 +880,11 @@ export function InventoryPage({
                     placeholder="Scan here, then press Enter"
                     autoComplete="off"
                     className="mt-2 h-12 font-mono"
+                    disabled={pending || loading}
                     autoFocus
                   />
                 </div>
-                <Button type="submit" className="mt-7 h-12 shrink-0" disabled={!barcodeInput.trim()}>
+                <Button type="submit" className="mt-7 h-12 shrink-0" disabled={pending || loading || !barcodeInput.trim()}>
                   <ScanLine />
                   <span className="hidden sm:inline">Add scan</span>
                 </Button>
@@ -722,6 +895,7 @@ export function InventoryPage({
                   type="button"
                   variant="outline"
                   aria-pressed={scanning}
+                  disabled={!scanning && (pending || loading)}
                   onClick={() => (scanning ? stopCamera() : void startCamera())}
                 >
                   <Camera />
@@ -816,6 +990,7 @@ export function InventoryPage({
                         variant="ghost"
                         size="icon"
                         aria-label={`Remove ${pack.name} from cart`}
+                        disabled={pending}
                         onClick={() => changeQuantity(pack.product_id, -quantity)}
                       >
                         <Trash2 />
@@ -829,6 +1004,7 @@ export function InventoryPage({
                           variant="outline"
                           size="icon"
                           aria-label={`Remove one ${pack.name}`}
+                          disabled={pending}
                           onClick={() => changeQuantity(pack.product_id, -1)}
                         >
                           <Minus />
@@ -840,7 +1016,7 @@ export function InventoryPage({
                           size="icon"
                           aria-label={`Add one ${pack.name}`}
                           onClick={() => changeQuantity(pack.product_id, 1)}
-                          disabled={mode === "sale" && quantity >= item.quantity_on_hand}
+                          disabled={pending || (mode === "sale" && quantity >= item.quantity_on_hand)}
                         >
                           <Plus />
                         </Button>
@@ -1145,30 +1321,221 @@ export function InventoryPage({
           </div>
         </section>
 
+        <section id="staff-vouchers" className="scroll-mt-24 rounded-3xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-border)] sm:p-6" data-print-hide>
+          <div>
+            <p className="text-xs font-medium tracking-[0.16em] text-muted uppercase">Arcade rewards</p>
+            <h2 className="mt-1 font-display text-xl font-semibold">Verify &amp; redeem arcade voucher</h2>
+            <p className="mt-1 text-sm text-muted">
+              Enter a customer’s Dhunro Inferno voucher code. Valid single-use codes are verified against their server hash and marked redeemed immediately.
+            </p>
+          </div>
+          <form className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={(event) => void handleVerifyVoucher(event)}>
+            <div className="flex-1 space-y-2">
+              <Label htmlFor="voucher-code-input">Voucher code</Label>
+              <Input
+                id="voucher-code-input"
+                type="text"
+                value={voucherCodeInput}
+                onChange={(event) => setVoucherCodeInput(event.target.value.toUpperCase())}
+                placeholder="ADP-XXXX-XXXX-XXXX"
+                className="font-mono uppercase"
+                maxLength={64}
+                required
+                disabled={voucherPending}
+              />
+            </div>
+            <Button type="submit" disabled={voucherPending || !voucherCodeInput.trim()}>
+              <TicketCheck />
+              {voucherPending ? "Verifying…" : "Verify & mark redeemed"}
+            </Button>
+          </form>
+          {voucherResult && (
+            <div
+              role={voucherResult.ok ? "status" : "alert"}
+              className={`mt-4 rounded-2xl border p-4 text-sm ${
+                voucherResult.ok
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-950"
+                  : "border-primary/25 bg-primary/8 text-primary"
+              }`}
+            >
+              <p className="font-semibold">{voucherResult.message}</p>
+              {voucherResult.detail && <p className="mt-1 text-xs opacity-90">{voucherResult.detail}</p>}
+            </div>
+          )}
+        </section>
+
         <section id="staff-orders" className="scroll-mt-24 rounded-3xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-border)] sm:p-6" data-print-hide>
           <div>
             <h2 className="font-display text-xl font-semibold">Customer orders</h2>
-            <p className="mt-1 text-sm text-muted">Confirmed online orders with stock reserved at checkout.</p>
+            <p className="mt-1 text-sm text-muted">
+              Online orders arrive as pending. Call the customer to confirm, then click “Confirm &amp; deduct stock” to reserve inventory.
+            </p>
           </div>
+          {orderActionNotice && (
+            <p className="mt-3 rounded-xl border border-border bg-bg px-4 py-3 text-sm" role="status" aria-live="polite">
+              {orderActionNotice}
+            </p>
+          )}
           <div className="mt-4 space-y-3">
-            {customerOrders.map((order) => (
-              <article key={order.id} className="rounded-2xl bg-bg p-4">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="font-semibold">{order.customer_name} · {order.customer_phone}</p>
-                    <p className="mt-1 text-sm">
-                      {products.find((pack) => pack.product_id === order.product_id)?.name ?? order.product_id}
-                      {" · "}{order.quantity} {order.quantity === 1 ? "unit" : "units"} · Stock reserved
-                    </p>
-                    {order.note && <p className="mt-1 break-words text-sm text-muted">{order.note}</p>}
-                    <p className="mt-1 break-all font-mono text-xs text-muted">Ref: {order.id}</p>
+            {customerOrders.map((order) => {
+              const status = order.status ?? "confirmed";
+              const busy = busyOrderIds.has(order.id);
+              return (
+                <article key={order.id} className="rounded-2xl bg-bg p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold">{order.customer_name} · {order.customer_phone}</p>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[0.7rem] font-semibold uppercase ${
+                            status === "pending"
+                              ? "bg-amber-100 text-amber-900"
+                              : status === "confirmed"
+                                ? "bg-emerald-100 text-emerald-900"
+                                : "bg-surface-muted text-muted"
+                          }`}
+                        >
+                          {status}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm">
+                        {products.find((pack) => pack.product_id === order.product_id)?.name ?? order.product_id}
+                        {" · "}{order.quantity} {order.quantity === 1 ? "unit" : "units"}
+                        {status === "confirmed"
+                          ? " · Stock deducted"
+                          : status === "pending"
+                            ? " · Awaiting staff confirmation"
+                            : " · Cancelled"}
+                      </p>
+                      {order.note && <p className="mt-1 break-words text-sm text-muted">{order.note}</p>}
+                      <p className="mt-1 break-all font-mono text-xs text-muted">Ref: {order.id}</p>
+                    </div>
+                    <div className="flex flex-col items-start gap-2 sm:items-end">
+                      <time className="shrink-0 text-xs text-muted">{formatTime(order.created_at)}</time>
+                      {status === "pending" && (
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void handleConfirmOrder(order.id)}
+                          >
+                            <Check />
+                            {busy ? "Working…" : "Confirm & deduct stock"}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => void handleCancelOrder(order.id)}
+                          >
+                            <XCircle />
+                            Cancel
+                          </Button>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <time className="shrink-0 text-xs text-muted">{formatTime(order.created_at)}</time>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
             {!customerOrders.length && !loading && (
               <p className="rounded-2xl bg-bg p-4 text-sm text-muted">No customer orders yet.</p>
+            )}
+          </div>
+        </section>
+
+        <section id="staff-appointments" className="scroll-mt-24 rounded-3xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-border)] sm:p-6" data-print-hide>
+          <div>
+            <p className="text-xs font-medium tracking-[0.16em] text-muted uppercase">Pasal Helper</p>
+            <h2 className="mt-1 font-display text-xl font-semibold">Customer appointments &amp; callbacks</h2>
+            <p className="mt-1 text-sm text-muted">
+              Requests from customers who asked to talk to or meet a real person from the shop.
+            </p>
+          </div>
+          {apptActionNotice && (
+            <p className="mt-3 rounded-xl border border-border bg-bg px-4 py-3 text-sm" role="status" aria-live="polite">
+              {apptActionNotice}
+            </p>
+          )}
+          <div className="mt-4 space-y-3">
+            {appointments.map((appt) => {
+              const busy = busyApptIds.has(appt.id);
+              const channelText =
+                appt.channel === "in_person"
+                  ? "In-person visit"
+                  : appt.channel === "whatsapp"
+                    ? "WhatsApp"
+                    : "Phone call";
+              return (
+                <article key={appt.id} className="rounded-2xl bg-bg p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold">{appt.customer_name} · {appt.customer_phone}</p>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[0.7rem] font-semibold uppercase ${
+                            appt.status === "pending"
+                              ? "bg-amber-100 text-amber-900"
+                              : appt.status === "confirmed" || appt.status === "completed"
+                                ? "bg-emerald-100 text-emerald-900"
+                                : "bg-surface-muted text-muted"
+                          }`}
+                        >
+                          {appt.status}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm">
+                        {appt.preferred_date} · {appt.preferred_time} · {channelText}
+                      </p>
+                      <p className="mt-1 break-words text-sm text-muted">{appt.topic}</p>
+                      <p className="mt-1 break-all font-mono text-xs text-muted">Ref: {appt.id}</p>
+                    </div>
+                    <div className="flex flex-col items-start gap-2 sm:items-end">
+                      <time className="shrink-0 text-xs text-muted">{formatTime(appt.created_at)}</time>
+                      {(appt.status === "pending" || appt.status === "confirmed") && (
+                        <div className="flex flex-wrap gap-2">
+                          {appt.status === "pending" && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() => void handleAppointmentStatus(appt.id, "confirmed")}
+                            >
+                              <Check />
+                              Confirm
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => void handleAppointmentStatus(appt.id, "completed")}
+                          >
+                            Done
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={busy}
+                            onClick={() => void handleAppointmentStatus(appt.id, "cancelled")}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+            {!appointments.length && !loading && (
+              <p className="rounded-2xl bg-bg p-4 text-sm text-muted">
+                No appointment requests yet. Requests booked in the Pasal Helper appear here once the appointments migration is applied.
+              </p>
             )}
           </div>
         </section>

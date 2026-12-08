@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { AboutPage } from "./components/about-page";
 import { AuthPage } from "./components/auth-page";
@@ -6,14 +6,14 @@ import { CommunityPage } from "./components/community-page";
 import { DownloadPage } from "./components/download-page";
 import { GamePage, type OrderClaimPayload } from "./components/game-page";
 import { OrderPage } from "./components/order-page";
+import { PasalAssistant } from "./components/pasal-assistant";
 import { ProductsPage } from "./components/products-page";
 import { ShopPage } from "./components/shop-page";
 import { ARCADE_UPDATE_EVENT, readArcadeState } from "./lib/arcade";
 import { SHOP, type PackId } from "./lib/shop";
 import {
-  APP_AUTH_CALLBACK_SCHEME,
+  APP_LINK_AUTH_CALLBACK_URL,
   isNativeAndroidApp,
-  PUBLIC_WEB_URL,
   supabase,
 } from "./lib/supabase";
 
@@ -31,6 +31,7 @@ export default function App() {
   );
   const [authReady, setAuthReady] = useState(false);
   const [inventoryAccess, setInventoryAccess] = useState<boolean | null>(null);
+  const [ownerAccess, setOwnerAccess] = useState(false);
   const [recoveringPassword, setRecoveringPassword] = useState(false);
   // Community is a side destination — only open when explicitly navigated to (#community)
   const [showCommunity, setShowCommunity] = useState(
@@ -52,48 +53,74 @@ export default function App() {
   const [claimedOrder, setClaimedOrder] = useState<OrderClaimPayload | null>(null);
   const [arcadePoints, setArcadePoints] = useState(() => readArcadeState().points);
   const [notice, setNotice] = useState("");
-  const [apkReturnUrl, setApkReturnUrl] = useState<string | null>(null);
+  const [webCallbackCode, setWebCallbackCode] = useState<string | null>(null);
+  const prevUserIdRef = useRef<string | null>(null);
+  const showAuthRef = useRef(showAuth);
+  showAuthRef.current = showAuth;
 
-  // 1) Web Chrome helper: if opened from the Android APK (?start_app_google=1), immediately start Google OAuth
-  // and remember to bounce the fresh Supabase tokens right back into the Android APK after sign-in!
+  // 1) Web fallback when /auth-callback?code=... opens in a browser tab instead of being intercepted by Android Verified App Links
   useEffect(() => {
-    if (!supabase || isNativeAndroidApp()) return;
+    if (isNativeAndroidApp()) return;
+    const isCallbackPath = window.location.pathname.replace(/\/+$/, "").endsWith("/auth-callback");
+    if (!isCallbackPath) return;
+
     const params = new URLSearchParams(window.location.search);
-    if (params.get("start_app_google") === "1") {
-      try {
-        sessionStorage.setItem("adp_return_to_apk", "1");
-      } catch {
-        // Ignore storage issues
-      }
-      window.history.replaceState(null, "", window.location.pathname);
-      void supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: PUBLIC_WEB_URL,
-          queryParams: { prompt: "select_account" },
-        },
-      });
+    const code = params.get("code");
+    const errDesc = params.get("error_description") ?? params.get("error");
+
+    if (errDesc) {
+      setNotice(`Google sign-in was cancelled or failed: ${errDesc}`);
+      window.history.replaceState(null, "", import.meta.env.BASE_URL || "/");
+      return;
+    }
+
+    if (code) {
+      setWebCallbackCode(code);
+      // Clean sensitive query params from browser history immediately
+      window.history.replaceState(null, "", import.meta.env.BASE_URL || "/");
     }
   }, []);
 
-  // 2) Native Android APK listener: receive Supabase access & refresh tokens from deep-link callback
+  // 2) Native Android APK listener: receive ONLY one-time PKCE authorization code via Verified App Link (never raw tokens!)
   useEffect(() => {
     if (!supabase || !isNativeAndroidApp()) return;
     const client = supabase;
 
-    async function applyNativeAuthHash(rawUrlOrHash: string) {
-      if (!rawUrlOrHash) return;
-      const hashPart = rawUrlOrHash.includes("#")
-        ? rawUrlOrHash.slice(rawUrlOrHash.indexOf("#") + 1)
-        : rawUrlOrHash.includes("?")
-          ? rawUrlOrHash.slice(rawUrlOrHash.indexOf("?") + 1)
-          : rawUrlOrHash;
-      const params = new URLSearchParams(hashPart);
-      const access_token = params.get("access_token");
-      const refresh_token = params.get("refresh_token");
-      if (!access_token || !refresh_token) return;
+    async function applyNativeAuthPayload(rawPayload: string) {
+      if (!rawPayload) return;
+      let code = "";
+      let errorMsg = "";
+
       try {
-        const { error } = await client.auth.setSession({ access_token, refresh_token });
+        const parsed = JSON.parse(rawPayload) as {
+          code?: string;
+          error?: string;
+          errorDescription?: string;
+        };
+        code = typeof parsed.code === "string" ? parsed.code.trim() : "";
+        errorMsg =
+          typeof parsed.errorDescription === "string" && parsed.errorDescription
+            ? parsed.errorDescription
+            : typeof parsed.error === "string"
+              ? parsed.error
+              : "";
+      } catch {
+        // Fallback if plain query string was passed
+        const params = new URLSearchParams(
+          rawPayload.includes("?") ? rawPayload.slice(rawPayload.indexOf("?") + 1) : rawPayload,
+        );
+        code = params.get("code")?.trim() ?? "";
+        errorMsg = params.get("error_description") ?? params.get("error") ?? "";
+      }
+
+      if (errorMsg) {
+        setNotice(`Google sign-in was cancelled or could not complete: ${errorMsg}`);
+        return;
+      }
+      if (!code) return;
+
+      try {
+        const { error } = await client.auth.exchangeCodeForSession(code);
         if (error) {
           setNotice(`Could not finish Google sign-in: ${error.message}`);
         } else {
@@ -107,15 +134,15 @@ export default function App() {
 
     const w = window as unknown as {
       __onNativeAuthCallback?: (payload: string) => void;
-      AndroidApp?: { consumePendingAuth?: () => string };
+      AndroidApp?: { consumePendingAuthCode?: () => string };
     };
     w.__onNativeAuthCallback = (payload: string) => {
-      void applyNativeAuthHash(payload);
+      void applyNativeAuthPayload(payload);
     };
 
-    const pendingPayload = w.AndroidApp?.consumePendingAuth?.();
+    const pendingPayload = w.AndroidApp?.consumePendingAuthCode?.();
     if (pendingPayload) {
-      void applyNativeAuthHash(pendingPayload);
+      void applyNativeAuthPayload(pendingPayload);
     }
 
     return () => {
@@ -147,31 +174,33 @@ export default function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
+      const nextUserId = session?.user?.id ?? null;
+      const prevUserId = prevUserIdRef.current;
+      const userChanged = nextUserId !== prevUserId;
+      prevUserIdRef.current = nextUserId;
       setUser(session?.user ?? null);
-
-      // If web Chrome just completed Google sign-in on behalf of the Android APK, bounce tokens back to the APK!
-      if (session?.access_token && session?.refresh_token && !isNativeAndroidApp()) {
-        let shouldReturn = false;
-        try {
-          shouldReturn = sessionStorage.getItem("adp_return_to_apk") === "1";
-          if (shouldReturn) sessionStorage.removeItem("adp_return_to_apk");
-        } catch {
-          shouldReturn = false;
-        }
-        if (shouldReturn) {
-          const deepLink = `${APP_AUTH_CALLBACK_SCHEME}#access_token=${encodeURIComponent(session.access_token)}&refresh_token=${encodeURIComponent(session.refresh_token)}`;
-          setApkReturnUrl(deepLink);
-          window.location.href = deepLink;
-        }
-      }
 
       if (event === "PASSWORD_RECOVERY") {
         setRecoveringPassword(true);
         setShowAuth(true);
-      } else if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
-        setInventoryAccess(session ? null : false);
+      } else if (event === "SIGNED_OUT") {
+        setInventoryAccess(false);
+        setOwnerAccess(false);
         setRecoveringPassword(false);
-        if (session) {
+        setShowCommunity(false);
+        setShowInventory(false);
+        if (window.location.hash === "#community" || window.location.hash === "#inventory") {
+          window.history.replaceState(null, "", "#top");
+        }
+      } else if (event === "SIGNED_IN" && session) {
+        if (userChanged) {
+          setInventoryAccess(null);
+          setOwnerAccess(false);
+        }
+        setRecoveringPassword(false);
+        // Only redirect to home/inventory when actively completing sign-in from AuthPage
+        // (never hijack active pages or reset staff state on tab-switch session refresh)
+        if (showAuthRef.current || window.location.hash === "#account" || window.location.hash === "#login") {
           setShowAuth(false);
           setShowGames(false);
           setShowOrder(false);
@@ -203,6 +232,7 @@ export default function App() {
         if (error) {
           setNotice("We couldn’t restore your sign-in. Please log in again.");
         } else {
+          prevUserIdRef.current = data.session?.user?.id ?? null;
           setUser(data.session?.user ?? null);
         }
         setAuthReady(true);
@@ -227,24 +257,32 @@ export default function App() {
   useEffect(() => {
     if (!user || !supabase) {
       setInventoryAccess(false);
+      setOwnerAccess(false);
       return;
     }
 
     let active = true;
     setInventoryAccess(null);
+    setOwnerAccess(false);
     void (async () => {
       try {
-        const { data, error } = await supabase.rpc("is_inventory_staff");
+        const [staffResult, ownerResult] = await Promise.all([
+          supabase.rpc("is_inventory_staff"),
+          supabase.rpc("is_inventory_owner"),
+        ]);
         if (!active) return;
-        if (error) {
+        if (staffResult.error) {
           setInventoryAccess(false);
+          setOwnerAccess(false);
           setNotice("Staff access could not be verified. Please try again later.");
           return;
         }
-        setInventoryAccess(data);
+        setInventoryAccess(Boolean(staffResult.data));
+        setOwnerAccess(Boolean(!ownerResult.error && ownerResult.data));
       } catch {
         if (!active) return;
         setInventoryAccess(false);
+        setOwnerAccess(false);
         setNotice("Staff access could not be verified. Please try again later.");
       }
     })();
@@ -306,8 +344,19 @@ export default function App() {
   }
 
   function openOrder(pack?: PackId) {
-    if (pack) setSelectedPack(pack);
+    if (pack) {
+      setSelectedPack(pack);
+      setClaimedOrder(null);
+    }
     navigateTo("order");
+  }
+
+  async function cancelPasswordRecovery(returnToLogin = false) {
+    setRecoveringPassword(false);
+    if (supabase && user) {
+      await supabase.auth.signOut().catch(() => {});
+    }
+    navigateTo(returnToLogin ? "account" : "shop");
   }
 
   async function signOut() {
@@ -332,7 +381,8 @@ export default function App() {
     }
   }
 
-  if (apkReturnUrl) {
+  if (webCallbackCode) {
+    const verifiedAppLink = `${APP_LINK_AUTH_CALLBACK_URL}?code=${encodeURIComponent(webCallbackCode)}`;
     return (
       <main className="grid min-h-dvh place-items-center bg-bg px-6 text-center text-fg">
         <div className="max-w-sm rounded-3xl bg-surface p-7 shadow-[var(--shadow-border)]">
@@ -343,17 +393,17 @@ export default function App() {
             Returning to {SHOP.name}…
           </h1>
           <p className="mt-2 text-sm text-muted">
-            If the Android app didn’t open automatically, tap the button below.
+            Tap below to return to the installed Android app and finish signing in securely.
           </p>
           <a
-            href={apkReturnUrl}
+            href={verifiedAppLink}
             className="download-apk-btn mt-5 w-full justify-center py-3 text-sm"
           >
             Open Acharya Dhunro Pasal App
           </a>
           <button
             type="button"
-            onClick={() => setApkReturnUrl(null)}
+            onClick={() => setWebCallbackCode(null)}
             className="mt-3 text-xs font-medium text-muted underline underline-offset-4 hover:text-fg"
           >
             Continue on website instead
@@ -374,6 +424,8 @@ export default function App() {
   if (showGames) {
     return (
       <GamePage
+        user={user}
+        onSignIn={() => navigateTo("account")}
         onHome={() => navigateTo("shop")}
         onShop={() => openOrder()}
         onClaimOrder={(payload) => {
@@ -385,26 +437,41 @@ export default function App() {
     );
   }
 
+  const assistantOverlay = (
+    <PasalAssistant
+      onNavigate={(target) => {
+        if (target === "order") openOrder();
+        else navigateTo(target);
+      }}
+    />
+  );
+
   if (showDownload) {
     return (
-      <DownloadPage
-        onHome={() => navigateTo("shop")}
-        onOrder={() => openOrder()}
-        onGames={() => navigateTo("games")}
-      />
+      <>
+        <DownloadPage
+          onHome={() => navigateTo("shop")}
+          onOrder={() => openOrder()}
+          onGames={() => navigateTo("games")}
+        />
+        {assistantOverlay}
+      </>
     );
   }
 
   if (showOrder) {
     return (
-      <OrderPage
-        initialPack={selectedPack}
-        claimedOrder={claimedOrder}
-        onClearClaimedOrder={() => setClaimedOrder(null)}
-        onHome={() => navigateTo("shop")}
-        onProducts={() => navigateTo("products")}
-        onGames={() => navigateTo("games")}
-      />
+      <>
+        <OrderPage
+          initialPack={selectedPack}
+          claimedOrder={claimedOrder}
+          onClearClaimedOrder={() => setClaimedOrder(null)}
+          onHome={() => navigateTo("shop")}
+          onProducts={() => navigateTo("products")}
+          onGames={() => navigateTo("games")}
+        />
+        {assistantOverlay}
+      </>
     );
   }
 
@@ -449,7 +516,7 @@ export default function App() {
           <InventoryPage
             onShop={() => navigateTo("shop")}
             onSignOut={signOut}
-            isOwner={user.email?.toLowerCase() === SHOP.email.toLowerCase()}
+            isOwner={ownerAccess}
           />
         </Suspense>
       );
@@ -467,37 +534,45 @@ export default function App() {
 
     if (showProducts) {
       return (
-        <ProductsPage
-          onHome={() => navigateTo("shop")}
-          onOrder={(pack) => openOrder(pack)}
-        />
+        <>
+          <ProductsPage
+            onHome={() => navigateTo("shop")}
+            onOrder={(pack) => openOrder(pack)}
+          />
+          {assistantOverlay}
+        </>
       );
     }
 
     if (showAbout) {
       return (
-        <AboutPage
-          onHome={() => navigateTo("shop")}
-          onProducts={() => navigateTo("products")}
-          onCommunity={() => navigateTo("community")}
-        />
+        <>
+          <AboutPage
+            onHome={() => navigateTo("shop")}
+            onProducts={() => navigateTo("products")}
+            onCommunity={() => navigateTo("community")}
+          />
+          {assistantOverlay}
+        </>
       );
     }
 
     return (
-      <ShopPage
-        arcadePoints={arcadePoints}
-        onOrder={openOrder}
-        onDownload={() => navigateTo("download")}
-        onGames={() => navigateTo("games")}
-        onProducts={() => navigateTo("products")}
-        onAbout={() => navigateTo("about")}
-        onCommunity={() => navigateTo("community")}
-        onSignOut={signOut}
-        onStaffLogin={() => navigateTo("inventory")}
-        onInventory={inventoryAccess ? () => navigateTo("inventory") : undefined}
-        accountNotice={notice}
-      />
+      <>
+        <ShopPage
+          arcadePoints={arcadePoints}
+          onOrder={openOrder}
+          onDownload={() => navigateTo("download")}
+          onGames={() => navigateTo("games")}
+          onProducts={() => navigateTo("products")}
+          onAbout={() => navigateTo("about")}
+          onCommunity={() => navigateTo("community")}
+          onSignOut={signOut}
+          onInventory={inventoryAccess ? () => navigateTo("inventory") : undefined}
+          accountNotice={notice}
+        />
+        {assistantOverlay}
+      </>
     );
   }
 
@@ -505,7 +580,14 @@ export default function App() {
   if (showAuth || showInventory || recoveringPassword) {
     return (
       <AuthPage
-        onContinue={() => navigateTo("shop")}
+        onContinue={() => {
+          if (recoveringPassword) {
+            void cancelPasswordRecovery(false);
+          } else {
+            navigateTo("shop");
+          }
+        }}
+        onCancelRecovery={() => void cancelPasswordRecovery(true)}
         onGames={() => navigateTo("games")}
         arcadePoints={arcadePoints}
         onStaffLogin={() => navigateTo("inventory")}
@@ -525,37 +607,46 @@ export default function App() {
 
   if (showProducts) {
     return (
-      <ProductsPage
-        onHome={() => navigateTo("shop")}
-        onOrder={(pack) => openOrder(pack)}
-      />
+      <>
+        <ProductsPage
+          onHome={() => navigateTo("shop")}
+          onOrder={(pack) => openOrder(pack)}
+        />
+        {assistantOverlay}
+      </>
     );
   }
 
   if (showAbout) {
     return (
-      <AboutPage
-        onHome={() => navigateTo("shop")}
-        onProducts={() => navigateTo("products")}
-        onCommunity={user ? () => navigateTo("community") : undefined}
-        onAccount={user ? undefined : () => navigateTo("account")}
-      />
+      <>
+        <AboutPage
+          onHome={() => navigateTo("shop")}
+          onProducts={() => navigateTo("products")}
+          onCommunity={user ? () => navigateTo("community") : undefined}
+          onAccount={user ? undefined : () => navigateTo("account")}
+        />
+        {assistantOverlay}
+      </>
     );
   }
 
   return (
-    <ShopPage
-      arcadePoints={arcadePoints}
-      onOrder={openOrder}
-      onDownload={() => navigateTo("download")}
-      onGames={() => navigateTo("games")}
-      onProducts={() => navigateTo("products")}
-      onAbout={() => navigateTo("about")}
-      onCommunity={user ? () => navigateTo("community") : undefined}
-      onAccount={user ? undefined : () => navigateTo("account")}
-      onSignOut={user ? signOut : undefined}
-      onStaffLogin={!user ? () => navigateTo("inventory") : undefined}
-      accountNotice={notice}
-    />
+    <>
+      <ShopPage
+        arcadePoints={arcadePoints}
+        onOrder={openOrder}
+        onDownload={() => navigateTo("download")}
+        onGames={() => navigateTo("games")}
+        onProducts={() => navigateTo("products")}
+        onAbout={() => navigateTo("about")}
+        onCommunity={user ? () => navigateTo("community") : undefined}
+        onAccount={user ? undefined : () => navigateTo("account")}
+        onSignOut={user ? signOut : undefined}
+        onStaffLogin={!user ? () => navigateTo("inventory") : undefined}
+        accountNotice={notice}
+      />
+      {assistantOverlay}
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { User } from "@supabase/supabase-js";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -7,6 +8,7 @@ import {
   Flame,
   Gamepad2,
   History,
+  Lock,
   Maximize2,
   Minimize2,
   Pause,
@@ -22,13 +24,13 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { asset, SHOP, type PackId } from "@/lib/shop";
+import { asset, createIdempotencyKey, SHOP, type PackId } from "@/lib/shop";
 import {
   buildPurchaseNote,
   buildPurchaseWhatsAppUrl,
   computeRank,
   DHUNGRO_REWARDS,
-  generateVoucherCode,
+  emptyArcadeState,
   readArcadeState,
   saveArcadeState,
   tierLabel,
@@ -38,6 +40,7 @@ import {
   type SavedArcadeState,
 } from "@/lib/arcade";
 import { arcadeSound } from "@/lib/arcade-sound";
+import { supabase } from "@/lib/supabase";
 
 type ItemKind = "puff" | "royal" | "shield" | "chili" | "zigzag" | "meteor" | "crossfire";
 
@@ -416,15 +419,27 @@ function drawPlayerBasket(
 }
 
 export function GamePage({
+  user = null,
+  onSignIn,
   onHome,
   onShop,
   onClaimOrder,
 }: {
+  user?: User | null;
+  onSignIn?: () => void;
   onHome: () => void;
   onShop: () => void;
   onClaimOrder: (payload: OrderClaimPayload) => void;
 }) {
-  const [saved, setSaved] = useState<SavedArcadeState>(readArcadeState);
+  const isAuthenticated = Boolean(user && supabase);
+  const [saved, setSaved] = useState<SavedArcadeState>(() =>
+    isAuthenticated ? emptyArcadeState() : readArcadeState(),
+  );
+  const [walletLoaded, setWalletLoaded] = useState(!isAuthenticated);
+  const [serverSyncNotice, setServerSyncNotice] = useState("");
+  const [runSyncState, setRunSyncState] = useState<"idle" | "syncing" | "saved" | "error">("idle");
+  const [redeemPending, setRedeemPending] = useState(false);
+  const [redeemError, setRedeemError] = useState("");
   const [phase, setPhase] = useState<"idle" | "playing" | "paused" | "over">("idle");
   const [activePanel, setActivePanel] = useState<"none" | "store" | "history">("none");
   const [historyTab, setHistoryTab] = useState<"runs" | "purchases">("runs");
@@ -433,6 +448,13 @@ export function GamePage({
   const [pendingReward, setPendingReward] = useState<DhungroReward | null>(null);
   const [recentPurchase, setRecentPurchase] = useState<DhungroPurchase | null>(null);
   const [lastSummary, setLastSummary] = useState<RunSummary | null>(null);
+  const userRef = useRef(user);
+  const isAuthenticatedRef = useRef(isAuthenticated);
+  const savedRef = useRef(saved);
+  const sessionVoucherCodesRef = useRef<Map<string, string>>(new Map());
+  userRef.current = user;
+  isAuthenticatedRef.current = isAuthenticated;
+  savedRef.current = saved;
 
   const [hud, setHud] = useState({
     score: 0,
@@ -491,9 +513,100 @@ export function GamePage({
     afterimages: [] as Afterimage[],
   });
 
+  // Load server-authoritative arcade wallet, run history, and vouchers when signed in;
+  // restore local guest state cleanly on sign-out without leaking signed-in server data into localStorage
   useEffect(() => {
-    saveArcadeState(saved);
-  }, [saved]);
+    if (!user || !supabase) {
+      sessionVoucherCodesRef.current.clear();
+      setSaved(readArcadeState());
+      setWalletLoaded(true);
+      setServerSyncNotice("");
+      return;
+    }
+    const client = supabase;
+    let active = true;
+    setSaved(emptyArcadeState());
+    setWalletLoaded(false);
+
+    void (async () => {
+      try {
+        const [walletRes, runsRes, vouchersRes] = await Promise.all([
+          client.from("arcade_wallets").select("*").eq("user_id", user.id).maybeSingle(),
+          client
+            .from("arcade_runs")
+            .select("*")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false })
+            .limit(25),
+          client
+            .from("arcade_vouchers")
+            .select("*")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false })
+            .limit(25),
+        ]);
+        if (!active) return;
+        if (walletRes.error || runsRes.error || vouchersRes.error) {
+          setServerSyncNotice("Server arcade ledger could not be loaded right now.");
+          setWalletLoaded(false);
+          return;
+        }
+        const wallet = walletRes.data;
+        const serverHistory: GameRun[] = (runsRes.data ?? []).map((row) => ({
+          id: row.id,
+          score: row.score,
+          date: row.created_at,
+          durationSec: row.duration_sec,
+          maxCombo: row.max_combo,
+          tierReached: row.tier_reached,
+          rank: row.rank,
+          puffsCaught: row.puffs_caught,
+          grazes: row.grazes,
+        }));
+        const nowMs = Date.now();
+        const serverPurchases: DhungroPurchase[] = (vouchersRes.data ?? []).map((row) => {
+          const effectiveStatus =
+            row.status === "active" && new Date(row.expires_at).getTime() < nowMs
+              ? "expired"
+              : row.status;
+          const fullCode = sessionVoucherCodesRef.current.get(row.id);
+          return {
+            id: row.id,
+            rewardId: row.reward_id,
+            packId: row.pack_id as PackId,
+            qty: row.qty,
+            rewardName: row.reward_name,
+            pointsCost: row.points_cost,
+            code: fullCode ?? row.code_hint,
+            date: row.created_at,
+            status: effectiveStatus,
+            isMasked: !fullCode,
+          };
+        });
+        setSaved({
+          points: wallet?.points_balance ?? 0,
+          lifetimePoints: wallet?.lifetime_points ?? 0,
+          best: wallet?.best_score ?? 0,
+          bestCombo: wallet?.best_combo ?? 0,
+          bestTime: wallet?.best_time_sec ?? 0,
+          totalRuns: wallet?.total_runs ?? serverHistory.length,
+          history: serverHistory,
+          purchases: serverPurchases,
+        });
+        setWalletLoaded(true);
+        setServerSyncNotice("");
+      } catch {
+        if (active) {
+          setServerSyncNotice("Could not sync with server arcade wallet.");
+          setWalletLoaded(false);
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     arcadeSound.setMuted(muted);
@@ -870,21 +983,69 @@ export function GamePage({
     }
   }, [phase]);
 
-  // 60FPS full-screen simulation loop
+  // Always-active Escape / Pause layer dismissal + focus-loss key release
   useEffect(() => {
-    if (phase !== "playing" && phase !== "paused") return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
       const k = event.key.toLowerCase();
-      if (k === "p" || k === "escape") {
-        event.preventDefault();
-        if (activePanel !== "none") {
+      const tag = (document.activeElement?.tagName ?? "").toLowerCase();
+      if (tag === "input" || tag === "textarea") return;
+
+      if (k === "escape") {
+        if (recentPurchase) {
+          event.preventDefault();
+          setRecentPurchase(null);
+        } else if (pendingReward && !redeemPending) {
+          event.preventDefault();
+          setPendingReward(null);
+        } else if (activePanel !== "none") {
+          event.preventDefault();
           setActivePanel("none");
-        } else {
+        } else if (phase === "playing" || phase === "paused") {
+          event.preventDefault();
           setPhase((cur) => (cur === "playing" ? "paused" : cur === "paused" ? "playing" : cur));
         }
         return;
       }
+
+      if (k === "p" && activePanel === "none" && !pendingReward && !recentPurchase && (phase === "playing" || phase === "paused")) {
+        event.preventDefault();
+        setPhase((cur) => (cur === "playing" ? "paused" : cur === "paused" ? "playing" : cur));
+      }
+    };
+
+    const handleBlur = () => {
+      keysRef.current.clear();
+    };
+    const handleVisibility = () => {
+      keysRef.current.clear();
+      if (document.visibilityState !== "visible") {
+        setPhase((cur) => (cur === "playing" ? "paused" : cur));
+      }
+    };
+
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    window.addEventListener("blur", handleBlur);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("keydown", handleGlobalKeyDown);
+      window.removeEventListener("blur", handleBlur);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [phase, activePanel, pendingReward, recentPurchase, redeemPending]);
+
+  // Draw a single static frame whenever paused or drawer overlays open (avoids 60FPS idle burn)
+  useEffect(() => {
+    if ((phase === "paused" || (phase === "playing" && activePanel !== "none")) && canvasRef.current) {
+      renderCanvas(canvasRef.current, simRef.current);
+    }
+  }, [phase, activePanel]);
+
+  // 60FPS full-screen simulation loop (only runs during active unpaused gameplay)
+  useEffect(() => {
+    if (phase !== "playing" || activePanel !== "none") return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const k = event.key.toLowerCase();
       if (pausedRef.current) return;
       if (["arrowleft", "arrowright", "a", "d", " ", "shift"].includes(k)) {
         const tag = (document.activeElement?.tagName ?? "").toLowerCase();
@@ -915,8 +1076,6 @@ export function GamePage({
       lastTime = now;
 
       if (pausedRef.current) {
-        if (canvasRef.current) renderCanvas(canvasRef.current, simRef.current);
-        animId = window.requestAnimationFrame(tick);
         return;
       }
 
@@ -928,7 +1087,7 @@ export function GamePage({
       const nextTier = 1 + Math.floor(s.elapsed / WAVE_INTERVAL);
       if (nextTier > s.tier) {
         s.tier = nextTier;
-        const waveBonus = 75 * s.tier;
+        const waveBonus = 3 * s.tier;
         s.score += waveBonus;
         s.tierFlash = 1;
         s.shake = Math.max(s.shake, 0.65);
@@ -1125,22 +1284,20 @@ export function GamePage({
             if (item.kind === "shield") {
               s.shield = true;
               s.slowMoTimer = 2.2;
-              s.score += 30;
+              s.score += 2;
               addParticles(item.x, item.y, "#38bdf8", 20, 260);
-              addPopup(item.x, item.y - 16, "SHIELD + FREEZE!", "#67e8f9", 1.15);
+              addPopup(item.x, item.y - 16, "SHIELD +2", "#67e8f9", 1.15);
               arcadeSound.playShield();
             } else {
               s.combo += 1;
               s.maxCombo = Math.max(s.maxCombo, s.combo);
               s.puffsCaught += 1;
-              const comboMult = Math.min(5, 1 + Math.floor(s.combo / 4));
-              const tierMult = s.tier >= 4 ? 2 : s.tier >= 3 ? 1.5 : 1;
-              const basePts = item.kind === "royal" ? 45 : 15;
-              const gained = Math.round(basePts * comboMult * tierMult);
+              const isHotStreak = s.combo >= 20 && s.tier >= 3;
+              const gained = item.kind === "royal" ? (isHotStreak ? 5 : 3) : isHotStreak ? 2 : 1;
               s.score += gained;
               if (item.kind === "royal") {
                 addParticles(item.x, item.y, "#fff099", 24, 300);
-                addPopup(item.x, item.y - 14, `ROYAL +${gained}!`, "#ffe46b", 1.3);
+                addPopup(item.x, item.y - 14, `ROYAL +${gained}`, "#ffe46b", 1.3);
                 arcadeSound.playGoldenCatch();
               } else {
                 addParticles(item.x, item.y, "#ffbf47", 11, 200);
@@ -1177,9 +1334,10 @@ export function GamePage({
           s.combo += 1;
           s.maxCombo = Math.max(s.maxCombo, s.combo);
           s.dashCooldown = Math.max(0, s.dashCooldown - 0.35);
-          s.score += 15;
+          const grazePts = s.grazes % 3 === 0 ? 1 : 0;
+          s.score += grazePts;
           addParticles((item.x + s.playerX) / 2, (item.y + playerY) / 2, "#38bdf8", 7, 160);
-          addPopup(s.playerX, playerY - 52, "GRAZE +15", "#7dd3fc", 0.88);
+          addPopup(s.playerX, playerY - 52, grazePts > 0 ? "GRAZE +1" : "GRAZE · DASH+", "#7dd3fc", 0.88);
           arcadeSound.playGraze();
         }
 
@@ -1241,29 +1399,79 @@ export function GamePage({
           grazes: s.grazes,
         };
 
-        setSaved((current) => {
-          const isNewBest = finalScore > current.best && finalScore > 0;
-          setLastSummary({
-            score: finalScore,
-            durationSec,
-            maxCombo: runEntry.maxCombo,
-            tierReached: s.tier,
-            rank,
-            puffsCaught: s.puffsCaught,
-            grazes: s.grazes,
-            isNewBest,
-          });
-          return {
-            ...current,
-            points: current.points + finalScore,
-            lifetimePoints: current.lifetimePoints + finalScore,
-            best: Math.max(current.best, finalScore),
-            bestCombo: Math.max(current.bestCombo, runEntry.maxCombo),
-            bestTime: Math.max(current.bestTime, durationSec),
-            totalRuns: current.totalRuns + 1,
-            history: [runEntry, ...current.history].slice(0, 25),
-          };
+        const authed = isAuthenticatedRef.current;
+        const activeUser = userRef.current;
+        const isNewBest = finalScore > savedRef.current.best && finalScore > 0;
+
+        setLastSummary({
+          score: finalScore,
+          durationSec,
+          maxCombo: runEntry.maxCombo,
+          tierReached: s.tier,
+          rank,
+          puffsCaught: s.puffsCaught,
+          grazes: s.grazes,
+          isNewBest,
         });
+
+        if (!authed) {
+          setRunSyncState("saved");
+          setSaved((current) => {
+            const nextState: SavedArcadeState = {
+              ...current,
+              points: current.points + finalScore,
+              lifetimePoints: current.lifetimePoints + finalScore,
+              best: Math.max(current.best, finalScore),
+              bestCombo: Math.max(current.bestCombo, runEntry.maxCombo),
+              bestTime: Math.max(current.bestTime, durationSec),
+              totalRuns: current.totalRuns + 1,
+              history: [runEntry, ...current.history].slice(0, 25),
+            };
+            saveArcadeState(nextState);
+            return nextState;
+          });
+        } else if (activeUser && supabase) {
+          // Submit run to server-authoritative arcade ledger when signed in
+          const client = supabase;
+          setRunSyncState("syncing");
+          setServerSyncNotice("");
+          void (async () => {
+            try {
+              const { data, error } = await client.rpc("record_arcade_run", {
+                p_run_nonce: createIdempotencyKey(),
+                p_score: finalScore,
+                p_duration_sec: Math.max(1, durationSec),
+                p_max_combo: runEntry.maxCombo,
+                p_tier_reached: s.tier,
+                p_puffs_caught: s.puffsCaught,
+                p_grazes: s.grazes,
+              });
+              if (error || !data) {
+                setRunSyncState("error");
+                setServerSyncNotice(error?.message ?? "Run could not be recorded on the server.");
+                return;
+              }
+              setRunSyncState("saved");
+              setServerSyncNotice("");
+              setWalletLoaded(true);
+              setSaved((cur) => ({
+                ...cur,
+                points: data.points_balance,
+                lifetimePoints: data.lifetime_points,
+                best: data.best_score,
+                bestCombo: data.best_combo,
+                bestTime: data.best_time_sec,
+                totalRuns: data.total_runs,
+                history: [runEntry, ...cur.history].slice(0, 25),
+              }));
+            } catch (err: unknown) {
+              setRunSyncState("error");
+              setServerSyncNotice(
+                err instanceof Error ? err.message : "Run could not be recorded on the server.",
+              );
+            }
+          })();
+        }
 
         setHud({
           score: finalScore,
@@ -1299,30 +1507,52 @@ export function GamePage({
     pointerTargetXRef.current = Math.max(44, Math.min(dimsRef.current.w - 44, x));
   }
 
-  function confirmRedeem(reward: DhungroReward) {
-    if (saved.points < reward.pointsCost) return;
-    const purchase: DhungroPurchase = {
-      id: `buy-${Date.now()}`,
-      rewardId: reward.id,
-      packId: reward.packId,
-      qty: reward.qty,
-      rewardName: reward.name,
-      pointsCost: reward.pointsCost,
-      code: generateVoucherCode(reward.id),
-      date: new Date().toISOString(),
-    };
-    setSaved((cur) => {
-      if (cur.points < reward.pointsCost) return cur;
-      return {
-        ...cur,
-        points: cur.points - reward.pointsCost,
-        purchases: [purchase, ...cur.purchases].slice(0, 25),
+  async function confirmRedeem(reward: DhungroReward) {
+    if (!user || !supabase) {
+      setRedeemError("Sign in to redeem server-verified Dhungro vouchers.");
+      return;
+    }
+    if (saved.points < reward.pointsCost || redeemPending) return;
+
+    setRedeemPending(true);
+    setRedeemError("");
+    try {
+      const { data, error } = await supabase.rpc("issue_arcade_voucher", {
+        p_reward_id: reward.id,
+        p_idempotency_key: createIdempotencyKey(),
+      });
+      if (error || !data) {
+        throw new Error(error?.message ?? "Could not issue voucher on server.");
+      }
+
+      const purchase: DhungroPurchase = {
+        id: data.voucher_id,
+        rewardId: data.reward_id,
+        packId: data.pack_id as PackId,
+        qty: data.qty,
+        rewardName: data.reward_name,
+        pointsCost: data.points_cost,
+        code: data.code,
+        date: new Date().toISOString(),
+        status: "active",
+        isMasked: false,
       };
-    });
-    arcadeSound.playPurchase();
-    setPendingReward(null);
-    setRecentPurchase(purchase);
-    setHistoryTab("purchases");
+      sessionVoucherCodesRef.current.set(data.voucher_id, data.code);
+
+      setSaved((cur) => ({
+        ...cur,
+        points: data.points_balance,
+        purchases: [purchase, ...cur.purchases].slice(0, 25),
+      }));
+      arcadeSound.playPurchase();
+      setPendingReward(null);
+      setRecentPurchase(purchase);
+      setHistoryTab("purchases");
+    } catch (err: unknown) {
+      setRedeemError(err instanceof Error ? err.message : "Could not issue voucher. Please try again.");
+    } finally {
+      setRedeemPending(false);
+    }
   }
 
   function sendPurchaseToWebsiteOrder(purchase: DhungroPurchase) {
@@ -1499,14 +1729,23 @@ export function GamePage({
         <div className="game-fs-overlay">
           <div className="game-fs-card">
             <span className="game-overlay-badge">
-              <Gamepad2 size={14} /> FULL-SCREEN ARCADE · EXTREME FROM SECOND ZERO
+              <Gamepad2 size={14} />{" "}
+              {isAuthenticated
+                ? "SERVER-VERIFIED ARCADE · OFFICIAL VOUCHERS"
+                : "GUEST PRACTICE MODE · SIGN IN FOR OFFICIAL VOUCHERS"}
             </span>
             <h1>
               Dhunro <span>Inferno</span>
             </h1>
             <p>
-              No warm-up. Catch golden Corn Puff Pipes, graze blazing chillies, hyper-dash through laser meteors, and spend your points to buy real Dhungro from {SHOP.name}.
+              Catch golden Corn Puff Pipes, dodge chillies and meteors, and trade your verified
+              account points for Dhungro packs from {SHOP.name}.
             </p>
+            {serverSyncNotice && (
+              <p className="mt-2 text-xs text-amber-300" role="status">
+                {serverSyncNotice}
+              </p>
+            )}
             <div className="game-fs-mini-stats">
               <div><span>POINTS WALLET</span><strong>{saved.points.toLocaleString()}</strong></div>
               <div><span>PERSONAL BEST</span><strong>{saved.best.toLocaleString()}</strong></div>
@@ -1564,10 +1803,22 @@ export function GamePage({
             {lastSummary.isNewBest && (
               <span className="game-overlay-badge new-best">NEW PERSONAL BEST!</span>
             )}
-            <h2>{lastSummary.score >= 250 ? "Legendary Crunch!" : "Scorched by the Chillies!"}</h2>
+            <h2>{lastSummary.score >= 45 ? "Legendary Crunch!" : "Scorched by the Chillies!"}</h2>
             <p>
-              Added <b>+{lastSummary.score.toLocaleString()} pts</b> to your wallet · Survived <b>{lastSummary.durationSec}s</b> · Peak <b>LV.{lastSummary.tierReached} {tierLabel(lastSummary.tierReached)}</b> · Max <b>×{lastSummary.maxCombo}</b> combo ({lastSummary.grazes} grazes).
+              {isAuthenticated
+                ? runSyncState === "syncing"
+                  ? <>Saving <b>+{lastSummary.score.toLocaleString()} pts</b> to your verified wallet…</>
+                  : runSyncState === "error"
+                    ? <>Run scored <b>{lastSummary.score.toLocaleString()} pts</b> (not synced to server).</>
+                    : <>Added <b>+{lastSummary.score.toLocaleString()} pts</b> to your verified wallet</>
+                : <>Scored <b>+{lastSummary.score.toLocaleString()} practice pts</b></>}
+              {" "}· Survived <b>{lastSummary.durationSec}s</b> · Peak <b>LV.{lastSummary.tierReached} {tierLabel(lastSummary.tierReached)}</b> · Max <b>×{lastSummary.maxCombo}</b> combo ({lastSummary.grazes} grazes).
             </p>
+            {serverSyncNotice && (
+              <p className="mt-2 text-xs text-amber-300" role="alert">
+                {serverSyncNotice}
+              </p>
+            )}
             <div className="game-overlay-actions">
               <button type="button" className="game-start" onClick={startGame}>
                 <Zap size={18} /> Play Again
@@ -1598,21 +1849,49 @@ export function GamePage({
             </div>
 
             <div className="game-wallet-pill mb-5">
-              <span className="wallet-label">AVAILABLE BALANCE</span>
+              <span className="wallet-label">
+                {isAuthenticated ? "VERIFIED SERVER BALANCE" : "GUEST PRACTICE POINTS (NOT REDEEMABLE)"}
+              </span>
               <strong><Coins size={19} /> {saved.points.toLocaleString()} pts</strong>
               <div className="wallet-progress">
                 <div className="wallet-progress-fill" style={{ width: `${progressPct}%` }} />
               </div>
               <small>
-                {saved.points >= nextUnlockReward.pointsCost
-                  ? "All Dhungro tiers unlocked!"
-                  : `${progressPct}% toward ${nextUnlockReward.name}`}
+                {!isAuthenticated
+                  ? "Sign in with Google or email to earn server-verified points and official vouchers."
+                  : saved.points >= nextUnlockReward.pointsCost
+                    ? "All Dhungro tiers unlocked!"
+                    : `${progressPct}% toward ${nextUnlockReward.name}`}
               </small>
             </div>
 
+            {!isAuthenticated && onSignIn && (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-sm text-amber-100">
+                <span className="flex items-center gap-2">
+                  <Lock size={16} />
+                  Official Dhungro vouchers are server-issued and require a signed-in account.
+                </span>
+                <button
+                  type="button"
+                  className="game-start"
+                  onClick={() => {
+                    if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
+                    onSignIn();
+                  }}
+                >
+                  Sign in to redeem
+                </button>
+              </div>
+            )}
+
+            {serverSyncNotice && (
+              <p className="mb-4 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2.5 text-xs text-amber-100" role="status">
+                {serverSyncNotice}
+              </p>
+            )}
             <div className="game-rewards-grid">
               {DHUNGRO_REWARDS.map((reward) => {
-                const canBuy = saved.points >= reward.pointsCost;
+                const canBuy = walletLoaded && saved.points >= reward.pointsCost;
                 const pct = Math.min(100, Math.round((saved.points / reward.pointsCost) * 100));
                 const needed = Math.max(0, reward.pointsCost - saved.points);
                 return (
@@ -1633,16 +1912,29 @@ export function GamePage({
                       </div>
                       <div className="reward-card-footer">
                         <span className="reward-status-text">
-                          {canBuy ? "Unlocked · Ready to redeem" : `Need ${needed.toLocaleString()} more pts`}
+                          {isAuthenticated && !walletLoaded
+                            ? "Syncing server balance…"
+                            : canBuy
+                              ? "Unlocked · Ready to redeem"
+                              : `Need ${needed.toLocaleString()} more pts`}
                         </span>
                         <button
                           type="button"
-                          className={`reward-buy-btn ${canBuy ? "ready" : ""}`}
-                          disabled={!canBuy}
-                          onClick={() => setPendingReward(reward)}
+                          className={`reward-buy-btn ${canBuy && isAuthenticated ? "ready" : ""}`}
+                          disabled={!canBuy || !isAuthenticated}
+                          onClick={() => {
+                            setRedeemError("");
+                            setPendingReward(reward);
+                          }}
                         >
-                          <ShoppingBag size={15} />
-                          {canBuy ? "Buy with Points" : "Locked"}
+                          {isAuthenticated ? <ShoppingBag size={15} /> : <Lock size={15} />}
+                          {!isAuthenticated
+                            ? "Sign in required"
+                            : !walletLoaded
+                              ? "Syncing…"
+                              : canBuy
+                                ? "Buy with Points"
+                                : "Locked"}
                         </button>
                       </div>
                     </div>
@@ -1725,40 +2017,59 @@ export function GamePage({
               )
             ) : saved.purchases.length ? (
               <ol className="game-history-list game-history-list-tall purchase-list">
-                {saved.purchases.map((purchase) => (
-                  <li key={purchase.id}>
-                    <span className="purchase-icon-badge"><ShoppingBag size={16} /></span>
-                    <span className="history-main-col">
-                      <b>
-                        {purchase.rewardName} <span className="voucher-code-chip">{purchase.code}</span>
-                      </b>
-                      <small>
-                        −{purchase.pointsCost.toLocaleString()} pts redeemed · {new Date(purchase.date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-                      </small>
-                    </span>
-                    <div className="purchase-row-actions">
-                      <button
-                        type="button"
-                        className="purchase-action-primary"
-                        onClick={() => sendPurchaseToWebsiteOrder(purchase)}
-                      >
-                        Order on Site <ArrowUpRight size={14} />
-                      </button>
-                      <a
-                        className="purchase-action-secondary"
-                        href={buildPurchaseWhatsAppUrl(purchase, saved.points)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        WhatsApp
-                      </a>
-                    </div>
-                  </li>
-                ))}
+                {saved.purchases.map((purchase) => {
+                  const status = purchase.status ?? "active";
+                  const isActiveVoucher = status === "active";
+                  const canAutoClaim = isActiveVoucher && !purchase.isMasked;
+                  return (
+                    <li key={purchase.id}>
+                      <span className="purchase-icon-badge"><ShoppingBag size={16} /></span>
+                      <span className="history-main-col">
+                        <b>
+                          {purchase.rewardName}{" "}
+                          <span className="voucher-code-chip">{purchase.code}</span>{" "}
+                          <span className="voucher-code-chip">{status}</span>
+                        </b>
+                        <small>
+                          −{purchase.pointsCost.toLocaleString()} pts redeemed · {new Date(purchase.date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                        </small>
+                      </span>
+                      <div className="purchase-row-actions">
+                        {canAutoClaim ? (
+                          <>
+                            <button
+                              type="button"
+                              className="purchase-action-primary"
+                              onClick={() => sendPurchaseToWebsiteOrder(purchase)}
+                            >
+                              Order on Site <ArrowUpRight size={14} />
+                            </button>
+                            <a
+                              className="purchase-action-secondary"
+                              href={buildPurchaseWhatsAppUrl(purchase, saved.points)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              WhatsApp
+                            </a>
+                          </>
+                        ) : isActiveVoucher ? (
+                          <span className="text-xs text-amber-200/80">
+                            Enter your saved one-time code on Order page
+                          </span>
+                        ) : (
+                          <span className="text-xs text-white/50 capitalize">
+                            {status}
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ol>
             ) : (
               <p className="game-empty-history">
-                No Dhungro redeemed yet. Earn 250+ points and unlock your first Snack Bag in the store!
+                No Dhungro redeemed yet. Earn 1,000+ points and unlock your first Snack Bag in the store!
               </p>
             )}
 
@@ -1784,11 +2095,26 @@ export function GamePage({
               <div><span>Cost</span><b className="cost-highlight">−{pendingReward.pointsCost.toLocaleString()} pts</b></div>
               <div><span>Remaining After</span><b>{(saved.points - pendingReward.pointsCost).toLocaleString()} pts</b></div>
             </div>
+            {redeemError && (
+              <p className="mt-3 rounded-xl border border-red-400/50 bg-red-500/20 px-3 py-2 text-xs text-red-100" role="alert">
+                {redeemError}
+              </p>
+            )}
             <div className="arcade-modal-actions">
-              <button type="button" className="game-start" onClick={() => confirmRedeem(pendingReward)}>
-                <Check size={17} /> Confirm &amp; Generate Voucher
+              <button
+                type="button"
+                className="game-start"
+                disabled={redeemPending}
+                onClick={() => void confirmRedeem(pendingReward)}
+              >
+                <Check size={17} /> {redeemPending ? "Issuing verified voucher…" : "Confirm & Generate Voucher"}
               </button>
-              <button type="button" className="game-secondary-btn" onClick={() => setPendingReward(null)}>
+              <button
+                type="button"
+                className="game-secondary-btn"
+                disabled={redeemPending}
+                onClick={() => setPendingReward(null)}
+              >
                 Cancel
               </button>
             </div>
@@ -1802,7 +2128,9 @@ export function GamePage({
           <div className="arcade-modal success">
             <span className="game-overlay-badge new-best">DHUNGRO UNLOCKED!</span>
             <h3>{recentPurchase.rewardName}</h3>
-            <p>Your voucher is saved in your history. Complete your order on the website now or claim on WhatsApp.</p>
+            <p>
+              Save this voucher code now. For security, the full code is shown only once and verified by shop staff at checkout.
+            </p>
             <div className="voucher-ticket">
               <span>YOUR VOUCHER CODE</span>
               <strong>{recentPurchase.code}</strong>

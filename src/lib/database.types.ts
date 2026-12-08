@@ -146,11 +146,13 @@ export type Database = {
       inventory_staff_emails: Table<
         {
           email: string;
+          user_id?: string | null;
           added_by: string | null;
           created_at: string;
         },
         {
           email: string;
+          user_id?: string | null;
           added_by?: string | null;
           created_at?: string;
         },
@@ -178,7 +180,67 @@ export type Database = {
           note: string;
           product_id: string;
           quantity: number;
+          status?: "pending" | "confirmed" | "cancelled";
           created_by: string | null;
+          created_at: string;
+        },
+        never,
+        never
+      >;
+      user_blocks: Table<
+        {
+          blocker_id: string;
+          blocked_id: string;
+          created_at: string;
+        },
+        never,
+        never
+      >;
+      arcade_wallets: Table<
+        {
+          user_id: string;
+          points_balance: number;
+          lifetime_points: number;
+          best_score: number;
+          best_combo: number;
+          best_time_sec: number;
+          total_runs: number;
+          updated_at: string;
+        },
+        never,
+        never
+      >;
+      arcade_runs: Table<
+        {
+          id: string;
+          user_id: string;
+          run_nonce: string;
+          score: number;
+          duration_sec: number;
+          max_combo: number;
+          tier_reached: number;
+          puffs_caught: number;
+          grazes: number;
+          rank: "S+" | "S" | "A" | "B" | "C";
+          created_at: string;
+        },
+        never,
+        never
+      >;
+      arcade_vouchers: Table<
+        {
+          id: string;
+          user_id: string;
+          reward_id: string;
+          pack_id: string;
+          qty: number;
+          reward_name: string;
+          points_cost: number;
+          code_hint: string;
+          status: "active" | "redeemed" | "expired" | "revoked";
+          expires_at: string;
+          redeemed_by: string | null;
+          redeemed_at: string | null;
           created_at: string;
         },
         never,
@@ -197,6 +259,25 @@ export type Database = {
           sort_order: number;
           created_at: string;
           updated_at: string;
+        },
+        never,
+        never
+      >;
+      customer_appointments: Table<
+        {
+          id: string;
+          customer_name: string;
+          customer_phone: string;
+          normalized_phone: string;
+          preferred_date: string;
+          preferred_time: string;
+          channel: "phone_call" | "in_person" | "whatsapp";
+          topic: string;
+          status: "pending" | "confirmed" | "completed" | "cancelled";
+          idempotency_key: string | null;
+          handled_by: string | null;
+          handled_at: string | null;
+          created_at: string;
         },
         never,
         never
@@ -246,13 +327,94 @@ export type Database = {
           p_customer_phone: string;
           p_note: string;
           p_items: Json;
+          p_idempotency_key?: string | null;
+          p_captcha_verified?: boolean;
         };
         Returns: {
           order_id: string;
           product_id: string;
           quantity: number;
+          status?: "pending" | "confirmed" | "cancelled";
           created_at: string;
+          deduplicated?: boolean;
         };
+      };
+      confirm_customer_order: {
+        Args: { p_order_id: string };
+        Returns: {
+          order_id: string;
+          status: string;
+          product_id: string;
+          stock_after: number;
+          confirmed_at: string;
+        };
+      };
+      cancel_customer_order: {
+        Args: { p_order_id: string };
+        Returns: {
+          order_id: string;
+          status: string;
+          cancelled_at: string;
+        };
+      };
+      record_arcade_run: {
+        Args: {
+          p_run_nonce: string;
+          p_score: number;
+          p_duration_sec: number;
+          p_max_combo: number;
+          p_tier_reached: number;
+          p_puffs_caught: number;
+          p_grazes: number;
+        };
+        Returns: {
+          points_balance: number;
+          lifetime_points: number;
+          best_score: number;
+          best_combo: number;
+          best_time_sec: number;
+          total_runs: number;
+          rank: "S+" | "S" | "A" | "B" | "C";
+        };
+      };
+      issue_arcade_voucher: {
+        Args: {
+          p_reward_id: string;
+          p_idempotency_key?: string | null;
+        };
+        Returns: {
+          voucher_id: string;
+          code: string;
+          code_hint: string;
+          reward_id: string;
+          pack_id: string;
+          qty: number;
+          reward_name: string;
+          points_cost: number;
+          expires_at: string;
+          points_balance: number;
+        };
+      };
+      redeem_arcade_voucher: {
+        Args: { p_voucher_code: string };
+        Returns: {
+          voucher_id: string;
+          reward_name: string;
+          pack_id: string;
+          qty: number;
+          points_cost: number;
+          code_hint: string;
+          status: string;
+          redeemed_at: string;
+        };
+      };
+      block_user: {
+        Args: { target_user: string };
+        Returns: undefined;
+      };
+      unblock_user: {
+        Args: { target_user: string };
+        Returns: undefined;
       };
       save_inventory_product: {
         Args: {
@@ -271,6 +433,37 @@ export type Database = {
       set_inventory_product_active: {
         Args: { p_product_id: string; p_active: boolean };
         Returns: undefined;
+      };
+      book_customer_appointment: {
+        Args: {
+          p_customer_name: string;
+          p_customer_phone: string;
+          p_preferred_date: string;
+          p_preferred_time: string;
+          p_channel?: "phone_call" | "in_person" | "whatsapp";
+          p_topic?: string;
+          p_idempotency_key?: string | null;
+        };
+        Returns: {
+          appointment_id: string;
+          status: "pending" | "confirmed" | "completed" | "cancelled";
+          preferred_date: string;
+          preferred_time: string;
+          channel: "phone_call" | "in_person" | "whatsapp";
+          created_at: string;
+          deduplicated?: boolean;
+        };
+      };
+      update_customer_appointment_status: {
+        Args: {
+          p_appointment_id: string;
+          p_status: "confirmed" | "completed" | "cancelled";
+        };
+        Returns: {
+          appointment_id: string;
+          status: "confirmed" | "completed" | "cancelled";
+          handled_at: string;
+        };
       };
     };
     Enums: Record<string, never>;
