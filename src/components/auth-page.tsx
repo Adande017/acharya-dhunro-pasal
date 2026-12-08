@@ -11,6 +11,7 @@ import {
   supabase,
 } from "@/lib/supabase";
 import { isApprovedOAuthAuthorizeUrl } from "@/lib/security";
+import { formatPoints } from "@/lib/arcade";
 import { asset, SHOP } from "@/lib/shop";
 
 type AuthMode = "login" | "signup" | "forgot" | "reset";
@@ -629,7 +630,7 @@ export function AuthPage({
                     <strong>Games</strong>
                     <small>
                       {arcadePoints > 0
-                        ? `Play Dhunro Inferno · ${arcadePoints.toLocaleString()} pts`
+                        ? `Play Dhunro Inferno · ${formatPoints(arcadePoints)} pts`
                         : "Play Dhunro Inferno · Win Dhungro!"}
                     </small>
                   </span>

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { VideoReelSection } from "@/components/video-reel-section";
+import { formatPoints } from "@/lib/arcade";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -567,7 +568,7 @@ export function ShopPage({
                     </span>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tabular-nums text-amber-200">
                       <Coins className="size-3.5" />
-                      {arcadePoints.toLocaleString()} pts
+                      {formatPoints(arcadePoints)} pts
                     </span>
                   </span>
                   <span className="mt-6 block text-[0.7rem] font-semibold tracking-[0.12em] text-amber-300/90 uppercase">

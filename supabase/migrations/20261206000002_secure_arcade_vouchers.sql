@@ -11,17 +11,20 @@ create table if not exists public.arcade_reward_catalog (
   pack_id text not null,
   qty integer not null check (qty between 1 and 10),
   reward_name text not null,
-  points_cost integer not null check (points_cost > 0),
+  points_cost numeric(10, 1) not null check (points_cost > 0),
   expiry_days integer not null default 30 check (expiry_days between 1 and 365),
   active boolean not null default true
 );
 
+alter table public.arcade_reward_catalog
+  alter column points_cost type numeric(10, 1) using points_cost::numeric(10, 1);
+
 insert into public.arcade_reward_catalog (reward_id, pack_id, qty, reward_name, points_cost, expiry_days)
 values
-  ('snack-bag', 'snack', 1, 'Dhungro Snack Bag', 1000, 30),
-  ('double-crunch', 'snack', 2, 'Double Crunch Duo', 1900, 30),
-  ('party-pack', 'party', 1, 'Dhungro Party Pack', 4000, 30),
-  ('bulk-sack', 'bulk', 1, 'Wholesale Bulk Sack', 10000, 45)
+  ('snack-bag', 'snack', 1, 'Dhungro Snack Bag', 250.0, 30),
+  ('double-crunch', 'snack', 2, 'Double Crunch Duo', 450.0, 30),
+  ('party-pack', 'party', 1, 'Dhungro Party Pack', 900.0, 30),
+  ('bulk-sack', 'bulk', 1, 'Wholesale Bulk Sack', 2200.0, 45)
 on conflict (reward_id) do update
 set points_cost = excluded.points_cost,
     reward_name = excluded.reward_name;
@@ -37,14 +40,19 @@ create policy "Public can read active arcade rewards"
 
 create table if not exists public.arcade_wallets (
   user_id uuid primary key references auth.users (id) on delete cascade,
-  points_balance integer not null default 0 check (points_balance >= 0),
-  lifetime_points integer not null default 0 check (lifetime_points >= 0),
-  best_score integer not null default 0 check (best_score >= 0),
+  points_balance numeric(10, 1) not null default 0 check (points_balance >= 0),
+  lifetime_points numeric(10, 1) not null default 0 check (lifetime_points >= 0),
+  best_score numeric(10, 1) not null default 0 check (best_score >= 0),
   best_combo integer not null default 0 check (best_combo >= 0),
   best_time_sec integer not null default 0 check (best_time_sec >= 0),
   total_runs integer not null default 0 check (total_runs >= 0),
   updated_at timestamptz not null default now()
 );
+
+alter table public.arcade_wallets
+  alter column points_balance type numeric(10, 1) using points_balance::numeric(10, 1),
+  alter column lifetime_points type numeric(10, 1) using lifetime_points::numeric(10, 1),
+  alter column best_score type numeric(10, 1) using best_score::numeric(10, 1);
 
 alter table public.arcade_wallets enable row level security;
 revoke all on public.arcade_wallets from public, anon, authenticated;
@@ -59,7 +67,7 @@ create table if not exists public.arcade_runs (
   id uuid primary key default pg_catalog.gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   run_nonce text not null unique,
-  score integer not null check (score between 0 and 15000),
+  score numeric(10, 1) not null check (score between 0 and 150),
   duration_sec integer not null check (duration_sec between 0 and 3600),
   max_combo integer not null check (max_combo between 1 and 500),
   tier_reached integer not null check (tier_reached between 1 and 30),
@@ -68,6 +76,9 @@ create table if not exists public.arcade_runs (
   rank text not null check (rank in ('S+', 'S', 'A', 'B', 'C')),
   created_at timestamptz not null default now()
 );
+
+alter table public.arcade_runs
+  alter column score type numeric(10, 1) using score::numeric(10, 1);
 
 create index if not exists arcade_runs_user_created_idx
   on public.arcade_runs (user_id, created_at desc);
@@ -88,7 +99,7 @@ create table if not exists public.arcade_vouchers (
   pack_id text not null,
   qty integer not null check (qty between 1 and 10),
   reward_name text not null,
-  points_cost integer not null check (points_cost > 0),
+  points_cost numeric(10, 1) not null check (points_cost > 0),
   code_hint text not null,
   code_hash text not null unique,
   idempotency_key text unique,
@@ -98,6 +109,9 @@ create table if not exists public.arcade_vouchers (
   redeemed_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+alter table public.arcade_vouchers
+  alter column points_cost type numeric(10, 1) using points_cost::numeric(10, 1);
 
 create index if not exists arcade_vouchers_user_created_idx
   on public.arcade_vouchers (user_id, created_at desc);
@@ -115,9 +129,11 @@ create policy "Users read own arcade vouchers"
   using (user_id = (select auth.uid()) or (select public.is_inventory_staff()));
 
 -- Server-validated arcade run recording with anti-cheat bounds, replay protection & rate limit
+drop function if exists public.record_arcade_run(text, integer, integer, integer, integer, integer, integer);
+
 create or replace function public.record_arcade_run(
   p_run_nonce text,
-  p_score integer,
+  p_score numeric,
   p_duration_sec integer,
   p_max_combo integer,
   p_tier_reached integer,
@@ -132,10 +148,11 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_nonce text := nullif(pg_catalog.btrim(coalesce(p_run_nonce, '')), '');
+  v_score numeric(10, 1);
   v_recent_runs integer;
   v_max_runs integer;
   v_expected_tier integer;
-  v_max_plausible_score integer;
+  v_max_plausible_score numeric(10, 1);
   v_rank text;
   v_wallet public.arcade_wallets%rowtype;
 begin
@@ -188,10 +205,13 @@ begin
     raise exception 'Implausible combo value';
   end if;
 
-  -- Upper score bound for slow-earn economy: max 5 pts/royal puff + 1 pt/3 grazes + 3*tier wave bonuses + 2 pts/shield
-  v_max_plausible_score :=
-    (p_puffs_caught * 5) + (p_grazes / 3) + (p_tier_reached * p_tier_reached * 3) + (p_duration_sec / 2) + 15;
-  if p_score is null or p_score < 0 or p_score > least(1500, v_max_plausible_score) then
+  -- Upper score bound for 0.1-pt-per-Dhungro economy: max 0.3/royal puff + 0.1/3 grazes + 0.3*tier waves + 0.2/shield
+  v_score := round(coalesce(p_score, -1), 1);
+  v_max_plausible_score := round(
+    (p_puffs_caught * 0.3) + (floor(p_grazes / 3.0) * 0.1) + (p_tier_reached * p_tier_reached * 0.3) + (p_duration_sec * 0.05) + 1.5,
+    1
+  );
+  if p_score is null or v_score < 0 or v_score > least(150.0, v_max_plausible_score) then
     insert into public.security_events (event_type, subject_hash, actor_id, details)
     values (
       'arcade_score_rejected',
@@ -203,10 +223,10 @@ begin
   end if;
 
   v_rank := case
-    when p_score >= 120 or p_tier_reached >= 5 then 'S+'
-    when p_score >= 75 or p_tier_reached >= 4 then 'S'
-    when p_score >= 40 or p_tier_reached >= 3 then 'A'
-    when p_score >= 18 or p_tier_reached >= 2 then 'B'
+    when v_score >= 12.0 or p_tier_reached >= 5 then 'S+'
+    when v_score >= 7.5 or p_tier_reached >= 4 then 'S'
+    when v_score >= 4.0 or p_tier_reached >= 3 then 'A'
+    when v_score >= 1.8 or p_tier_reached >= 2 then 'B'
     else 'C'
   end;
 
@@ -214,18 +234,18 @@ begin
     user_id, run_nonce, score, duration_sec, max_combo, tier_reached, puffs_caught, grazes, rank
   )
   values (
-    v_uid, v_nonce, p_score, p_duration_sec, p_max_combo, p_tier_reached, p_puffs_caught, p_grazes, v_rank
+    v_uid, v_nonce, v_score, p_duration_sec, p_max_combo, p_tier_reached, p_puffs_caught, p_grazes, v_rank
   );
 
   insert into public.arcade_wallets (
     user_id, points_balance, lifetime_points, best_score, best_combo, best_time_sec, total_runs, updated_at
   )
   values (
-    v_uid, p_score, p_score, p_score, p_max_combo, p_duration_sec, 1, now()
+    v_uid, v_score, v_score, v_score, p_max_combo, p_duration_sec, 1, now()
   )
   on conflict (user_id) do update
-  set points_balance = public.arcade_wallets.points_balance + excluded.points_balance,
-      lifetime_points = public.arcade_wallets.lifetime_points + excluded.lifetime_points,
+  set points_balance = round(public.arcade_wallets.points_balance + excluded.points_balance, 1),
+      lifetime_points = round(public.arcade_wallets.lifetime_points + excluded.lifetime_points, 1),
       best_score = greatest(public.arcade_wallets.best_score, excluded.best_score),
       best_combo = greatest(public.arcade_wallets.best_combo, excluded.best_combo),
       best_time_sec = greatest(public.arcade_wallets.best_time_sec, excluded.best_time_sec),
@@ -245,8 +265,8 @@ begin
 end;
 $$;
 
-revoke all on function public.record_arcade_run(text, integer, integer, integer, integer, integer, integer) from public, anon;
-grant execute on function public.record_arcade_run(text, integer, integer, integer, integer, integer, integer) to authenticated;
+revoke all on function public.record_arcade_run(text, numeric, integer, integer, integer, integer, integer) from public, anon;
+grant execute on function public.record_arcade_run(text, numeric, integer, integer, integer, integer, integer) to authenticated;
 
 -- Issue a cryptographically random, SHA-256 hashed voucher by spending server-verified points
 create or replace function public.issue_arcade_voucher(

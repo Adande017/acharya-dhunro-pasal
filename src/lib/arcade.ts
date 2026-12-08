@@ -57,8 +57,8 @@ export const DHUNGRO_REWARDS: readonly DhungroReward[] = [
     qty: 1,
     name: "Dhungro Snack Bag",
     tagline: "Everyday Crunch",
-    description: "Trade 1,000 points for one regular Dhungro snack bag from the shop.",
-    pointsCost: 1000,
+    description: "Trade 250 points for one regular Dhungro snack bag from the shop.",
+    pointsCost: 250,
     image: PACKS[0].image,
     badge: "POPULAR",
   },
@@ -69,9 +69,9 @@ export const DHUNGRO_REWARDS: readonly DhungroReward[] = [
     name: "Double Crunch Duo",
     tagline: "2x Snack Bags",
     description: "Two regular Corn Puff Pipe bags. Keep one at home and share the other.",
-    pointsCost: 1900,
+    pointsCost: 450,
     image: PACKS[0].image,
-    badge: "SAVE 100 PTS",
+    badge: "SAVE 50 PTS",
   },
   {
     id: "party-pack",
@@ -80,7 +80,7 @@ export const DHUNGRO_REWARDS: readonly DhungroReward[] = [
     name: "Dhungro Party Pack",
     tagline: "Gatherings Basket",
     description: "One large share pack for birthdays, puja, or family evenings.",
-    pointsCost: 4000,
+    pointsCost: 900,
     image: PACKS[1].image,
     badge: "PARTY SIZE",
   },
@@ -91,7 +91,7 @@ export const DHUNGRO_REWARDS: readonly DhungroReward[] = [
     name: "Wholesale Bulk Sack",
     tagline: "Bulk Voucher",
     description: "Redeem for a wholesale sack voucher for events or your kirana.",
-    pointsCost: 10000,
+    pointsCost: 2200,
     image: PACKS[2].image,
     badge: "BULK",
   },
@@ -101,11 +101,32 @@ export const ARCADE_STORAGE_KEY = "dhunro-arcade-v2";
 const LEGACY_STORAGE_KEY = "dhunro-arcade-v1";
 export const ARCADE_UPDATE_EVENT = "dhunro-arcade-updated";
 
+export function roundPoints(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.round(value * 10) / 10);
+}
+
+export function formatPoints(value: number, fixedDecimal = false): string {
+  const rounded = roundPoints(value);
+  if (fixedDecimal) {
+    return rounded.toLocaleString(undefined, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+  }
+  return Number.isInteger(rounded)
+    ? rounded.toLocaleString()
+    : rounded.toLocaleString(undefined, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
+}
+
 export function computeRank(score: number, tierReached: number): GameRank {
-  if (score >= 120 || tierReached >= 5) return "S+";
-  if (score >= 75 || tierReached >= 4) return "S";
-  if (score >= 40 || tierReached >= 3) return "A";
-  if (score >= 18 || tierReached >= 2) return "B";
+  if (score >= 12 || tierReached >= 5) return "S+";
+  if (score >= 7.5 || tierReached >= 4) return "S";
+  if (score >= 4 || tierReached >= 3) return "A";
+  if (score >= 1.8 || tierReached >= 2) return "B";
   return "C";
 }
 
@@ -134,7 +155,7 @@ function normalizeRun(raw: unknown, idx: number): GameRun | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Partial<GameRun>;
   if (!Number.isFinite(r.score) || typeof r.date !== "string") return null;
-  const score = Math.max(0, Math.floor(Number(r.score)));
+  const score = roundPoints(Number(r.score));
   const tierReached = Number.isFinite(r.tierReached) ? Math.max(1, Math.floor(Number(r.tierReached))) : 1;
   return {
     id: typeof r.id === "string" && r.id ? r.id : `run-${r.date}-${idx}`,
@@ -164,7 +185,7 @@ function normalizePurchase(raw: unknown, idx: number): DhungroPurchase | null {
     packId: typeof p.packId === "string" ? p.packId : "snack",
     qty: Number.isFinite(p.qty) ? Math.max(1, Math.floor(Number(p.qty))) : 1,
     rewardName: p.rewardName,
-    pointsCost: Math.max(0, Math.floor(Number(p.pointsCost))),
+    pointsCost: roundPoints(Number(p.pointsCost)),
     code: typeof p.code === "string" && p.code ? p.code : "ADP-DHUNRO",
     date: p.date,
   };
@@ -183,14 +204,14 @@ export function readArcadeState(): SavedArcadeState {
         const purchases = Array.isArray(v.purchases)
           ? v.purchases.map(normalizePurchase).filter((item): item is DhungroPurchase => item !== null).slice(0, 25)
           : [];
-        const points = Number.isFinite(v.points) ? Math.max(0, Math.floor(Number(v.points))) : 0;
+        const points = Number.isFinite(v.points) ? roundPoints(Number(v.points)) : 0;
         const lifetimePoints = Number.isFinite(v.lifetimePoints)
-          ? Math.max(points, Math.floor(Number(v.lifetimePoints)))
+          ? Math.max(points, roundPoints(Number(v.lifetimePoints)))
           : points;
         return {
           points,
           lifetimePoints,
-          best: Number.isFinite(v.best) ? Math.max(0, Math.floor(Number(v.best))) : 0,
+          best: Number.isFinite(v.best) ? roundPoints(Number(v.best)) : 0,
           bestCombo: Number.isFinite(v.bestCombo) ? Math.max(0, Math.floor(Number(v.bestCombo))) : 0,
           bestTime: Number.isFinite(v.bestTime) ? Math.max(0, Math.floor(Number(v.bestTime))) : 0,
           totalRuns: Number.isFinite(v.totalRuns) ? Math.max(history.length, Math.floor(Number(v.totalRuns))) : history.length,
@@ -206,8 +227,8 @@ export function readArcadeState(): SavedArcadeState {
       const parsed: unknown = JSON.parse(rawV1);
       if (parsed && typeof parsed === "object") {
         const v = parsed as { points?: number; best?: number; history?: unknown[] };
-        const points = Number.isFinite(v.points) ? Math.max(0, Math.floor(Number(v.points))) : 0;
-        const best = Number.isFinite(v.best) ? Math.max(0, Math.floor(Number(v.best))) : 0;
+        const points = Number.isFinite(v.points) ? roundPoints(Number(v.points)) : 0;
+        const best = Number.isFinite(v.best) ? roundPoints(Number(v.best)) : 0;
         const history = Array.isArray(v.history)
           ? v.history.map(normalizeRun).filter((item): item is GameRun => item !== null).slice(0, 25)
           : [];
@@ -249,7 +270,7 @@ export function generateVoucherCode(rewardId: string): string {
 }
 
 export function buildPurchaseNote(purchase: DhungroPurchase): string {
-  return `Arcade Points Order: ${purchase.rewardName} (${purchase.pointsCost} pts redeemed) · Code: ${purchase.code}`;
+  return `Arcade Points Order: ${purchase.rewardName} (${formatPoints(purchase.pointsCost)} pts redeemed) · Code: ${purchase.code}`;
 }
 
 export function buildPurchaseWhatsAppUrl(purchase: DhungroPurchase, remainingPoints: number): string {
@@ -257,9 +278,9 @@ export function buildPurchaseWhatsAppUrl(purchase: DhungroPurchase, remainingPoi
     `Namaste ${SHOP.name}!`,
     `I redeemed my Dhunro Inferno arcade points to buy Dhungro:`,
     `Item: ${purchase.rewardName} (Qty: ${purchase.qty})`,
-    `Points Redeemed: ${purchase.pointsCost} pts`,
+    `Points Redeemed: ${formatPoints(purchase.pointsCost)} pts`,
     `Voucher Code: ${purchase.code}`,
-    `Remaining Points Balance: ${remainingPoints} pts`,
+    `Remaining Points Balance: ${formatPoints(remainingPoints)} pts`,
     `Please confirm availability and delivery/pickup details.`,
   ];
   return `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;

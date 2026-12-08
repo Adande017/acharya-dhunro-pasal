@@ -31,7 +31,9 @@ import {
   computeRank,
   DHUNGRO_REWARDS,
   emptyArcadeState,
+  formatPoints,
   readArcadeState,
+  roundPoints,
   saveArcadeState,
   tierLabel,
   type DhungroPurchase,
@@ -554,7 +556,7 @@ export function GamePage({
         const wallet = walletRes.data;
         const serverHistory: GameRun[] = (runsRes.data ?? []).map((row) => ({
           id: row.id,
-          score: row.score,
+          score: roundPoints(Number(row.score)),
           date: row.created_at,
           durationSec: row.duration_sec,
           maxCombo: row.max_combo,
@@ -576,7 +578,7 @@ export function GamePage({
             packId: row.pack_id as PackId,
             qty: row.qty,
             rewardName: row.reward_name,
-            pointsCost: row.points_cost,
+            pointsCost: roundPoints(Number(row.points_cost)),
             code: fullCode ?? row.code_hint,
             date: row.created_at,
             status: effectiveStatus,
@@ -584,9 +586,9 @@ export function GamePage({
           };
         });
         setSaved({
-          points: wallet?.points_balance ?? 0,
-          lifetimePoints: wallet?.lifetime_points ?? 0,
-          best: wallet?.best_score ?? 0,
+          points: roundPoints(Number(wallet?.points_balance ?? 0)),
+          lifetimePoints: roundPoints(Number(wallet?.lifetime_points ?? 0)),
+          best: roundPoints(Number(wallet?.best_score ?? 0)),
           bestCombo: wallet?.best_combo ?? 0,
           bestTime: wallet?.best_time_sec ?? 0,
           totalRuns: wallet?.total_runs ?? serverHistory.length,
@@ -1087,11 +1089,11 @@ export function GamePage({
       const nextTier = 1 + Math.floor(s.elapsed / WAVE_INTERVAL);
       if (nextTier > s.tier) {
         s.tier = nextTier;
-        const waveBonus = 3 * s.tier;
-        s.score += waveBonus;
+        const waveBonus = roundPoints(0.3 * s.tier);
+        s.score = roundPoints(s.score + waveBonus);
         s.tierFlash = 1;
         s.shake = Math.max(s.shake, 0.65);
-        addPopup(w / 2, h * 0.32, `TIER ${s.tier}: ${tierLabel(s.tier)}! +${waveBonus}`, "#ffd858", 1.5);
+        addPopup(w / 2, h * 0.32, `TIER ${s.tier}: ${tierLabel(s.tier)}! +${formatPoints(waveBonus, true)}`, "#ffd858", 1.5);
         arcadeSound.playTierUp();
       }
 
@@ -1284,24 +1286,23 @@ export function GamePage({
             if (item.kind === "shield") {
               s.shield = true;
               s.slowMoTimer = 2.2;
-              s.score += 2;
+              s.score = roundPoints(s.score + 0.2);
               addParticles(item.x, item.y, "#38bdf8", 20, 260);
-              addPopup(item.x, item.y - 16, "SHIELD +2", "#67e8f9", 1.15);
+              addPopup(item.x, item.y - 16, "SHIELD +0.2", "#67e8f9", 1.15);
               arcadeSound.playShield();
             } else {
               s.combo += 1;
               s.maxCombo = Math.max(s.maxCombo, s.combo);
               s.puffsCaught += 1;
-              const isHotStreak = s.combo >= 20 && s.tier >= 3;
-              const gained = item.kind === "royal" ? (isHotStreak ? 5 : 3) : isHotStreak ? 2 : 1;
-              s.score += gained;
+              const gained = item.kind === "royal" ? 0.3 : 0.1;
+              s.score = roundPoints(s.score + gained);
               if (item.kind === "royal") {
                 addParticles(item.x, item.y, "#fff099", 24, 300);
-                addPopup(item.x, item.y - 14, `ROYAL +${gained}`, "#ffe46b", 1.3);
+                addPopup(item.x, item.y - 14, `ROYAL +${gained.toFixed(1)}`, "#ffe46b", 1.3);
                 arcadeSound.playGoldenCatch();
               } else {
                 addParticles(item.x, item.y, "#ffbf47", 11, 200);
-                addPopup(item.x, item.y - 12, `+${gained}`, "#ffdf78", 1);
+                addPopup(item.x, item.y - 12, `+${gained.toFixed(1)}`, "#ffdf78", 1);
                 arcadeSound.playCatch(s.combo);
               }
             }
@@ -1334,10 +1335,10 @@ export function GamePage({
           s.combo += 1;
           s.maxCombo = Math.max(s.maxCombo, s.combo);
           s.dashCooldown = Math.max(0, s.dashCooldown - 0.35);
-          const grazePts = s.grazes % 3 === 0 ? 1 : 0;
-          s.score += grazePts;
+          const grazePts = s.grazes % 3 === 0 ? 0.1 : 0;
+          s.score = roundPoints(s.score + grazePts);
           addParticles((item.x + s.playerX) / 2, (item.y + playerY) / 2, "#38bdf8", 7, 160);
-          addPopup(s.playerX, playerY - 52, grazePts > 0 ? "GRAZE +1" : "GRAZE · DASH+", "#7dd3fc", 0.88);
+          addPopup(s.playerX, playerY - 52, grazePts > 0 ? "GRAZE +0.1" : "GRAZE · DASH+", "#7dd3fc", 0.88);
           arcadeSound.playGraze();
         }
 
@@ -1419,9 +1420,9 @@ export function GamePage({
           setSaved((current) => {
             const nextState: SavedArcadeState = {
               ...current,
-              points: current.points + finalScore,
-              lifetimePoints: current.lifetimePoints + finalScore,
-              best: Math.max(current.best, finalScore),
+              points: roundPoints(current.points + finalScore),
+              lifetimePoints: roundPoints(current.lifetimePoints + finalScore),
+              best: roundPoints(Math.max(current.best, finalScore)),
               bestCombo: Math.max(current.bestCombo, runEntry.maxCombo),
               bestTime: Math.max(current.bestTime, durationSec),
               totalRuns: current.totalRuns + 1,
@@ -1439,7 +1440,7 @@ export function GamePage({
             try {
               const { data, error } = await client.rpc("record_arcade_run", {
                 p_run_nonce: createIdempotencyKey(),
-                p_score: finalScore,
+                p_score: roundPoints(finalScore),
                 p_duration_sec: Math.max(1, durationSec),
                 p_max_combo: runEntry.maxCombo,
                 p_tier_reached: s.tier,
@@ -1456,9 +1457,9 @@ export function GamePage({
               setWalletLoaded(true);
               setSaved((cur) => ({
                 ...cur,
-                points: data.points_balance,
-                lifetimePoints: data.lifetime_points,
-                best: data.best_score,
+                points: roundPoints(Number(data.points_balance)),
+                lifetimePoints: roundPoints(Number(data.lifetime_points)),
+                best: roundPoints(Number(data.best_score)),
                 bestCombo: data.best_combo,
                 bestTime: data.best_time_sec,
                 totalRuns: data.total_runs,
@@ -1531,7 +1532,7 @@ export function GamePage({
         packId: data.pack_id as PackId,
         qty: data.qty,
         rewardName: data.reward_name,
-        pointsCost: data.points_cost,
+        pointsCost: roundPoints(Number(data.points_cost)),
         code: data.code,
         date: new Date().toISOString(),
         status: "active",
@@ -1541,7 +1542,7 @@ export function GamePage({
 
       setSaved((cur) => ({
         ...cur,
-        points: data.points_balance,
+        points: roundPoints(Number(data.points_balance)),
         purchases: [purchase, ...cur.purchases].slice(0, 25),
       }));
       arcadeSound.playPurchase();
@@ -1624,7 +1625,7 @@ export function GamePage({
 
         <div className="game-fs-hud-center">
           <span className="game-fs-live-score">
-            <strong>{hud.score.toLocaleString()}</strong>
+            <strong>{formatPoints(hud.score, true)}</strong>
             <small>PTS · {hud.elapsed}s</small>
           </span>
           {hud.combo >= 2 && (
@@ -1641,7 +1642,7 @@ export function GamePage({
             onClick={() => openPanel("store")}
           >
             <Coins size={15} />
-            <span>{saved.points.toLocaleString()} pts</span>
+            <span>{formatPoints(saved.points)} pts</span>
             <small className="hidden sm:inline">· Buy Dhungro</small>
           </button>
           <button
@@ -1747,8 +1748,8 @@ export function GamePage({
               </p>
             )}
             <div className="game-fs-mini-stats">
-              <div><span>POINTS WALLET</span><strong>{saved.points.toLocaleString()}</strong></div>
-              <div><span>PERSONAL BEST</span><strong>{saved.best.toLocaleString()}</strong></div>
+              <div><span>POINTS WALLET</span><strong>{formatPoints(saved.points)}</strong></div>
+              <div><span>PERSONAL BEST</span><strong>{formatPoints(saved.best)}</strong></div>
               <div><span>RUNS PLAYED</span><strong>{saved.totalRuns}</strong></div>
             </div>
             <div className="game-overlay-actions">
@@ -1756,7 +1757,7 @@ export function GamePage({
                 <Flame size={18} /> Play Full-Screen
               </button>
               <button type="button" className="game-secondary-btn" onClick={() => openPanel("store")}>
-                <ShoppingBag size={16} /> Buy Dhungro ({saved.points.toLocaleString()} pts)
+                <ShoppingBag size={16} /> Buy Dhungro ({formatPoints(saved.points)} pts)
               </button>
               <button type="button" className="game-secondary-btn" onClick={() => openPanel("history")}>
                 <History size={16} /> History
@@ -1776,7 +1777,7 @@ export function GamePage({
             <span className="game-overlay-badge">PAUSED</span>
             <h2>Take a breather</h2>
             <p>
-              LV.{hud.tier} {tierLabel(hud.tier)} · <b>{hud.score.toLocaleString()} pts</b> · {hud.elapsed}s survived
+              LV.{hud.tier} {tierLabel(hud.tier)} · <b>{formatPoints(hud.score, true)} pts</b> · {hud.elapsed}s survived
             </p>
             <div className="game-overlay-actions">
               <button type="button" className="game-start" onClick={() => setPhase("playing")}>
@@ -1803,15 +1804,15 @@ export function GamePage({
             {lastSummary.isNewBest && (
               <span className="game-overlay-badge new-best">NEW PERSONAL BEST!</span>
             )}
-            <h2>{lastSummary.score >= 45 ? "Legendary Crunch!" : "Scorched by the Chillies!"}</h2>
+            <h2>{lastSummary.score >= 4.5 ? "Legendary Crunch!" : "Scorched by the Chillies!"}</h2>
             <p>
               {isAuthenticated
                 ? runSyncState === "syncing"
-                  ? <>Saving <b>+{lastSummary.score.toLocaleString()} pts</b> to your verified wallet…</>
+                  ? <>Saving <b>+{formatPoints(lastSummary.score, true)} pts</b> to your verified wallet…</>
                   : runSyncState === "error"
-                    ? <>Run scored <b>{lastSummary.score.toLocaleString()} pts</b> (not synced to server).</>
-                    : <>Added <b>+{lastSummary.score.toLocaleString()} pts</b> to your verified wallet</>
-                : <>Scored <b>+{lastSummary.score.toLocaleString()} practice pts</b></>}
+                    ? <>Run scored <b>{formatPoints(lastSummary.score, true)} pts</b> (not synced to server).</>
+                    : <>Added <b>+{formatPoints(lastSummary.score, true)} pts</b> to your verified wallet</>
+                : <>Scored <b>+{formatPoints(lastSummary.score, true)} practice pts</b></>}
               {" "}· Survived <b>{lastSummary.durationSec}s</b> · Peak <b>LV.{lastSummary.tierReached} {tierLabel(lastSummary.tierReached)}</b> · Max <b>×{lastSummary.maxCombo}</b> combo ({lastSummary.grazes} grazes).
             </p>
             {serverSyncNotice && (
@@ -1824,7 +1825,7 @@ export function GamePage({
                 <Zap size={18} /> Play Again
               </button>
               <button type="button" className="game-secondary-btn" onClick={() => openPanel("store")}>
-                <ShoppingBag size={16} /> Buy Dhungro ({saved.points.toLocaleString()} pts)
+                <ShoppingBag size={16} /> Buy Dhungro ({formatPoints(saved.points)} pts)
               </button>
               <button type="button" className="game-secondary-btn" onClick={() => openPanel("history")}>
                 <History size={16} /> Run History
@@ -1852,7 +1853,7 @@ export function GamePage({
               <span className="wallet-label">
                 {isAuthenticated ? "VERIFIED SERVER BALANCE" : "GUEST PRACTICE POINTS (NOT REDEEMABLE)"}
               </span>
-              <strong><Coins size={19} /> {saved.points.toLocaleString()} pts</strong>
+              <strong><Coins size={19} /> {formatPoints(saved.points)} pts</strong>
               <div className="wallet-progress">
                 <div className="wallet-progress-fill" style={{ width: `${progressPct}%` }} />
               </div>
@@ -1893,7 +1894,7 @@ export function GamePage({
               {DHUNGRO_REWARDS.map((reward) => {
                 const canBuy = walletLoaded && saved.points >= reward.pointsCost;
                 const pct = Math.min(100, Math.round((saved.points / reward.pointsCost) * 100));
-                const needed = Math.max(0, reward.pointsCost - saved.points);
+                const needed = roundPoints(Math.max(0, reward.pointsCost - saved.points));
                 return (
                   <article key={reward.id} className={`reward-card ${canBuy ? "unlocked" : ""}`}>
                     <div className="reward-card-media">
@@ -1916,7 +1917,7 @@ export function GamePage({
                             ? "Syncing server balance…"
                             : canBuy
                               ? "Unlocked · Ready to redeem"
-                              : `Need ${needed.toLocaleString()} more pts`}
+                              : `Need ${formatPoints(needed)} more pts`}
                         </span>
                         <button
                           type="button"
@@ -2001,7 +2002,7 @@ export function GamePage({
                       <span className="game-history-place">{String(index + 1).padStart(2, "0")}</span>
                       <span className="history-rank-pill" data-rank={run.rank}>{run.rank}</span>
                       <span className="history-main-col">
-                        <b>+{run.score.toLocaleString()} pts</b>
+                        <b>+{formatPoints(run.score, true)} pts</b>
                         <small>
                           Survived {run.durationSec}s · LV.{run.tierReached} {tierLabel(run.tierReached)} · Max ×{run.maxCombo} combo · {run.puffsCaught} puffs · {run.grazes} grazes
                         </small>
@@ -2069,12 +2070,12 @@ export function GamePage({
               </ol>
             ) : (
               <p className="game-empty-history">
-                No Dhungro redeemed yet. Earn 1,000+ points and unlock your first Snack Bag in the store!
+                No Dhungro redeemed yet. Earn 250+ points and unlock your first Snack Bag in the store!
               </p>
             )}
 
             <div className="game-history-footer">
-              <span><Coins size={14} /> {saved.points.toLocaleString()} spendable · {saved.lifetimePoints.toLocaleString()} lifetime pts</span>
+              <span><Coins size={14} /> {formatPoints(saved.points)} spendable · {formatPoints(saved.lifetimePoints)} lifetime pts</span>
               <span><Sparkles size={14} /> Best combo: ×{saved.bestCombo || 0} · Longest survival: {saved.bestTime || 0}s</span>
             </div>
           </div>
@@ -2091,9 +2092,9 @@ export function GamePage({
               Spend <b>{pendingReward.pointsCost.toLocaleString()} points</b> to unlock a voucher for <b>{pendingReward.name}</b>.
             </p>
             <div className="arcade-modal-summary">
-              <div><span>Current Balance</span><b>{saved.points.toLocaleString()} pts</b></div>
-              <div><span>Cost</span><b className="cost-highlight">−{pendingReward.pointsCost.toLocaleString()} pts</b></div>
-              <div><span>Remaining After</span><b>{(saved.points - pendingReward.pointsCost).toLocaleString()} pts</b></div>
+              <div><span>Current Balance</span><b>{formatPoints(saved.points)} pts</b></div>
+              <div><span>Cost</span><b className="cost-highlight">−{formatPoints(pendingReward.pointsCost)} pts</b></div>
+              <div><span>Remaining After</span><b>{formatPoints(roundPoints(saved.points - pendingReward.pointsCost))} pts</b></div>
             </div>
             {redeemError && (
               <p className="mt-3 rounded-xl border border-red-400/50 bg-red-500/20 px-3 py-2 text-xs text-red-100" role="alert">
