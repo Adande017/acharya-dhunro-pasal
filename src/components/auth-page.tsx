@@ -367,7 +367,7 @@ export function AuthPage({
 
         <div id="welcome" className="relative z-10 mt-10 hidden max-w-lg sm:mt-12 sm:block lg:mb-8">
           <p className="text-xs font-medium tracking-[0.18em] text-white/75 uppercase">
-            Small-batch · Kathmandu, Nepal
+            Pre-Order Small-Batch · {SHOP.city}, {SHOP.country}
           </p>
           <h1 className="mt-4 font-display text-4xl leading-[1.08] font-medium tracking-tight md:text-5xl lg:text-6xl">
             A little crunch,

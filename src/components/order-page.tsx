@@ -12,6 +12,7 @@ import {
   QrCode,
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/availability-badge";
+import { DeliveryQrCard } from "@/components/delivery-qr-card";
 import type { OrderClaimPayload } from "@/components/game-page";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,6 +49,9 @@ type CustomerOrderReceipt = {
   quantity: number;
   status?: "pending" | "confirmed" | "cancelled";
   created_at: string;
+  delivery_qr_token?: string | null;
+  delivery_qr_payload?: string | null;
+  delivery_qr_hint?: string | null;
   deduplicated?: boolean;
 };
 
@@ -359,12 +363,15 @@ export function OrderPage({
           {/* Left Column: Contact & How it works */}
           <div className="space-y-6">
             <div>
-              <p className="text-xs font-medium tracking-[0.18em] text-muted uppercase">Order Dhungro</p>
+              <p className="text-xs font-medium tracking-[0.18em] text-primary uppercase">
+                Pre-Order Only · {SHOP.city}
+              </p>
               <h1 className="mt-2 font-display text-3xl font-medium tracking-tight sm:text-4xl">
-                Tell us the pack. We’ll confirm on the call.
+                Reserve your batch. We puff it fresh and call you.
               </h1>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-muted sm:text-base">
-                Send your pack choice below, message us on WhatsApp, or call directly. Wait for our
+                We are currently taking pre-orders only from {SHOP.city}, delivering within minutes
+                inside Chitwan once your batch is ready. Send your pack below and wait for our
                 confirmation call before scanning the {SHOP.payNetwork} QR to pay {SHOP.payName}.
               </p>
             </div>
@@ -406,11 +413,11 @@ export function OrderPage({
                 </li>
                 <li className="flex gap-2.5">
                   <span className="inline-grid size-5 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">2</span>
-                  <span>Reserve online or send your order straight to WhatsApp.</span>
+                  <span>Submit your pre-order online or send it straight to WhatsApp.</span>
                 </li>
                 <li className="flex gap-2.5">
                   <span className="inline-grid size-5 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">3</span>
-                  <span>We call to confirm delivery/pickup, then you scan Global IME to pay.</span>
+                  <span>We call to confirm your fresh batch, then deliver within minutes inside Chitwan (or arrange pickup in {SHOP.city}) before you pay.</span>
                 </li>
               </ol>
             </div>
@@ -620,6 +627,13 @@ export function OrderPage({
                 <p className="mt-2 text-xs leading-relaxed">
                   We’ll call you to confirm fulfillment and reserve your stock. No payment was collected online.
                 </p>
+                {orderReceipt.delivery_qr_payload && (
+                  <DeliveryQrCard
+                    payload={orderReceipt.delivery_qr_payload}
+                    secretCode={orderReceipt.delivery_qr_token ?? undefined}
+                    orderId={orderReceipt.order_id}
+                  />
+                )}
               </div>
             )}
 

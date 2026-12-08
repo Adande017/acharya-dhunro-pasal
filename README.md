@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/brand/acharya-dhunro-pasal-logo.png" alt="Acharya Dhunro Pasal Logo" width="88" />
   <h1>Acharya Dhunro Pasal</h1>
-  <p><strong>Handmade Corn Puff Pipes (Dhungro) from Traditional Maize · Kathmandu, Nepal</strong></p>
+  <p><strong>Handmade Corn Puff Pipes (Dhungro) from Traditional Maize · Pre-Order Only · Bharatpur-15, Mangalpur, Nepal</strong></p>
 
   <p>
     <a href="https://adande017.github.io/acharya-dhunro-pasal/"><strong>Live Website</strong></a> ·
@@ -40,4 +40,4 @@ Get the official **Acharya Dhunro Pasal** Android app (`v1.4`) for fast ordering
 
 - **Phone / WhatsApp:** +977 984-5044572
 - **Email:** roms7291@gmail.com
-- **Location:** Kathmandu, Nepal
+- **Location:** Bharatpur-15, Mangalpur, Nepal (Pre-Order Only)

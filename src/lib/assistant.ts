@@ -114,7 +114,7 @@ export function generateLocalAssistantReply(
       ? `यस विषयमा सिधै हाम्रो टिमसँग कुरा गर्नु उत्तम हुन्छ। तलको फर्म भरेर तपाईंको मनपर्ने मिति र समयमा Appointment / Callback फिक्स गर्नुहोस्, वा सिधै ${SHOP.phoneDisplay} मा कल गर्नुहोस्।`
       : roman
         ? `Yo kura ko lagi sidhai hamro team sanga kura garnu best huncha. Tala ko form bharepachi tapai ko time ma Appointment / Callback fix huncha, wa sidhai ${SHOP.phoneDisplay} ma call garna saknuhuncha.`
-        : `A real person from our Kathmandu shop should help you with this directly. Book a quick callback or in-person appointment below, or call ${SHOP.phoneDisplay}.`;
+        : `A real person from our ${SHOP.city} shop should help you with this directly. Book a quick callback or in-person appointment below, or call ${SHOP.phoneDisplay}.`;
     return {
       text: reply,
       openAppointment: true,
@@ -164,10 +164,10 @@ export function generateLocalAssistantReply(
   // 4. Packs, Maize, Ingredients, Wholesale info
   if (/(pack|snack|party|bulk|wholesale|kirana|maize|corn|dhungro|dhunro|प्याक|ढुंग्रो|मकै|होलसेल)/i.test(lower)) {
     const reply = nepali
-      ? `हामी काठमाडौंमा परम्परागत मकैबाट ३ साइजमा ढुंग्रो बनाउँछौं: Snack bag (घर/खाजाको लागि), Party pack (जन्मदिन/पूजाको लागि), र Bulk order (किराना पसल वा कार्यक्रमको लागि)।`
+      ? `हामी भरतपुर-१५, मंगलपुरमा परम्परागत मकैबाट प्रि-अर्डरमा ३ साइजका ढुंग्रो बनाउँछौं: Snack bag (घर/खाजाको लागि), Party pack (जन्मदिन/पूजाको लागि), र Bulk order (किराना पसल वा कार्यक्रमको लागि)।`
       : roman
-        ? `Hami Kathmandu ma traditional makai bata 3 size ma Dhungro banauchau: Snack bag (ghar ra khaja ko lagi), Party pack (birthday/puja ko lagi), ra Bulk order (kirana pasal ra events ko lagi).`
-        : `We puff traditional non-hybrid maize in Kathmandu in three sizes: Snack bag (home and teatime), Party pack (birthdays, puja, and gatherings), and Bulk order (wholesale sacks for kirana shops and events).`;
+        ? `Hami Bharatpur-15, Mangalpur ma traditional makai bata aile pre-order ma 3 size ma Dhungro banauchau: Snack bag (ghar ra khaja ko lagi), Party pack (birthday/puja ko lagi), ra Bulk order (kirana pasal ra events ko lagi).`
+        : `We puff traditional non-hybrid maize on pre-order in ${SHOP.city} in three sizes: Snack bag (home and teatime), Party pack (birthdays, puja, and gatherings), and Bulk order (wholesale sacks for kirana shops and events).`;
     return {
       text: reply,
       actions: [
@@ -180,12 +180,12 @@ export function generateLocalAssistantReply(
   }
 
   // 5. Ordering & Delivery / Location
-  if (/(order|deliver|delivery|pickup|location|kathmandu|where|address|अर्डर|डेलिभरी|कहाँ|ठेगाना)/i.test(lower)) {
+  if (/(order|pre-?order|deliver|delivery|pickup|location|bharatpur|mangalpur|chitwan|kathmandu|where|address|reach|area|अर्डर|प्रि-अर्डर|डेलिभरी|कहाँ|ठेगाना|भरतपुर|मंगलपुर|चितवन)/i.test(lower)) {
     const reply = nepali
-      ? `तपाईं Order पेजबाट १ मिनेटमा अर्डर पठाउन सक्नुहुन्छ, वा ${SHOP.phoneDisplay} मा फोन/WhatsApp गर्न सक्नुहुन्छ। अर्डर पठाएपछि हामी काठमाडौंमा पिकअप वा डेलिभरीको समय फोनमै मिलाउँछौं।`
+      ? `हाम्रो पसल भरतपुर-१५, मंगलपुरमा छ र अहिले चितवनभित्रै प्रि-अर्डर मात्र लिइरहेका छौं। ब्याच तयार हुनासाथ मिनेटमै डेलिभरी गर्छौं। Pre-Order पेजबाट अर्डर पठाउनुहोस् वा ${SHOP.phoneDisplay} मा फोन गर्नुहोस्।`
       : roman
-        ? `Tapai Order page bata 1 minute ma order pathauna saknuhuncha, wa ${SHOP.phoneDisplay} ma call/WhatsApp garna saknuhuncha. Order aayepachi hami Kathmandu pickup wa delivery phone ma milauchau.`
-        : `You can submit an order in under a minute on the Order page, message us on WhatsApp, or call ${SHOP.phoneDisplay}. We operate in Kathmandu and arrange pickup or local delivery during our confirmation call.`;
+        ? `Hamro pasal Bharatpur-15, Mangalpur ma cha ra aile hamro reach Chitwan bhitra matra (pre-order only) ho. Batch ready bhayepachi within minutes delivery garchau. Pre-Order page bata pathaunu wa ${SHOP.phoneDisplay} ma call garnu.`
+        : `Our pasal is in ${SHOP.city}, and right now we serve inside Chitwan on pre-order only, delivering within minutes once your fresh batch is ready. Submit your pre-order on the Pre-Order page or call ${SHOP.phoneDisplay}.`;
     return {
       text: reply,
       actions: [
@@ -224,7 +224,7 @@ export function generateLocalAssistantReply(
   if (/^(?:(?:hi|hello|hey|namaste|namaskar)\b|(?:नमस्ते|नमस्कार)(?:$|[\s!.,?।]))/i.test(lower)) {
     const reply = nepali
       ? `नमस्ते! म ${SHOP.name} को सहयोगी हुँ। ढुंग्रो प्याक, स्टक, अर्डर, पेमेन्ट वा सिधै मान्छेसँग Appointment फिक्स गर्ने बारे जे सोध्नु छ भन्नुहोस्।`
-      : `Namaste! Welcome to ${SHOP.name} in Kathmandu. Ask about our Dhungro packs, live stock, ordering, or book a callback with our team anytime.`;
+      : `Namaste! Welcome to ${SHOP.name} in ${SHOP.city}. We currently take pre-orders only for fresh batches. Ask about our Dhungro packs, pre-ordering, or book a callback with our team anytime.`;
     return {
       text: reply,
       actions: [

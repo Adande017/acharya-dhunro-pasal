@@ -181,7 +181,109 @@ export type Database = {
           product_id: string;
           quantity: number;
           status?: "pending" | "confirmed" | "cancelled";
+          delivery_status?: "unassigned" | "assigned" | "picked_up" | "en_route" | "delivered" | "cancelled";
+          delivery_qr_hint?: string | null;
           created_by: string | null;
+          created_at: string;
+        },
+        never,
+        never
+      >;
+      rider_profiles: Table<
+        {
+          user_id: string;
+          full_name: string;
+          phone: string;
+          vehicle_type: "motorbike" | "scooter" | "bicycle" | "van" | "on_foot";
+          vehicle_plate: string;
+          license_ref?: string;
+          emergency_contact_name: string;
+          emergency_contact_phone: string;
+          active: boolean;
+          on_duty: boolean;
+          total_deliveries?: number;
+          avg_accept_sec?: number | null;
+          avg_delivery_sec?: number | null;
+          last_lat: number | null;
+          last_lng: number | null;
+          last_speed_kmh: number | null;
+          last_battery_pct: number | null;
+          last_telemetry_at: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        never,
+        never
+      >;
+      rider_applications: Table<
+        {
+          id: string;
+          user_id: string;
+          email: string;
+          full_name: string;
+          phone: string;
+          vehicle_type: "motorbike" | "scooter" | "bicycle" | "van" | "on_foot";
+          vehicle_plate: string;
+          license_ref: string;
+          emergency_contact_name: string;
+          emergency_contact_phone: string;
+          status: "pending" | "approved" | "rejected";
+          review_note: string;
+          reviewed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        never,
+        never
+      >;
+      delivery_assignments: Table<
+        {
+          id: string;
+          order_id: string;
+          rider_id: string;
+          status: "assigned" | "picked_up" | "en_route" | "delivered" | "cancelled";
+          handoff_code_hint: string;
+          failed_qr_attempts: number;
+          notes: string;
+          picked_up_at: string | null;
+          delivered_at: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        never,
+        never
+      >;
+      delivery_verification_proofs: Table<
+        {
+          id: string;
+          assignment_id: string;
+          order_id: string;
+          rider_id: string;
+          customer_name_confirmed: string;
+          delivery_lat: number;
+          delivery_lng: number;
+          proof_digest_sha256: string;
+          created_at: string;
+        },
+        never,
+        never
+      >;
+      rider_safety_alerts: Table<
+        {
+          id: string;
+          rider_id: string;
+          assignment_id: string | null;
+          alert_type: "sos_manual" | "crash_detected" | "hard_brake" | "low_battery" | "sensor_offline";
+          severity: "warning" | "critical";
+          lat: number | null;
+          lng: number | null;
+          speed_kmh: number | null;
+          g_force: number | null;
+          battery_pct: number | null;
+          message: string;
+          status: "open" | "acknowledged" | "resolved" | "false_alarm";
+          ack_response_sec?: number | null;
+          resolve_response_sec?: number | null;
           created_at: string;
         },
         never,
@@ -336,6 +438,9 @@ export type Database = {
           quantity: number;
           status?: "pending" | "confirmed" | "cancelled";
           created_at: string;
+          delivery_qr_token?: string | null;
+          delivery_qr_payload?: string | null;
+          delivery_qr_hint?: string | null;
           deduplicated?: boolean;
         };
       };
@@ -463,6 +568,81 @@ export type Database = {
           appointment_id: string;
           status: "confirmed" | "completed" | "cancelled";
           handled_at: string;
+        };
+      };
+      approve_rider_by_email: {
+        Args: {
+          p_email: string;
+          p_full_name: string;
+          p_phone: string;
+          p_vehicle_type?: string;
+          p_vehicle_plate?: string;
+          p_emergency_contact_name?: string;
+          p_emergency_contact_phone?: string;
+        };
+        Returns: {
+          user_id: string;
+          full_name: string;
+          phone: string;
+          vehicle_type: string;
+          active: boolean;
+        };
+      };
+      assign_order_to_rider: {
+        Args: {
+          p_order_id: string;
+          p_rider_user_id: string;
+          p_notes?: string;
+          p_regenerate_qr?: boolean;
+        };
+        Returns: {
+          assignment_id: string;
+          order_id: string;
+          rider_id: string;
+          status: string;
+          handoff_code_hint: string;
+          delivery_qr_token: string | null;
+          delivery_qr_payload: string | null;
+        };
+      };
+      resolve_rider_safety_alert: {
+        Args: {
+          p_alert_id: string;
+          p_status?: "acknowledged" | "resolved" | "false_alarm";
+        };
+        Returns: {
+          alert_id: string;
+          status: string;
+          ack_response_sec?: number | null;
+          resolve_response_sec?: number | null;
+        };
+      };
+      submit_rider_application: {
+        Args: {
+          p_full_name: string;
+          p_phone: string;
+          p_vehicle_type?: string;
+          p_vehicle_plate?: string;
+          p_license_ref?: string;
+          p_emergency_contact_name: string;
+          p_emergency_contact_phone: string;
+        };
+        Returns: {
+          application_id: string;
+          status: "pending" | "approved" | "rejected";
+          created_at: string;
+        };
+      };
+      review_rider_application: {
+        Args: {
+          p_application_id: string;
+          p_approve: boolean;
+          p_review_note?: string;
+        };
+        Returns: {
+          application_id: string;
+          user_id: string;
+          status: string;
         };
       };
     };

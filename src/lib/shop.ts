@@ -2,7 +2,7 @@ export const SHOP = {
   name: "Acharya Dhunro Pasal",
   product: "Corn Puff Pipes",
   tagline: "Pipe-shaped puffs from traditional maize.",
-  city: "Kathmandu",
+  city: "Bharatpur-15, Mangalpur",
   country: "Nepal",
   phoneTel: "+9779845044572",
   phoneDisplay: "+977 984-5044572",

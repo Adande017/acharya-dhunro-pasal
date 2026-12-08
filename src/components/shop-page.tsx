@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
+  Bike,
   BookOpen,
   Check,
   ChevronDown,
@@ -13,8 +14,10 @@ import {
   Package,
   Phone,
   QrCode,
+  ShieldCheck,
   ShoppingBag,
   Smartphone,
+  Timer,
   UserRound,
   Users,
 } from "lucide-react";
@@ -53,20 +56,28 @@ import { cn } from "@/lib/utils";
 
 const BUYER_FAQS = [
   {
-    q: "Do I have to pay online when I place an order?",
-    a: "No. Your order stays pending until we call you to confirm stock and pickup or delivery. You only pay after that confirmation via Global IME QR or in person.",
+    q: "Where do you deliver and how fast?",
+    a: "Right now we deliver inside Chitwan from our Bharatpur-15, Mangalpur pasal. Once your pre-order batch is ready and confirmed by phone, our rider delivers within minutes.",
   },
   {
-    q: "Can kirana shops or events order in bulk?",
-    a: "Yes. Pick Bulk order on the order page or call +977 984-5044572 directly for wholesale sack quantities and Kathmandu delivery details.",
+    q: "Are you taking walk-in orders or pre-orders right now?",
+    a: "Right now we take pre-orders only while we stabilize our fresh batch schedule in Bharatpur-15, Mangalpur. Reserve your pack online, and we call you once your batch is ready for pickup or within-minutes Chitwan delivery.",
+  },
+  {
+    q: "Do I have to pay online when I place a pre-order?",
+    a: "No. Your pre-order stays pending until we call you to confirm batch timing and pickup or delivery. You only pay after that confirmation via Global IME QR or in person.",
+  },
+  {
+    q: "Can kirana shops or events pre-order in bulk?",
+    a: "Yes. Pick Bulk order on the pre-order page or call +977 984-5044572 directly for wholesale sack quantities and Bharatpur-15, Mangalpur pickup or local delivery details.",
   },
   {
     q: "What maize do you use?",
-    a: "We use traditional non-hybrid local maize and puff it in small batches in Kathmandu so every bag stays light and crisp.",
+    a: "We use traditional non-hybrid local maize and puff it in small fresh batches in Bharatpur-15, Mangalpur so every bag stays light and crisp.",
   },
   {
     q: "How do Dhunro Inferno vouchers work?",
-    a: "Sign in with Google or email before playing so your points save to your account. Once you reach a reward tier, redeem a single-use shop voucher and share the code when ordering.",
+    a: "Sign in with Google or email before playing so your points save to your account. Once you reach a reward tier, redeem a single-use shop voucher and share the code when pre-ordering.",
   },
 ] as const;
 
@@ -90,6 +101,7 @@ export function ShopPage({
   onCommunity,
   onGames,
   onDownload,
+  onRider,
   onOrder,
   onSignOut,
   onInventory,
@@ -103,6 +115,7 @@ export function ShopPage({
   onCommunity?: () => void;
   onGames?: () => void;
   onDownload?: () => void;
+  onRider?: () => void;
   onOrder: (pack?: PackId) => void;
   onSignOut?: () => void;
   onInventory?: () => void;
@@ -156,7 +169,7 @@ export function ShopPage({
               onClick={() => onOrder()}
               className="whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-muted transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
             >
-              Order
+              Pre-Order
             </button>
             {onGames && (
               <button
@@ -170,6 +183,16 @@ export function ShopPage({
                     {arcadePoints.toLocaleString()}
                   </span>
                 )}
+              </button>
+            )}
+            {onRider && (
+              <button
+                type="button"
+                onClick={onRider}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-primary transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
+              >
+                <Bike className="size-3.5" />
+                <span>Riders</span>
               </button>
             )}
             {onDownload && (
@@ -202,7 +225,7 @@ export function ShopPage({
               className="hidden h-9 px-4 sm:inline-flex"
               onClick={() => onOrder()}
             >
-              Order
+              Pre-Order
             </Button>
 
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -295,6 +318,16 @@ export function ShopPage({
                       <span>Pasal Community</span>
                     </button>
                   )}
+                  {onRider && (
+                    <button
+                      type="button"
+                      onClick={() => runAndClose(onRider)}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg"
+                    >
+                      <Bike className="size-4 text-muted" />
+                      <span>Rider Portal &amp; SLAs</span>
+                    </button>
+                  )}
                 </div>
 
                 <Separator />
@@ -383,21 +416,21 @@ export function ShopPage({
         )}
 
         {/* Section 1: Hero */}
-        <section className="mx-auto max-w-6xl px-4 pt-12 pb-12 sm:px-6 sm:pt-20 sm:pb-16">
+        <section className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-6 sm:pt-12 sm:pb-14">
           <div className="mx-auto max-w-3xl text-center">
             <p className="rise-in text-xs font-semibold tracking-[0.14em] text-primary uppercase">
-              {SHOP.city}, {SHOP.country}
+              Pre-Order Only · {SHOP.city}
             </p>
-            <h1 className="apple-display rise-in-2 mt-3.5 font-medium text-fg">
-              Handmade Corn Puff Pipes from local maize.
+            <h1 className="apple-display rise-in-2 mt-3 font-medium text-fg">
+              Hollow, golden, and gone before the chiya cools.
             </h1>
-            <p className="rise-in-3 mx-auto mt-5 max-w-[50ch] text-base leading-relaxed text-muted sm:text-[1.125rem]">
-              We puff traditional non-hybrid maize in small batches at our Kathmandu pasal. Order a
-              bag for afternoon tea, a pack for family gatherings, or sacks for your shop.
+            <p className="rise-in-3 mx-auto mt-4 max-w-[52ch] text-base leading-relaxed text-muted sm:text-[1.125rem]">
+              Puffed fresh on pre-order from traditional local maize in {SHOP.city}. Delivered
+              within minutes inside Chitwan, and you pay only after we call.
             </p>
 
             {/* Primary Actions */}
-            <div className="rise-in-4 mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="rise-in-4 mt-6 flex flex-wrap items-center justify-center gap-3">
               <Button
                 type="button"
                 variant="walnut"
@@ -405,7 +438,7 @@ export function ShopPage({
                 className="px-7"
                 onClick={() => onOrder()}
               >
-                <span>Order Dhungro</span>
+                <span>Pre-Order Dhungro</span>
                 <ArrowRight />
               </Button>
               {onProducts && (
@@ -422,24 +455,24 @@ export function ShopPage({
             </div>
 
             {/* Quiet Zero-Risk Ordering Trust Bar (CRO) */}
-            <ul className="rise-in-4 mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted">
+            <ul className="rise-in-4 mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted">
               <li className="inline-flex items-center gap-1.5">
                 <Check className="size-3.5 text-primary" />
-                <span>No upfront online payment</span>
+                <span>Pre-order batches only</span>
               </li>
               <li className="inline-flex items-center gap-1.5">
                 <Check className="size-3.5 text-primary" />
-                <span>Confirmed by phone first</span>
+                <span>Pay after phone confirmation</span>
               </li>
               <li className="inline-flex items-center gap-1.5">
                 <Check className="size-3.5 text-primary" />
-                <span>Kathmandu pickup &amp; delivery</span>
+                <span>Inside Chitwan · within-minutes delivery</span>
               </li>
             </ul>
           </div>
 
           {/* Product Photo Frame */}
-          <figure className="rise-in-4 mx-auto mt-10 max-w-5xl sm:mt-14">
+          <figure className="rise-in-4 mx-auto mt-7 max-w-5xl sm:mt-9">
             <div className="relative overflow-hidden rounded-[28px] bg-surface shadow-[var(--shadow-elevated)] sm:rounded-[34px]">
               <img
                 src={asset("product/basket-bright.jpg")}
@@ -452,10 +485,10 @@ export function ShopPage({
               <figcaption className="apple-eased-scrim pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 px-6 pt-20 pb-6 text-white sm:px-8 sm:pb-7">
                 <div className="text-left">
                   <p className="text-[0.6875rem] font-semibold tracking-[0.12em] text-white/75 uppercase">
-                    Traditional Maize
+                    Fresh Batch · Non-Hybrid Maize
                   </p>
                   <p className="mt-0.5 font-display text-lg font-medium tracking-[-0.015em] sm:text-xl">
-                    Puffed fresh in small batches in {SHOP.city}.
+                    Hot off the puffer in {SHOP.city}.
                   </p>
                 </div>
                 <span className="inline-flex items-center rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md">
@@ -474,13 +507,13 @@ export function ShopPage({
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
             <div>
               <p className="text-xs font-semibold tracking-[0.14em] text-subtle uppercase">
-                Packs we make
+                Pick your crunch
               </p>
               <h2
                 id="collection-heading"
                 className="apple-heading mt-1.5 text-3xl font-medium text-fg sm:text-[2.25rem]"
               >
-                Pick a size for home or shop.
+                One bag for tea, or sacks for your whole tol.
               </h2>
             </div>
             {onProducts && (
@@ -543,14 +576,14 @@ export function ShopPage({
         {/* Section 2.5: Remotion-ready Pasal Video Reel Showcase */}
         <VideoReelSection onOrder={onOrder} />
 
-        {/* Section 3: Arcade & Android App */}
+        {/* Section 3: Arcade, Android App & Rider Fleet */}
         <section className="mx-auto max-w-6xl px-4 pt-4 pb-12 sm:px-6 sm:pb-16">
           <div className="mb-8">
             <p className="text-xs font-semibold tracking-[0.14em] text-subtle uppercase">
-              Game &amp; Phone App
+              Play · Install · Deliver
             </p>
             <h2 className="apple-heading mt-1.5 text-3xl font-medium text-fg sm:text-[2.25rem]">
-              Play Dhunro Inferno or install our Android app.
+              Win Dhungro vouchers, order in one tap, or ride with us.
             </h2>
           </div>
 
@@ -612,8 +645,8 @@ export function ShopPage({
                     {SHOP.name} for Android
                   </span>
                   <span className="mt-2.5 block max-w-[44ch] text-sm leading-relaxed text-muted">
-                    Download our signed APK to order Dhungro, play Dhunro Inferno, and open your
-                    account right from your phone.
+                    Skip the browser. Order fresh batches, play Dhunro Inferno, and keep your order
+                    QR receipt on your phone.
                   </span>
                 </span>
 
@@ -624,6 +657,94 @@ export function ShopPage({
               </button>
             )}
           </div>
+
+          {onRider && (
+            <div className="mt-6 rounded-[28px] bg-surface p-6 shadow-[var(--shadow-border)] sm:p-9">
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-center">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                      <Bike className="size-5" />
+                    </span>
+                    <span className="rounded-full bg-emerald-100 px-3 py-1 text-[0.7rem] font-semibold tracking-[0.06em] text-emerald-900 uppercase">
+                      Safety-First Delivery Fleet
+                    </span>
+                    <span className="rounded-full bg-surface-muted px-3 py-1 text-[0.7rem] font-semibold text-fg">
+                      Rider Registration Open
+                    </span>
+                  </div>
+                  <h3 className="apple-heading mt-4 text-2xl font-medium text-fg sm:text-3xl">
+                    Ride for {SHOP.name}.
+                  </h3>
+                  <p className="mt-2.5 max-w-[54ch] text-sm leading-relaxed text-muted">
+                    Deliver fresh batches within minutes across Chitwan from {SHOP.city} with live
+                    crash-alert sensors, QR-verified handoffs, and clear response-time targets.
+                  </p>
+
+                  <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-2xl bg-bg p-3.5">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                        <ShieldCheck className="size-4 text-emerald-700" />
+                        Safety Sensors
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        GPS, &gt;3.2G crash check (15s auto-SOS) &amp; 1-tap dispatch alert.
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-bg p-3.5">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                        <QrCode className="size-4 text-primary" />
+                        Compulsory QR Proof
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        Order QR scan + customer agreement signature + photo proof.
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-bg p-3.5">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                        <Timer className="size-4 text-sky-700" />
+                        Measured SLAs
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        ≤60s accept, ≤15m pickup, ≤35m delivery tracked server-side.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3 rounded-2xl bg-bg p-5 shadow-[var(--shadow-border)]">
+                  <p className="text-xs font-semibold tracking-[0.12em] text-subtle uppercase">
+                    Become a verified rider
+                  </p>
+                  <p className="text-sm font-medium text-fg">
+                    Create your rider account, submit your vehicle &amp; emergency contact, and get
+                    approved by shop dispatch.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="walnut"
+                    size="lg"
+                    className="w-full"
+                    onClick={onRider}
+                  >
+                    <Bike className="size-4" />
+                    <span>Register as Rider</span>
+                    <ArrowRight className="size-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={onRider}
+                  >
+                    <span>Rider Portal, Status &amp; SLAs</span>
+                    <ArrowUpRight className="size-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Section 4: Common Questions & Direct Order Conversion Strip (CRO) */}
@@ -640,15 +761,16 @@ export function ShopPage({
                 id="faq-heading"
                 className="apple-heading mt-1.5 text-2xl font-medium text-fg sm:text-3xl"
               >
-                Order in under a minute.
+                Pre-order in under a minute.
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-muted">
-                Pick a pack online, send a message on WhatsApp, or call our Kathmandu number
-                directly. We confirm availability before you pay anything.
+                We are currently taking pre-orders only from our {SHOP.city} pasal, with
+                within-minutes delivery inside Chitwan once your batch is ready. We confirm on the
+                call before you pay anything.
               </p>
               <div className="mt-6 flex flex-wrap gap-2.5">
                 <Button type="button" variant="walnut" onClick={() => onOrder()}>
-                  <span>Order online</span>
+                  <span>Pre-order online</span>
                   <ArrowRight className="size-4" />
                 </Button>
                 <Button asChild variant="outline">
@@ -711,6 +833,11 @@ export function ShopPage({
                 Arcade
               </button>
             )}
+            {onRider && (
+              <button type="button" className="font-medium text-primary hover:underline underline-offset-4" onClick={onRider}>
+                Rider Portal
+              </button>
+            )}
             {onDownload && (
               <button type="button" className="hover:text-fg" onClick={onDownload}>
                 Android App
@@ -740,27 +867,39 @@ export function ShopPage({
       {/* Floating Translucent Apple-Style Mobile Dock */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
         <div className="apple-dock pointer-events-auto flex items-center gap-1.5 rounded-full p-1.5">
-          <Button type="button" variant="walnut" size="sm" className="h-9 px-4" onClick={() => onOrder()}>
+          <Button type="button" variant="walnut" size="sm" className="h-9 px-3.5" onClick={() => onOrder()}>
             <ShoppingBag className="size-3.5" />
-            <span>Order</span>
+            <span>Pre-Order</span>
           </Button>
           {onGames && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="h-9 rounded-full px-3.5 text-fg"
+              className="h-9 rounded-full px-3 text-fg"
               onClick={onGames}
             >
               <Gamepad2 className="size-3.5 text-primary" />
               <span>Arcade</span>
             </Button>
           )}
+          {onRider && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-9 rounded-full px-3 text-fg"
+              onClick={onRider}
+            >
+              <Bike className="size-3.5 text-primary" />
+              <span>Riders</span>
+            </Button>
+          )}
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-9 rounded-full px-3.5 text-fg"
+            className="h-9 rounded-full px-3 text-fg"
             onClick={() => setMenuOpen(true)}
           >
             <Menu className="size-3.5" />

@@ -8,6 +8,7 @@ import { GamePage, type OrderClaimPayload } from "./components/game-page";
 import { OrderPage } from "./components/order-page";
 import { PasalAssistant } from "./components/pasal-assistant";
 import { ProductsPage } from "./components/products-page";
+import { RiderPortalPage } from "./components/rider-portal-page";
 import { ShopPage } from "./components/shop-page";
 import { ARCADE_UPDATE_EVENT, readArcadeState } from "./lib/arcade";
 import { SHOP, type PackId } from "./lib/shop";
@@ -49,6 +50,7 @@ export default function App() {
   const [showOrder, setShowOrder] = useState(() => window.location.hash === "#order");
   const [showDownload, setShowDownload] = useState(() => window.location.hash === "#download");
   const [showGames, setShowGames] = useState(() => window.location.hash === "#games");
+  const [showRider, setShowRider] = useState(() => window.location.hash === "#rider");
   const [selectedPack, setSelectedPack] = useState<PackId>("snack");
   const [claimedOrder, setClaimedOrder] = useState<OrderClaimPayload | null>(null);
   const [arcadePoints, setArcadePoints] = useState(() => readArcadeState().points);
@@ -300,6 +302,7 @@ export default function App() {
       setShowOrder(window.location.hash === "#order");
       setShowDownload(window.location.hash === "#download");
       setShowGames(window.location.hash === "#games");
+      setShowRider(window.location.hash === "#rider");
       setShowCommunity(window.location.hash === "#community");
       setShowAuth(window.location.hash === "#account" || window.location.hash === "#login");
     }
@@ -309,7 +312,7 @@ export default function App() {
   }, []);
 
   function navigateTo(
-    page: "shop" | "community" | "products" | "about" | "inventory" | "games" | "order" | "download" | "account",
+    page: "shop" | "community" | "products" | "about" | "inventory" | "games" | "order" | "download" | "rider" | "account",
   ) {
     const hash =
       page === "games"
@@ -318,17 +321,19 @@ export default function App() {
           ? "#order"
           : page === "download"
             ? "#download"
-            : page === "community"
-              ? "#community"
-              : page === "inventory"
-                ? "#inventory"
-                : page === "products"
-                  ? "#products"
-                  : page === "about"
-                    ? "#about"
-                    : page === "account"
-                      ? "#account"
-                      : "#top";
+            : page === "rider"
+              ? "#rider"
+              : page === "community"
+                ? "#community"
+                : page === "inventory"
+                  ? "#inventory"
+                  : page === "products"
+                    ? "#products"
+                    : page === "about"
+                      ? "#about"
+                      : page === "account"
+                        ? "#account"
+                        : "#top";
     if (window.location.hash !== hash) {
       window.history.pushState(null, "", hash);
     }
@@ -339,6 +344,7 @@ export default function App() {
     setShowOrder(page === "order");
     setShowDownload(page === "download");
     setShowGames(page === "games");
+    setShowRider(page === "rider");
     setShowAuth(page === "account");
     window.scrollTo(0, 0);
   }
@@ -459,6 +465,19 @@ export default function App() {
     );
   }
 
+  if (showRider) {
+    return (
+      <>
+        <RiderPortalPage
+          user={user}
+          onHome={() => navigateTo("shop")}
+          onSignOut={user ? signOut : undefined}
+        />
+        {assistantOverlay}
+      </>
+    );
+  }
+
   if (showOrder) {
     return (
       <>
@@ -564,6 +583,7 @@ export default function App() {
           onOrder={openOrder}
           onDownload={() => navigateTo("download")}
           onGames={() => navigateTo("games")}
+          onRider={() => navigateTo("rider")}
           onProducts={() => navigateTo("products")}
           onAbout={() => navigateTo("about")}
           onCommunity={() => navigateTo("community")}
@@ -638,6 +658,7 @@ export default function App() {
         onOrder={openOrder}
         onDownload={() => navigateTo("download")}
         onGames={() => navigateTo("games")}
+        onRider={() => navigateTo("rider")}
         onProducts={() => navigateTo("products")}
         onAbout={() => navigateTo("about")}
         onCommunity={user ? () => navigateTo("community") : undefined}

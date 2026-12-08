@@ -5,9 +5,9 @@ import { asset, SHOP, telHref } from "@/lib/shop";
 const DETAILS = [
   {
     category: "Our pasal",
-    title: "Made in Kathmandu for teatime.",
+    title: "Made in Bharatpur-15, Mangalpur for teatime.",
     description:
-      "Acharya Dhunro Pasal makes Corn Puff Pipes for families, gatherings, and neighborhood shops around Kathmandu.",
+      "Acharya Dhunro Pasal puffs fresh Corn Puff Pipes on pre-order for families, gatherings, and neighborhood shops around Bharatpur-15, Mangalpur.",
     icon: Store,
   },
   {

@@ -19,7 +19,7 @@ const REEL_SCENES: readonly ReelScene[] = [
     step: "01",
     label: "Local maize",
     title: "Traditional non-hybrid corn.",
-    caption: "We start with dry local maize before puffing each small run in Kathmandu.",
+    caption: "We start with dry local maize before puffing each fresh pre-order batch in Bharatpur-15, Mangalpur.",
     image: "product/basket-bright.jpg",
   },
   {
@@ -45,7 +45,7 @@ const REEL_SCENES: readonly ReelScene[] = [
     step: "04",
     label: "Kirana bulk",
     title: "Wholesale sacks for shops.",
-    caption: "Call or order online and we arrange pickup or local delivery in Kathmandu.",
+    caption: "Pre-order online or call us for pickup in Bharatpur-15, Mangalpur or within-minutes delivery inside Chitwan.",
     image: "product/bulk-bright.jpg",
     packId: "bulk",
   },

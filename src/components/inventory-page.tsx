@@ -25,6 +25,7 @@ import JsBarcode from "jsbarcode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StaffRiderDispatchSection } from "@/components/staff-rider-dispatch";
 import { SHOP, type PackId } from "@/lib/shop";
 import { supabase } from "@/lib/supabase";
 import type { Database, Json } from "@/lib/database.types";
@@ -1539,6 +1540,11 @@ export function InventoryPage({
             )}
           </div>
         </section>
+
+        <StaffRiderDispatchSection
+          confirmedOrders={customerOrders}
+          onDispatched={refreshInventory}
+        />
 
         <section className="barcode-print-sheet" aria-label="Printable product barcodes">
           <h1 className="mb-5 text-xl font-semibold">{SHOP.name} · Product barcodes</h1>
