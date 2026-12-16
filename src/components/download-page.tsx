@@ -6,12 +6,14 @@ import {
   Download,
   Gamepad2,
   PlusSquare,
+  RefreshCw,
   Share,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { openUpdatePrompt, useAppUpdater } from "@/lib/app-updater";
 import { APP_DOWNLOAD, asset, SHOP } from "@/lib/shop";
 
 function detectIsIos(): boolean {
@@ -33,6 +35,7 @@ export function DownloadPage({
     detectIsIos() ? "ios" : "android",
   );
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const updater = useAppUpdater();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -139,6 +142,20 @@ export function DownloadPage({
                   <Button type="button" variant="outline" size="lg" onClick={onOrder}>
                     <span>Pre-Order Now</span>
                   </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    disabled={updater.checking}
+                    onClick={() => openUpdatePrompt()}
+                  >
+                    <RefreshCw className={`size-4 ${updater.checking ? "animate-spin" : ""}`} />
+                    <span>
+                      {updater.updateAvailable
+                        ? `Update to ${updater.remote?.version ?? "Latest"}`
+                        : "Check for Updates"}
+                    </span>
+                  </Button>
                 </div>
 
                 <p className="mt-4 flex items-center gap-2 text-xs text-muted">
@@ -172,6 +189,20 @@ export function DownloadPage({
                       Release Notes
                       <ArrowUpRight />
                     </a>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    disabled={updater.checking}
+                    onClick={() => openUpdatePrompt()}
+                  >
+                    <RefreshCw className={`size-4 ${updater.checking ? "animate-spin" : ""}`} />
+                    <span>
+                      {updater.updateAvailable
+                        ? `Update to ${updater.remote?.version ?? "Latest"}`
+                        : "Check for Updates"}
+                    </span>
                   </Button>
                 </div>
 

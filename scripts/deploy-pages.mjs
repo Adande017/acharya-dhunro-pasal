@@ -16,7 +16,7 @@ let worktreeAdded = false;
 try {
   execFileSync(
     "git",
-    ["fetch", "origin", "gh-pages:refs/remotes/origin/gh-pages"],
+    ["fetch", "-4", "origin", "gh-pages:refs/remotes/origin/gh-pages"],
     { cwd: root, stdio: "inherit" },
   );
   execFileSync("git", ["worktree", "add", "--detach", worktree, "origin/gh-pages"], {
@@ -57,7 +57,7 @@ try {
       ],
       { stdio: "inherit" },
     );
-    execFileSync("git", ["-C", worktree, "push", "origin", "HEAD:gh-pages"], {
+    execFileSync("git", ["-C", worktree, "push", "-4", "origin", "HEAD:gh-pages"], {
       stdio: "inherit",
     });
   } else if (diff.status !== 0) {

@@ -2,6 +2,17 @@ name: Build Native iOS App (Capacitor + Xcode)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "vite.config.ts"
+      - "capacitor.config.json"
+      - "package.json"
+      - ".github/workflows/build-ios.yml"
 
 jobs:
   build-ios:
@@ -22,8 +33,8 @@ jobs:
       - name: Build production web bundle
         env:
           VITE_BASE_PATH: "./"
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
 
       - name: Add and sync Capacitor iOS project (transient, keeps package.json clean)

@@ -15,6 +15,7 @@ import {
   Palette,
   Phone,
   QrCode,
+  RefreshCw,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { VideoReelSection } from "@/components/video-reel-section";
+import { isMobileAppSurface, openUpdatePrompt, useAppUpdater } from "@/lib/app-updater";
 import { formatPoints } from "@/lib/arcade";
 import { COMMERCIAL_PRODUCTS, DESIGNER_TEAM } from "@/lib/marketplace";
 import { Button } from "@/components/ui/button";
@@ -138,6 +140,8 @@ export function ShopPage({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
+  const updater = useAppUpdater();
+  const showMobileUpdater = isMobileAppSurface();
   const [palette, setPalette] = useState<SitePalette>(() => getActivePalette());
 
   useEffect(() => {
@@ -293,10 +297,16 @@ export function ShopPage({
                   variant="ghost"
                   size="sm"
                   aria-label="Open menu"
-                  className="h-9 gap-1.5 rounded-full px-3 text-fg hover:bg-surface/80"
+                  className="relative h-9 gap-1.5 rounded-full px-3 text-fg hover:bg-surface/80"
                 >
                   <Menu className="size-4" />
                   <span className="hidden text-[0.8125rem] sm:inline">Menu</span>
+                  {showMobileUpdater && updater.updateAvailable && (
+                    <span
+                      aria-hidden="true"
+                      className="size-2 rounded-full bg-primary"
+                    />
+                  )}
                 </Button>
               </SheetTrigger>
               <SheetContent side="right">
@@ -374,6 +384,37 @@ export function ShopPage({
                     >
                       <Download className="size-4 text-muted" />
                       <span>iOS &amp; Android App ({APP_DOWNLOAD.version})</span>
+                    </button>
+                  )}
+                  {showMobileUpdater && (
+                    <button
+                      type="button"
+                      onClick={() => runAndClose(() => openUpdatePrompt())}
+                      className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg"
+                    >
+                      <span className="flex items-center gap-3">
+                        <RefreshCw
+                          className={cn(
+                            "size-4 text-primary",
+                            updater.checking && "animate-spin",
+                          )}
+                        />
+                        <span>
+                          {updater.updateAvailable
+                            ? `Update Ready (${updater.remote?.version ?? "New"})`
+                            : "Check for Updates"}
+                        </span>
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
+                          updater.updateAvailable
+                            ? "bg-accent text-accent-foreground"
+                            : "bg-surface-muted text-muted",
+                        )}
+                      >
+                        {updater.updateAvailable ? "Update" : updater.installedVersion}
+                      </span>
                     </button>
                   )}
                   {onAbout && (
