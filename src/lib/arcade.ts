@@ -97,7 +97,7 @@ export const DHUNGRO_REWARDS: readonly DhungroReward[] = [
   },
 ] as const;
 
-export const ARCADE_STORAGE_KEY = "dhunro-arcade-v2";
+const ARCADE_STORAGE_KEY = "dhunro-arcade-v2";
 const LEGACY_STORAGE_KEY = "dhunro-arcade-v1";
 export const ARCADE_UPDATE_EVENT = "dhunro-arcade-updated";
 
@@ -257,16 +257,6 @@ export function saveArcadeState(state: SavedArcadeState): void {
   } catch {
     // Keep playing even if storage is unavailable
   }
-}
-
-export function generateVoucherCode(rewardId: string): string {
-  const prefix = rewardId.slice(0, 3).toUpperCase().replace(/[^A-Z]/g, "D");
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let suffix = "";
-  for (let i = 0; i < 4; i += 1) {
-    suffix += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return `ADP-${prefix}-${suffix}`;
 }
 
 export function buildPurchaseNote(purchase: DhungroPurchase): string {

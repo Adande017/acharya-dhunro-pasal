@@ -4,7 +4,6 @@ import type { Database } from "./database.types";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 
-export const PUBLIC_WEB_URL = "https://adande017.github.io/acharya-dhunro-pasal/";
 // Verified HTTPS Android App Link callback URL (PKCE code only — never carries refresh tokens)
 export const APP_LINK_AUTH_CALLBACK_URL = "https://adande017.github.io/acharya-dhunro-pasal/auth-callback";
 

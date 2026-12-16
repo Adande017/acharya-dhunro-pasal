@@ -10,10 +10,16 @@ import {
   Phone,
   Plus,
   QrCode,
+  Store,
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { DeliveryQrCard } from "@/components/delivery-qr-card";
 import type { OrderClaimPayload } from "@/components/game-page";
+import {
+  buildCommercialOrderWhatsAppUrl,
+  formatNpr,
+  type CommercialProduct,
+} from "@/lib/marketplace";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -101,15 +107,21 @@ export function OrderPage({
   initialPack = "snack",
   claimedOrder = null,
   onClearClaimedOrder,
+  commercialProduct = null,
+  onClearCommercialProduct,
   onHome,
   onProducts,
+  onMarketplace,
   onGames,
 }: {
   initialPack?: PackId;
   claimedOrder?: OrderClaimPayload | null;
   onClearClaimedOrder?: () => void;
+  commercialProduct?: CommercialProduct | null;
+  onClearCommercialProduct?: () => void;
   onHome: () => void;
   onProducts?: () => void;
+  onMarketplace?: () => void;
   onGames?: () => void;
 }) {
   const [pack, setPack] = useState<PackId>(claimedOrder?.packId ?? initialPack);
@@ -157,6 +169,17 @@ export function OrderPage({
   }, [claimedOrder]);
 
   useEffect(() => {
+    if (commercialProduct) {
+      setNote(
+        sanitizeLine(
+          `Partner Shop: ${commercialProduct.shopName} — ${commercialProduct.name} (${formatNpr(commercialProduct.priceNpr)} / ${commercialProduct.unit})`,
+          200,
+        ),
+      );
+    }
+  }, [commercialProduct]);
+
+  useEffect(() => {
     if (!products.some((product) => product.product_id === pack) && products.length) {
       setPack(products[0].product_id);
     }
@@ -169,8 +192,22 @@ export function OrderPage({
     pack,
     qty,
     note,
-    packName: selectedProduct?.name,
+    packName: commercialProduct
+      ? `${commercialProduct.name} (${commercialProduct.shopName})`
+      : selectedProduct?.name,
   };
+  const whatsAppOrderUrl = commercialProduct
+    ? buildCommercialOrderWhatsAppUrl({
+        shopName: commercialProduct.shopName,
+        productName: commercialProduct.name,
+        priceNpr: commercialProduct.priceNpr,
+        unit: commercialProduct.unit,
+        qty,
+        customerName: name,
+        phone,
+        note,
+      })
+    : buildWhatsAppUrl(order);
 
   function copyPhoneNumber() {
     if (!navigator.clipboard?.writeText) return;
@@ -344,6 +381,12 @@ export function OrderPage({
                 <span className="hidden sm:inline">Packs</span>
               </Button>
             )}
+            {onMarketplace && (
+              <Button type="button" variant="ghost" size="sm" onClick={onMarketplace}>
+                <Store />
+                <span className="hidden sm:inline">Shops</span>
+              </Button>
+            )}
             {onGames && (
               <Button type="button" variant="ghost" size="sm" onClick={onGames}>
                 <Gamepad2 />
@@ -428,6 +471,36 @@ export function OrderPage({
             className="rounded-3xl bg-surface p-5 shadow-[var(--shadow-border)] sm:p-7"
             onSubmit={reviewOrder}
           >
+            {commercialProduct && (
+              <div
+                className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/35 bg-primary/8 px-4 py-3 text-fg"
+                role="status"
+              >
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
+                    <Store className="size-4" />
+                    Partner Shop Commercial Order: {commercialProduct.name}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {commercialProduct.shopName} · {formatNpr(commercialProduct.priceNpr)} (
+                    {commercialProduct.unit}) · MOQ: {commercialProduct.moq}
+                  </p>
+                </div>
+                {onClearCommercialProduct && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClearCommercialProduct();
+                      setNote("");
+                    }}
+                    className="text-xs font-medium text-primary underline underline-offset-2 hover:opacity-80"
+                  >
+                    Switch to Dhungro packs
+                  </button>
+                )}
+              </div>
+            )}
+
             {claimedOrder && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/70 bg-amber-50 px-4 py-3 text-amber-950" role="status">
                 <div className="min-w-0">
@@ -597,7 +670,9 @@ export function OrderPage({
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-bg px-4 py-2.5 text-xs">
               <span className="text-muted">Order summary</span>
               <span className="font-semibold text-fg">
-                {selectedProduct?.name ?? pack} × {qty} {qty === 1 ? "unit" : "units"}
+                {commercialProduct
+                  ? `${commercialProduct.name} × ${qty} (${formatNpr(commercialProduct.priceNpr * qty)})`
+                  : `${selectedProduct?.name ?? pack} × ${qty} ${qty === 1 ? "unit" : "units"}`}
               </span>
             </div>
 
@@ -649,7 +724,7 @@ export function OrderPage({
               </Button>
               <div className="grid grid-cols-2 gap-2.5">
                 <Button asChild variant="outline" className="w-full">
-                  <a href={buildWhatsAppUrl(order)} target="_blank" rel="noopener noreferrer">
+                  <a href={whatsAppOrderUrl} target="_blank" rel="noopener noreferrer">
                     <WhatsAppIcon className="size-4" />
                     WhatsApp
                   </a>

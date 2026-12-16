@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Commercial Nepali spice jars and kraft pouches">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7efe0"/>
+      <stop offset="55%" stop-color="#ebd8bd"/>
+      <stop offset="100%" stop-color="#dfb88e"/>
+    </linearGradient>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a86d42"/>
+      <stop offset="100%" stop-color="#6e4124"/>
+    </linearGradient>
+    <linearGradient id="kraft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d7ae7c"/>
+      <stop offset="100%" stop-color="#b4834e"/>
+    </linearGradient>
+    <linearGradient id="turmeric" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f3b636"/>
+      <stop offset="100%" stop-color="#d47d15"/>
+    </linearGradient>
+    <linearGradient id="timur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a83b24"/>
+      <stop offset="100%" stop-color="#611e14"/>
+    </linearGradient>
+    <linearGradient id="masala" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c96b2b"/>
+      <stop offset="100%" stop-color="#7c3614"/>
+    </linearGradient>
+    <filter id="sh" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#2c190c" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="670" cy="110" r="160" fill="#fff7e6" opacity="0.55"/>
+  <circle cx="130" cy="140" r="110" fill="#b5522a" opacity="0.08"/>
+  <!-- Tabletop -->
+  <rect x="0" y="420" width="800" height="180" fill="url(#table)"/>
+  <line x1="0" y1="420" x2="800" y2="420" stroke="#f6e3c7" stroke-opacity="0.45" stroke-width="3"/>
+  <!-- Kraft Wholesale Pouch (back right) -->
+  <g filter="url(#sh)">
+    <path d="M475 155 Q482 138 500 138 L660 138 Q678 138 685 155 L704 452 Q705 470 686 470 L474 470 Q455 470 456 452 Z" fill="url(#kraft)" stroke="#8c5f32" stroke-width="2"/>
+    <line x1="480" y1="176" x2="680" y2="176" stroke="#8c5f32" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="498" y="216" width="164" height="118" rx="14" fill="#faf7f1"/>
+    <rect x="514" y="234" width="76" height="12" rx="6" fill="#b5522a"/>
+    <rect x="514" y="256" width="132" height="14" rx="5" fill="#2c2118"/>
+    <rect x="514" y="280" width="96" height="8" rx="4" fill="#8a8074"/>
+    <rect x="514" y="302" width="132" height="16" rx="8" fill="#efe4d3"/>
+    <!-- Window with spices -->
+    <rect x="516" y="356" width="128" height="72" rx="14" fill="#7c3614" stroke="#f5e6cf" stroke-width="3"/>
+    <circle cx="545" cy="392" r="14" fill="#c96b2b" opacity="0.7"/>
+    <circle cx="584" cy="382" r="18" fill="#a83b24" opacity="0.7"/>
+    <circle cx="618" cy="400" r="13" fill="#e59732" opacity="0.65"/>
+  </g>
+  <!-- Tall Glass Jar 1: Haldi -->
+  <g filter="url(#sh)">
+    <rect x="112" y="218" width="138" height="248" rx="28" fill="#ffffff" fill-opacity="0.58" stroke="#ffffff" stroke-width="3"/>
+    <rect x="122" y="274" width="118" height="182" rx="20" fill="url(#turmeric)"/>
+    <rect x="134" y="184" width="94" height="38" rx="10" fill="#2c2118"/>
+    <rect x="142" y="192" width="78" height="6" rx="3" fill="#635040"/>
+    <rect x="130" y="318" width="102" height="78" rx="10" fill="#faf7f1"/>
+    <rect x="144" y="334" width="46" height="8" rx="4" fill="#b5522a"/>
+    <rect x="144" y="350" width="74" height="12" rx="4" fill="#2c2118"/>
+    <rect x="144" y="370" width="58" height="7" rx="3" fill="#8a8074"/>
+    <rect x="126" y="232" width="12" height="214" rx="6" fill="#ffffff" opacity="0.35"/>
+  </g>
+  <!-- Front Glass Jar 2: Timur Masala -->
+  <g filter="url(#sh)">
+    <rect x="278" y="250" width="154" height="236" rx="30" fill="#ffffff" fill-opacity="0.62" stroke="#ffffff" stroke-width="3"/>
+    <rect x="288" y="300" width="134" height="176" rx="22" fill="url(#timur)"/>
+    <rect x="302" y="212" width="106" height="42" rx="11" fill="#b5522a"/>
+    <rect x="314" y="220" width="82" height="6" rx="3" fill="#e59c77"/>
+    <rect x="298" y="344" width="114" height="82" rx="12" fill="#faf7f1"/>
+    <rect x="314" y="360" width="56" height="8" rx="4" fill="#b5522a"/>
+    <rect x="314" y="376" width="82" height="12" rx="4" fill="#2c2118"/>
+    <rect x="314" y="396" width="68" height="7" rx="3" fill="#8a8074"/>
+    <rect x="294" y="264" width="14" height="202" rx="7" fill="#ffffff" opacity="0.32"/>
+  </g>
+  <!-- Small Brass Spice Bowl in Foreground -->
+  <g filter="url(#sh)">
+    <ellipse cx="478" cy="482" rx="76" ry="22" fill="#d9a148"/>
+    <path d="M402 482 C406 534 550 534 554 482 Z" fill="#b57d2b"/>
+    <ellipse cx="478" cy="480" rx="64" ry="15" fill="url(#masala)"/>
+  </g>
+  <!-- Scattered Whole Spice Berries -->
+  <circle cx="242" cy="512" r="7" fill="#4f2214"/>
+  <circle cx="264" cy="524" r="6" fill="#7c321b"/>
+  <circle cx="282" cy="508" r="5" fill="#4f2214"/>
+  <circle cx="604" cy="514" r="7" fill="#7c321b"/>
+  <circle cx="628" cy="502" r="6" fill="#4f2214"/>
+</svg>

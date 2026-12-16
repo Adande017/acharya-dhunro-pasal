@@ -3,14 +3,17 @@ import type { User } from "@supabase/supabase-js";
 import { AboutPage } from "./components/about-page";
 import { AuthPage } from "./components/auth-page";
 import { CommunityPage } from "./components/community-page";
+import { DesignStudioPage } from "./components/design-studio-page";
 import { DownloadPage } from "./components/download-page";
 import { GamePage, type OrderClaimPayload } from "./components/game-page";
+import { MarketplacePage } from "./components/marketplace-page";
 import { OrderPage } from "./components/order-page";
 import { PasalAssistant } from "./components/pasal-assistant";
 import { ProductsPage } from "./components/products-page";
 import { RiderPortalPage } from "./components/rider-portal-page";
 import { ShopPage } from "./components/shop-page";
 import { ARCADE_UPDATE_EVENT, readArcadeState } from "./lib/arcade";
+import type { CommercialProduct } from "./lib/marketplace";
 import { SHOP, type PackId } from "./lib/shop";
 import {
   APP_LINK_AUTH_CALLBACK_URL,
@@ -51,8 +54,15 @@ export default function App() {
   const [showDownload, setShowDownload] = useState(() => window.location.hash === "#download");
   const [showGames, setShowGames] = useState(() => window.location.hash === "#games");
   const [showRider, setShowRider] = useState(() => window.location.hash === "#rider");
+  const [showMarketplace, setShowMarketplace] = useState(
+    () => window.location.hash === "#marketplace" || window.location.hash === "#shops",
+  );
+  const [showDesignStudio, setShowDesignStudio] = useState(
+    () => window.location.hash === "#studio" || window.location.hash === "#designers",
+  );
   const [selectedPack, setSelectedPack] = useState<PackId>("snack");
   const [claimedOrder, setClaimedOrder] = useState<OrderClaimPayload | null>(null);
+  const [commercialOrder, setCommercialOrder] = useState<CommercialProduct | null>(null);
   const [arcadePoints, setArcadePoints] = useState(() => readArcadeState().points);
   const [notice, setNotice] = useState("");
   const [webCallbackCode, setWebCallbackCode] = useState<string | null>(null);
@@ -207,6 +217,8 @@ export default function App() {
           setShowGames(false);
           setShowOrder(false);
           setShowDownload(false);
+          setShowMarketplace(false);
+          setShowDesignStudio(false);
           if (window.location.hash === "#inventory") {
             setShowCommunity(false);
             setShowInventory(true);
@@ -303,6 +315,12 @@ export default function App() {
       setShowDownload(window.location.hash === "#download");
       setShowGames(window.location.hash === "#games");
       setShowRider(window.location.hash === "#rider");
+      setShowMarketplace(
+        window.location.hash === "#marketplace" || window.location.hash === "#shops",
+      );
+      setShowDesignStudio(
+        window.location.hash === "#studio" || window.location.hash === "#designers",
+      );
       setShowCommunity(window.location.hash === "#community");
       setShowAuth(window.location.hash === "#account" || window.location.hash === "#login");
     }
@@ -312,7 +330,7 @@ export default function App() {
   }, []);
 
   function navigateTo(
-    page: "shop" | "community" | "products" | "about" | "inventory" | "games" | "order" | "download" | "rider" | "account",
+    page: "shop" | "community" | "products" | "marketplace" | "studio" | "about" | "inventory" | "games" | "order" | "download" | "rider" | "account",
   ) {
     const hash =
       page === "games"
@@ -321,25 +339,31 @@ export default function App() {
           ? "#order"
           : page === "download"
             ? "#download"
-            : page === "rider"
-              ? "#rider"
-              : page === "community"
-                ? "#community"
-                : page === "inventory"
-                  ? "#inventory"
-                  : page === "products"
-                    ? "#products"
-                    : page === "about"
-                      ? "#about"
-                      : page === "account"
-                        ? "#account"
-                        : "#top";
+            : page === "marketplace"
+              ? "#marketplace"
+              : page === "studio"
+                ? "#studio"
+                : page === "rider"
+                  ? "#rider"
+                  : page === "community"
+                    ? "#community"
+                    : page === "inventory"
+                      ? "#inventory"
+                      : page === "products"
+                        ? "#products"
+                        : page === "about"
+                          ? "#about"
+                          : page === "account"
+                            ? "#account"
+                            : "#top";
     if (window.location.hash !== hash) {
       window.history.pushState(null, "", hash);
     }
     setShowCommunity(page === "community");
     setShowInventory(page === "inventory");
     setShowProducts(page === "products");
+    setShowMarketplace(page === "marketplace");
+    setShowDesignStudio(page === "studio");
     setShowAbout(page === "about");
     setShowOrder(page === "order");
     setShowDownload(page === "download");
@@ -350,10 +374,17 @@ export default function App() {
   }
 
   function openOrder(pack?: PackId) {
+    setCommercialOrder(null);
     if (pack) {
       setSelectedPack(pack);
       setClaimedOrder(null);
     }
+    navigateTo("order");
+  }
+
+  function openCommercialOrder(product: CommercialProduct) {
+    setClaimedOrder(null);
+    setCommercialOrder(product);
     navigateTo("order");
   }
 
@@ -478,6 +509,26 @@ export default function App() {
     );
   }
 
+  if (showMarketplace) {
+    return (
+      <MarketplacePage
+        onHome={() => navigateTo("shop")}
+        onDesignStudio={() => navigateTo("studio")}
+        onOrderDhungro={() => openOrder()}
+        onOrderCommercialProduct={openCommercialOrder}
+      />
+    );
+  }
+
+  if (showDesignStudio) {
+    return (
+      <DesignStudioPage
+        onHome={() => navigateTo("shop")}
+        onMarketplace={() => navigateTo("marketplace")}
+      />
+    );
+  }
+
   if (showOrder) {
     return (
       <>
@@ -485,8 +536,11 @@ export default function App() {
           initialPack={selectedPack}
           claimedOrder={claimedOrder}
           onClearClaimedOrder={() => setClaimedOrder(null)}
+          commercialProduct={commercialOrder}
+          onClearCommercialProduct={() => setCommercialOrder(null)}
           onHome={() => navigateTo("shop")}
           onProducts={() => navigateTo("products")}
+          onMarketplace={() => navigateTo("marketplace")}
           onGames={() => navigateTo("games")}
         />
         {assistantOverlay}
@@ -557,6 +611,8 @@ export default function App() {
           <ProductsPage
             onHome={() => navigateTo("shop")}
             onOrder={(pack) => openOrder(pack)}
+            onMarketplace={() => navigateTo("marketplace")}
+            onDesignStudio={() => navigateTo("studio")}
           />
           {assistantOverlay}
         </>
@@ -569,6 +625,8 @@ export default function App() {
           <AboutPage
             onHome={() => navigateTo("shop")}
             onProducts={() => navigateTo("products")}
+            onMarketplace={() => navigateTo("marketplace")}
+            onDesignStudio={() => navigateTo("studio")}
             onCommunity={() => navigateTo("community")}
           />
           {assistantOverlay}
@@ -585,6 +643,8 @@ export default function App() {
           onGames={() => navigateTo("games")}
           onRider={() => navigateTo("rider")}
           onProducts={() => navigateTo("products")}
+          onMarketplace={() => navigateTo("marketplace")}
+          onDesignStudio={() => navigateTo("studio")}
           onAbout={() => navigateTo("about")}
           onCommunity={() => navigateTo("community")}
           onSignOut={signOut}
@@ -631,6 +691,8 @@ export default function App() {
         <ProductsPage
           onHome={() => navigateTo("shop")}
           onOrder={(pack) => openOrder(pack)}
+          onMarketplace={() => navigateTo("marketplace")}
+          onDesignStudio={() => navigateTo("studio")}
         />
         {assistantOverlay}
       </>
@@ -643,6 +705,8 @@ export default function App() {
         <AboutPage
           onHome={() => navigateTo("shop")}
           onProducts={() => navigateTo("products")}
+          onMarketplace={() => navigateTo("marketplace")}
+          onDesignStudio={() => navigateTo("studio")}
           onCommunity={user ? () => navigateTo("community") : undefined}
           onAccount={user ? undefined : () => navigateTo("account")}
         />
@@ -660,6 +724,8 @@ export default function App() {
         onGames={() => navigateTo("games")}
         onRider={() => navigateTo("rider")}
         onProducts={() => navigateTo("products")}
+        onMarketplace={() => navigateTo("marketplace")}
+        onDesignStudio={() => navigateTo("studio")}
         onAbout={() => navigateTo("about")}
         onCommunity={user ? () => navigateTo("community") : undefined}
         onAccount={user ? undefined : () => navigateTo("account")}

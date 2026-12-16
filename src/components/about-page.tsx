@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, Flame, MapPin, Store, Users, Wheat } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Flame, MapPin, Palette, Store, Users, Wheat } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { asset, SHOP, telHref } from "@/lib/shop";
 
@@ -32,6 +32,20 @@ const DETAILS = [
     icon: Users,
   },
   {
+    category: "Partner Shops",
+    title: "Other local shops selling inside Dhungro Pasal.",
+    description:
+      "We opened our digital shelves to verified Kathmandu shops — from commercial spice cases and Ilam tea to retail kraft packaging.",
+    icon: Store,
+  },
+  {
+    category: "Designer Team",
+    title: "Pasal Design Studio for commercial brands.",
+    description:
+      "Our in-house packaging designers, storefront UI specialists, and product photographers help partner shops launch shelf-ready goods.",
+    icon: Palette,
+  },
+  {
     category: "Ordering",
     title: "Call first, pay after confirmation.",
     description:
@@ -43,11 +57,15 @@ const DETAILS = [
 export function AboutPage({
   onHome,
   onProducts,
+  onMarketplace,
+  onDesignStudio,
   onCommunity,
   onAccount,
 }: {
   onHome: () => void;
   onProducts: () => void;
+  onMarketplace?: () => void;
+  onDesignStudio?: () => void;
   onCommunity?: () => void;
   onAccount?: () => void;
 }) {
@@ -135,6 +153,18 @@ export function AboutPage({
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
+              {onMarketplace && (
+                <Button type="button" variant="outline" onClick={onMarketplace}>
+                  <Store />
+                  Partner Shops
+                </Button>
+              )}
+              {onDesignStudio && (
+                <Button type="button" variant="outline" onClick={onDesignStudio}>
+                  <Palette />
+                  Designer Team
+                </Button>
+              )}
               {onCommunity && (
                 <Button type="button" variant="outline" onClick={onCommunity}>
                   <Users />

@@ -19,12 +19,14 @@ import {
   ShoppingBag,
   Smartphone,
   Timer,
+  Store,
   UserRound,
   Users,
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { VideoReelSection } from "@/components/video-reel-section";
 import { formatPoints } from "@/lib/arcade";
+import { COMMERCIAL_PRODUCTS, DESIGNER_TEAM } from "@/lib/marketplace";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -104,6 +106,8 @@ function BrandMark({ className }: { className?: string }) {
 export function ShopPage({
   onAccount,
   onProducts,
+  onMarketplace,
+  onDesignStudio,
   onAbout,
   onCommunity,
   onGames,
@@ -118,6 +122,8 @@ export function ShopPage({
 }: {
   onAccount?: () => void;
   onProducts?: () => void;
+  onMarketplace?: () => void;
+  onDesignStudio?: () => void;
   onAbout?: () => void;
   onCommunity?: () => void;
   onGames?: () => void;
@@ -176,6 +182,26 @@ export function ShopPage({
                 className="whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-muted transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
               >
                 Packs
+              </button>
+            )}
+            {onMarketplace && (
+              <button
+                type="button"
+                onClick={onMarketplace}
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
+              >
+                <Store className="size-3.5" />
+                <span>Shops</span>
+              </button>
+            )}
+            {onDesignStudio && (
+              <button
+                type="button"
+                onClick={onDesignStudio}
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-bg hover:text-fg"
+              >
+                <Palette className="size-3.5" />
+                <span>Designers</span>
               </button>
             )}
             <button
@@ -301,6 +327,26 @@ export function ShopPage({
                     >
                       <Package className="size-4 text-muted" />
                       <span>All Packs</span>
+                    </button>
+                  )}
+                  {onMarketplace && (
+                    <button
+                      type="button"
+                      onClick={() => runAndClose(onMarketplace)}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-primary hover:bg-primary/8"
+                    >
+                      <Store className="size-4" />
+                      <span>Partner Shops &amp; Commercial</span>
+                    </button>
+                  )}
+                  {onDesignStudio && (
+                    <button
+                      type="button"
+                      onClick={() => runAndClose(onDesignStudio)}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg"
+                    >
+                      <Palette className="size-4 text-primary" />
+                      <span>Designer Team · Studio</span>
                     </button>
                   )}
                   {onGames && (
@@ -619,6 +665,70 @@ export function ShopPage({
           </div>
         </section>
 
+        {/* Marketplace & Design Studio */}
+        {(onMarketplace || onDesignStudio) && (
+          <section className="mx-auto grid max-w-6xl gap-5 px-4 py-10 sm:grid-cols-2 sm:px-6 sm:py-14">
+            {onMarketplace && (
+              <button
+                type="button"
+                onClick={onMarketplace}
+                className="apple-bento-light group flex flex-col overflow-hidden rounded-[28px] text-left"
+              >
+                <div className="p-7 pb-5 sm:p-8 sm:pb-6">
+                  <h2 className="apple-heading text-[1.75rem] font-medium sm:text-[2rem]">Marketplace</h2>
+                  <p className="mt-2 max-w-sm text-[0.95rem] leading-relaxed text-muted">
+                    Spices, chiya, packaging and gift boxes from shops we work with.
+                  </p>
+                  <span className="mt-4 inline-block text-sm font-medium text-primary-text group-hover:underline">
+                    Browse {COMMERCIAL_PRODUCTS.length} products
+                  </span>
+                </div>
+                <div className="mt-auto grid grid-cols-3 gap-2 px-7 pb-7 sm:px-8 sm:pb-8">
+                  {COMMERCIAL_PRODUCTS.slice(0, 3).map((item) => (
+                    <img
+                      key={item.id}
+                      src={asset(item.image)}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-square w-full rounded-2xl object-cover"
+                    />
+                  ))}
+                </div>
+              </button>
+            )}
+            {onDesignStudio && (
+              <button
+                type="button"
+                onClick={onDesignStudio}
+                className="apple-bento-dark group flex flex-col overflow-hidden rounded-[28px] text-left"
+              >
+                <div className="p-7 pb-5 sm:p-8 sm:pb-6">
+                  <h2 className="apple-heading text-[1.75rem] font-medium sm:text-[2rem]">Design Studio</h2>
+                  <p className="mt-2 max-w-sm text-[0.95rem] leading-relaxed text-[#faf5e6]/75">
+                    Packaging, product photos and shop pages for small food makers.
+                  </p>
+                  <span className="mt-4 inline-block text-sm font-medium text-[#f3c969] group-hover:underline">
+                    Meet the team
+                  </span>
+                </div>
+                <div className="mt-auto flex gap-2 px-7 pb-7 sm:px-8 sm:pb-8" aria-hidden="true">
+                  {DESIGNER_TEAM.map((member) => (
+                    <span
+                      key={member.id}
+                      className={cn(
+                        "grid size-12 place-items-center rounded-full bg-gradient-to-br text-sm font-semibold text-white ring-2 ring-[#faf5e6]/15",
+                        member.accentClass,
+                      )}
+                    >
+                      {member.initials}
+                    </span>
+                  ))}
+                </div>
+              </button>
+            )}
+          </section>
+        )}
+
         {/* Section 2.5: Remotion-ready Pasal Video Reel Showcase */}
         <VideoReelSection onOrder={onOrder} />
 
@@ -872,6 +982,16 @@ export function ShopPage({
             {onProducts && (
               <button type="button" className="hover:text-fg" onClick={onProducts}>
                 Packs
+              </button>
+            )}
+            {onMarketplace && (
+              <button type="button" className="hover:text-white hover:underline" onClick={onMarketplace}>
+                Partner Shops
+              </button>
+            )}
+            {onDesignStudio && (
+              <button type="button" className="hover:text-white hover:underline" onClick={onDesignStudio}>
+                Designer Team
               </button>
             )}
             {onGames && (

@@ -37,7 +37,7 @@ function isRomanNepali(text: string): boolean {
   );
 }
 
-export function formatAvailabilitySummary(
+function formatAvailabilitySummary(
   availability: AvailabilityMap,
   catalog?: readonly AssistantCatalogItem[],
 ): string {
@@ -94,7 +94,7 @@ export function buildAppointmentWhatsAppUrl(input: {
  * Free, zero-cost, hallucination-free built-in shop helper engine.
  * Understands English, Nepali Devanagari, and Roman Nepali.
  */
-export function generateLocalAssistantReply(
+function generateLocalAssistantReply(
   rawInput: string,
   availability: AvailabilityMap,
   catalog?: readonly AssistantCatalogItem[],

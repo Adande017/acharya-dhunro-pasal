@@ -18,14 +18,12 @@ Project instructions and agent engineering setup for **Acharya Dhunro Pasal** (`
 - Never hardcode secrets, keystore passwords, or `service_role` keys in tracked files.
 - Preserve existing branding, UI/UX, and backward compatibility for live customers and Android APK users.
 
-## Agent skills
+## Token-saving rules for AI agents
 
-This repository has five skill suites installed under `.agents/skills/` (111 skills total):
-- **Matt Pocock Engineering & Grilling Skills** (22 skills: 20 engineering skills + `grill-me` + `grilling`)
-- **Emil Kowalski Design & Motion Skills** (21 skills: `apple-design`, `emil-design-eng`, `animate`, `animate-expo`, `animation-performance`, `animation-vocabulary`, `ask-emil`, `ask-sonner`, `break-ui`, `choreograph`, `emil-prototype`, `find-animation-opportunities`, `fix-layout-shift`, `gestures`, `improve-animations`, `learn-taste`, `mobile-native`, `pick-ui-library`, `remove-animations`, `review-animations`, `write-swift`)
-- **Humanizer (`blader/humanizer` v4.0.0)** (1 skill: `humanizer` — removes AI writing patterns, em-dash overuse, forced triads, and sales puffery)
-- **Remotion Video Skills (`remotion-dev/skills`)** (14 skills: `remotion-best-practices`, `remotion-captions`, `remotion-create`, `remotion-docs`, `remotion-elements`, `remotion-interactivity`, `remotion-license`, `remotion-maps`, `remotion-markup`, `remotion-multimedia`, `remotion-render`, `remotion-saas`, `remotion-studio`, `remotion-upgrade`)
-- **Corey Haines Marketing Skills (`coreyhaines31/marketingskills`)** (53 skills: `cro`, `seo-audit`, `ai-seo`, `schema`, `copywriting`, `copy-editing`, `product-marketing`, `offers`, `social`, `referrals`, `marketing-psychology`, `marketing-plan`, `community-marketing`, `ab-testing`, etc. — shared context lives in `.agents/product-marketing.md`)
+- Do not read `package-lock.json`, `android/` binaries, `public/` images or `supabase/migrations/` unless the task needs them.
+- Large files (`game-page.tsx`, `inventory-page.tsx`, `community-page.tsx`, `rider-portal-page.tsx`, `shop-page.tsx`, `styles.css`): grep for the part you need and read only those lines.
+- Optional local skills live in `.agents/skills/` (gitignored, not in the repo). Load one only when the task asks for it.
+- Marketing context: `.agents/product-marketing.md`.
 
 ### Issue tracker
 

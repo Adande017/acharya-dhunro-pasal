@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Palette, Store } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,9 +11,13 @@ import { useProductCatalog } from "@/lib/use-product-catalog";
 export function ProductsPage({
   onHome,
   onOrder,
+  onMarketplace,
+  onDesignStudio,
 }: {
   onHome: () => void;
   onOrder: (pack: PackId) => void;
+  onMarketplace?: () => void;
+  onDesignStudio?: () => void;
 }) {
   const [productFilter, setProductFilter] = useState<"all" | PackId>("all");
   const [productSearch, setProductSearch] = useState("");
@@ -216,6 +220,59 @@ export function ProductsPage({
                 >
                   Show all products
                 </Button>
+              </div>
+            )}
+
+            {(onMarketplace || onDesignStudio) && (
+              <div className="mt-10 grid gap-4 md:grid-cols-2">
+                {onMarketplace && (
+                  <div className="flex flex-col justify-between rounded-3xl bg-surface/95 p-6 shadow-[var(--shadow-border)]">
+                    <div>
+                      <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.14em] text-primary uppercase">
+                        <Store className="size-3.5" />
+                        Partner Shops Marketplace
+                      </p>
+                      <h2 className="mt-2 font-display text-2xl font-medium">
+                        Shop commercial products from other Kathmandu shops.
+                      </h2>
+                      <p className="mt-2 text-sm text-muted">
+                        Browse wholesale spice cases, Ilam tea tins, retail kraft packaging, or open
+                        your own shop inside Dhungro Pasal.
+                      </p>
+                    </div>
+                    <Button type="button" className="mt-5 w-fit" onClick={onMarketplace}>
+                      <Store />
+                      Open Partner Shops
+                      <ArrowUpRight />
+                    </Button>
+                  </div>
+                )}
+                {onDesignStudio && (
+                  <div className="flex flex-col justify-between rounded-3xl bg-accent p-6 text-accent-foreground shadow-sm">
+                    <div>
+                      <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.14em] text-amber-200 uppercase">
+                        <Palette className="size-3.5" />
+                        Pasal Design Studio
+                      </p>
+                      <h2 className="mt-2 font-display text-2xl font-medium">
+                        Need packaging or storefront design for your shop?
+                      </h2>
+                      <p className="mt-2 text-sm text-accent-foreground/80">
+                        Work with our in-house designer team on pouch die-lines, bright studio
+                        photos, and commercial launch kits.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={onDesignStudio}
+                      className="mt-5 w-fit bg-amber-300 text-accent hover:bg-amber-200"
+                    >
+                      <Palette />
+                      Meet Designer Team
+                      <ArrowUpRight />
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </div>

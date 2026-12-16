@@ -7,8 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/prepare-pages.mjs",
     "deploy:pages": "npm run build && node scripts/deploy-pages.mjs",
-    "preview": "vite preview",
-    "preview:mobile": "npm run build && node scripts/mobile-preview.mjs"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
@@ -27,7 +26,6 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.0",
-    "@types/jsbarcode": "^3.11.4",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",

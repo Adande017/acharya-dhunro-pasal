@@ -12,7 +12,7 @@ export interface SitePalette {
   swatches: readonly [string, string, string]; // 60%, 30%, 10%
 }
 
-export const SITE_PALETTES: readonly SitePalette[] = [
+const SITE_PALETTES: readonly SitePalette[] = [
   {
     id: "cream-green-yellow",
     name: "Cream · Green · Yellow",
@@ -55,7 +55,7 @@ function pickRandomPalette(excludeId?: string | null): SitePalette {
   return source[idx] ?? SITE_PALETTES[0];
 }
 
-export function applyPalette(palette: SitePalette): SitePalette {
+function applyPalette(palette: SitePalette): SitePalette {
   if (typeof document !== "undefined") {
     document.documentElement.dataset.palette = palette.id;
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Commercial kraft food pouches and retail display cartons">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7f2e8"/>
+      <stop offset="100%" stop-color="#e4d6c2"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d7c4ac"/>
+      <stop offset="100%" stop-color="#bea486"/>
+    </linearGradient>
+    <linearGradient id="boxFront" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d9b282"/>
+      <stop offset="100%" stop-color="#ba8b57"/>
+    </linearGradient>
+    <linearGradient id="boxSide" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a87946"/>
+      <stop offset="100%" stop-color="#875d31"/>
+    </linearGradient>
+    <linearGradient id="pouch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e3c398"/>
+      <stop offset="100%" stop-color="#c3955f"/>
+    </linearGradient>
+    <filter id="sh" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#281a0f" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="650" cy="110" r="145" fill="#fffaf0" opacity="0.7"/>
+  <rect x="0" y="426" width="800" height="174" fill="url(#floor)"/>
+  <!-- Custom Retail Display Carton (Isometric) -->
+  <g filter="url(#sh)">
+    <!-- Back flap -->
+    <polygon points="104,196 356,162 356,310 104,344" fill="#b5522a"/>
+    <rect x="138" y="206" width="164" height="22" rx="8" fill="#faf7f1" opacity="0.92" transform="rotate(-7.5 138 206)"/>
+    <rect x="142" y="238" width="112" height="12" rx="6" fill="#ffd99a" opacity="0.9" transform="rotate(-7.5 142 238)"/>
+    <!-- Front face -->
+    <polygon points="104,310 356,276 356,474 104,508" fill="url(#boxFront)"/>
+    <!-- Right side -->
+    <polygon points="356,276 446,312 446,506 356,474" fill="url(#boxSide)"/>
+    <!-- Front graphic label -->
+    <polygon points="134,346 326,320 326,440 134,466" fill="#faf7f1"/>
+    <polygon points="154,368 258,354 258,370 154,384" fill="#b5522a"/>
+    <polygon points="154,394 302,374 302,388 154,408" fill="#2c2118"/>
+    <polygon points="154,418 266,403 266,414 154,429" fill="#8a8074"/>
+    <!-- Barcode block -->
+    <g transform="translate(274,398) rotate(-7.5)">
+      <rect x="0" y="0" width="38" height="24" rx="3" fill="#ffffff"/>
+      <rect x="4" y="4" width="3" height="16" fill="#1c1610"/>
+      <rect x="9" y="4" width="2" height="16" fill="#1c1610"/>
+      <rect x="14" y="4" width="4" height="16" fill="#1c1610"/>
+      <rect x="21" y="4" width="2" height="16" fill="#1c1610"/>
+      <rect x="26" y="4" width="3" height="16" fill="#1c1610"/>
+      <rect x="31" y="4" width="3" height="16" fill="#1c1610"/>
+    </g>
+  </g>
+  <!-- Stand-Up Kraft Pouch 1 -->
+  <g filter="url(#sh)">
+    <path d="M472 192 Q478 176 496 176 L628 176 Q646 176 652 192 L668 468 Q668 484 650 484 L474 484 Q456 484 456 468 Z" fill="url(#pouch)" stroke="#9e7242" stroke-width="2"/>
+    <line x1="478" y1="210" x2="646" y2="210" stroke="#9e7242" stroke-width="2" stroke-dasharray="6 4"/>
+    <!-- Clear Window -->
+    <rect x="492" y="294" width="140" height="118" rx="18" fill="#f5e3be" stroke="#faf7f1" stroke-width="4"/>
+    <!-- Puffs inside window -->
+    <rect x="506" y="324" width="48" height="16" rx="8" fill="#e2a846" transform="rotate(-14 506 324)"/>
+    <rect x="546" y="346" width="52" height="16" rx="8" fill="#d99732" transform="rotate(12 546 346)"/>
+    <rect x="514" y="370" width="54" height="16" rx="8" fill="#ebb553" transform="rotate(-6 514 370)"/>
+    <rect x="564" y="316" width="44" height="15" rx="7" fill="#e7ad44" transform="rotate(18 564 316)"/>
+    <rect x="506" y="236" width="112" height="14" rx="7" fill="#2c2118"/>
+    <rect x="524" y="258" width="76" height="9" rx="4" fill="#b5522a"/>
+  </g>
+  <!-- Front Small Pouch 2 -->
+  <g filter="url(#sh)">
+    <path d="M598 286 Q604 274 618 274 L708 274 Q722 274 728 286 L740 492 Q740 504 726 504 L600 504 Q586 504 586 492 Z" fill="#2c2118"/>
+    <rect x="610" y="326" width="106" height="84" rx="12" fill="#faf7f1"/>
+    <rect x="624" y="344" width="52" height="9" rx="4" fill="#0d7a52"/>
+    <rect x="624" y="362" width="76" height="12" rx="4" fill="#2c2118"/>
+    <rect x="624" y="382" width="60" height="8" rx="4" fill="#b5522a"/>
+  </g>
+</svg>

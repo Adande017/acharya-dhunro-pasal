@@ -1,51 +1,5 @@
 // Client-side defense-in-depth security helpers (server-side checks remain authoritative)
 
-const ALLOWED_EXTERNAL_HOSTS = new Set([
-  "adande017.github.io",
-  "wa.me",
-  "github.com",
-]);
-
-/**
- * Strictly validates an external URL by parsed protocol, hostname, and path prefix.
- * Mirrors native Android MainActivity.java allowlist.
- */
-export function isApprovedExternalUrl(rawUrl: string): boolean {
-  if (!rawUrl || typeof rawUrl !== "string") return false;
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    return false;
-  }
-
-  if (parsed.protocol !== "https:") return false;
-  if (parsed.username || parsed.password || parsed.port) return false;
-
-  const host = parsed.hostname.toLowerCase();
-  if (!ALLOWED_EXTERNAL_HOSTS.has(host)) return false;
-
-  // Reject malformed encodings or path traversal sequences
-  let decodedPath: string;
-  try {
-    decodedPath = decodeURIComponent(parsed.pathname);
-  } catch {
-    return false;
-  }
-  if (decodedPath.includes("..") || decodedPath.includes("\\")) return false;
-
-  if (host === "adande017.github.io") {
-    return parsed.pathname === "/acharya-dhunro-pasal" || parsed.pathname.startsWith("/acharya-dhunro-pasal/");
-  }
-  if (host === "github.com") {
-    return parsed.pathname === "/Adande017" || parsed.pathname.startsWith("/Adande017/");
-  }
-  if (host === "wa.me") {
-    return /^\/[0-9]{7,15}\/?$/.test(parsed.pathname);
-  }
-  return false;
-}
-
 /**
  * Strictly validates a Supabase Google OAuth authorize URL before passing to native Android browser launch.
  */
@@ -73,7 +27,7 @@ export function isApprovedOAuthAuthorizeUrl(rawUrl: string, configuredSupabaseUr
   return parsed.hostname.toLowerCase() === expectedHost;
 }
 
-export const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
 
 const ALLOWED_AVATAR_MIME: Record<string, string> = {
   "image/jpeg": "jpg",

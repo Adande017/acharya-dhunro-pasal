@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ilam orthodox tea brass tin and masala chiya cups">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6f0e4"/>
+      <stop offset="55%" stop-color="#e5ebd9"/>
+      <stop offset="100%" stop-color="#d2dec4"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8b5a34"/>
+      <stop offset="100%" stop-color="#533219"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c58f32"/>
+      <stop offset="35%" stop-color="#f3d27d"/>
+      <stop offset="70%" stop-color="#c99335"/>
+      <stop offset="100%" stop-color="#8d5f19"/>
+    </linearGradient>
+    <linearGradient id="bag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2c2118"/>
+      <stop offset="100%" stop-color="#4d3828"/>
+    </linearGradient>
+    <filter id="sh" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#1d140c" flood-opacity="0.24"/>
+    </filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="150" cy="110" r="150" fill="#fffdf6" opacity="0.65"/>
+  <circle cx="680" cy="140" r="130" fill="#0d7a52" opacity="0.08"/>
+  <rect x="0" y="424" width="800" height="176" fill="url(#wood)"/>
+  <line x1="0" y1="424" x2="800" y2="424" stroke="#f7ebd8" stroke-opacity="0.4" stroke-width="3"/>
+  <!-- Commercial Cafe Tea Bag -->
+  <g filter="url(#sh)">
+    <path d="M446 146 Q452 130 470 130 L644 130 Q662 130 668 146 L686 462 Q686 476 670 476 L444 476 Q428 476 428 462 Z" fill="url(#bag)"/>
+    <rect x="466" y="204" width="182" height="154" rx="16" fill="#faf7f1"/>
+    <rect x="486" y="226" width="68" height="10" rx="5" fill="#0d7a52"/>
+    <rect x="486" y="248" width="140" height="14" rx="5" fill="#2c2118"/>
+    <rect x="486" y="272" width="110" height="10" rx="4" fill="#8a8074"/>
+    <circle cx="516" cy="316" r="20" fill="#d9a148" opacity="0.24"/>
+    <path d="M506 322 Q516 300 532 308 Q522 328 506 322 Z" fill="#0d7a52"/>
+    <rect x="548" y="308" width="76" height="16" rx="8" fill="#efe6d6"/>
+  </g>
+  <!-- Signature Brass Ilam Tea Tin -->
+  <g filter="url(#sh)">
+    <rect x="136" y="198" width="174" height="274" rx="24" fill="url(#brass)"/>
+    <rect x="128" y="176" width="190" height="36" rx="12" fill="url(#brass)" stroke="#7a5114" stroke-width="1.5"/>
+    <rect x="156" y="254" width="134" height="142" rx="14" fill="#faf7f1"/>
+    <circle cx="223" cy="296" r="22" fill="#0d7a52" opacity="0.14"/>
+    <path d="M210 304 Q223 276 240 288 Q228 312 210 304 Z" fill="#0d7a52"/>
+    <rect x="176" y="330" width="94" height="12" rx="4" fill="#2c2118"/>
+    <rect x="190" y="350" width="66" height="8" rx="4" fill="#b5522a"/>
+    <rect x="182" y="368" width="82" height="7" rx="3" fill="#8a8074"/>
+  </g>
+  <!-- Steaming Ceramic Masala Chiya Cup -->
+  <g filter="url(#sh)">
+    <!-- Steam wisps -->
+    <path d="M366 340 Q354 316 370 296 Q384 278 370 258" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.72"/>
+    <path d="M404 334 Q392 310 408 290 Q422 272 408 252" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.58"/>
+    <!-- Saucer -->
+    <ellipse cx="386" cy="500" rx="92" ry="20" fill="#e6ddd0"/>
+    <ellipse cx="386" cy="496" rx="76" ry="13" fill="#faf7f1"/>
+    <!-- Handle -->
+    <path d="M446 410 C478 410 478 462 444 466" fill="none" stroke="#faf7f1" stroke-width="14" stroke-linecap="round"/>
+    <!-- Cup body -->
+    <path d="M322 392 L450 392 L438 486 C434 504 338 504 334 486 Z" fill="#faf7f1"/>
+    <ellipse cx="386" cy="392" rx="64" ry="15" fill="#e8ddd0"/>
+    <ellipse cx="386" cy="394" rx="54" ry="11" fill="#c77b3c"/>
+    <ellipse cx="386" cy="392" rx="34" ry="6" fill="#dca061" opacity="0.6"/>
+  </g>
+  <!-- Fresh Tea Leaves -->
+  <path d="M562 508 Q592 474 636 492 Q600 526 562 508 Z" fill="#17855b"/>
+  <path d="M604 516 Q640 492 676 516 Q638 540 604 516 Z" fill="#0d6644"/>
+</svg>
