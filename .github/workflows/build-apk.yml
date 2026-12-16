@@ -2,18 +2,6 @@ name: Build and Publish Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "src/**"
-      - "public/**"
-      - "index.html"
-      - "vite.config.ts"
-      - "capacitor.config.json"
-      - "package.json"
-      - "android/**"
-      - ".github/workflows/build-apk.yml"
 
 permissions:
   contents: write

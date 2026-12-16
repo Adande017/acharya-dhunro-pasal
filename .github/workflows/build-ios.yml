@@ -2,17 +2,6 @@ name: Build Native iOS App (Capacitor + Xcode)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "src/**"
-      - "public/**"
-      - "index.html"
-      - "vite.config.ts"
-      - "capacitor.config.json"
-      - "package.json"
-      - ".github/workflows/build-ios.yml"
 
 jobs:
   build-ios:
