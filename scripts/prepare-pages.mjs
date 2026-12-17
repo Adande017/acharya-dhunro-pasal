@@ -21,13 +21,13 @@ function resolveBuildId() {
 const buildId = resolveBuildId()
 
 let baseManifest = {
-  version: 'v1.5',
-  versionCode: 6,
+  version: 'v1.6',
+  versionCode: 7,
   apkUrl:
     'https://github.com/Adande017/acharya-dhunro-pasal/releases/download/apk-latest/acharya-dhunro-pasal.apk',
   webUrl: 'https://adande017.github.io/acharya-dhunro-pasal/',
   notes:
-    'In-app auto-update system for Android APK & iOS with Update Now, Later snooze, and Side Menu Check for Updates.',
+    'Multi-Vendor Seller Portal, Shopping Cart, Mandatory 2-Step Double-Verification Checkout, and Pasal Membership (Member COD vs. Non-Member Upfront QR Payment).',
 }
 try {
   if (existsSync(join('public', 'version.json'))) {

@@ -12,6 +12,7 @@ import { PasalAssistant } from "./components/pasal-assistant";
 import { ProductsPage } from "./components/products-page";
 import { RiderPortalPage } from "./components/rider-portal-page";
 import { ShopPage } from "./components/shop-page";
+import { VendorPortalPage } from "./components/vendor-portal-page";
 import { ARCADE_UPDATE_EVENT, readArcadeState } from "./lib/arcade";
 import type { CommercialProduct } from "./lib/marketplace";
 import { SHOP, type PackId } from "./lib/shop";
@@ -59,6 +60,9 @@ export default function App() {
   );
   const [showDesignStudio, setShowDesignStudio] = useState(
     () => window.location.hash === "#studio" || window.location.hash === "#designers",
+  );
+  const [showSellerPortal, setShowSellerPortal] = useState(
+    () => window.location.hash === "#sellers" || window.location.hash === "#vendor",
   );
   const [selectedPack, setSelectedPack] = useState<PackId>("snack");
   const [claimedOrder, setClaimedOrder] = useState<OrderClaimPayload | null>(null);
@@ -219,6 +223,7 @@ export default function App() {
           setShowDownload(false);
           setShowMarketplace(false);
           setShowDesignStudio(false);
+          setShowSellerPortal(false);
           if (window.location.hash === "#inventory") {
             setShowCommunity(false);
             setShowInventory(true);
@@ -321,6 +326,9 @@ export default function App() {
       setShowDesignStudio(
         window.location.hash === "#studio" || window.location.hash === "#designers",
       );
+      setShowSellerPortal(
+        window.location.hash === "#sellers" || window.location.hash === "#vendor",
+      );
       setShowCommunity(window.location.hash === "#community");
       setShowAuth(window.location.hash === "#account" || window.location.hash === "#login");
     }
@@ -330,7 +338,7 @@ export default function App() {
   }, []);
 
   function navigateTo(
-    page: "shop" | "community" | "products" | "marketplace" | "studio" | "about" | "inventory" | "games" | "order" | "download" | "rider" | "account",
+    page: "shop" | "community" | "products" | "marketplace" | "studio" | "sellers" | "about" | "inventory" | "games" | "order" | "download" | "rider" | "account",
   ) {
     const hash =
       page === "games"
@@ -343,7 +351,9 @@ export default function App() {
               ? "#marketplace"
               : page === "studio"
                 ? "#studio"
-                : page === "rider"
+                : page === "sellers"
+                  ? "#sellers"
+                  : page === "rider"
                   ? "#rider"
                   : page === "community"
                     ? "#community"
@@ -364,6 +374,7 @@ export default function App() {
     setShowProducts(page === "products");
     setShowMarketplace(page === "marketplace");
     setShowDesignStudio(page === "studio");
+    setShowSellerPortal(page === "sellers");
     setShowAbout(page === "about");
     setShowOrder(page === "order");
     setShowDownload(page === "download");
@@ -511,12 +522,28 @@ export default function App() {
 
   if (showMarketplace) {
     return (
-      <MarketplacePage
-        onHome={() => navigateTo("shop")}
-        onDesignStudio={() => navigateTo("studio")}
-        onOrderDhungro={() => openOrder()}
-        onOrderCommercialProduct={openCommercialOrder}
-      />
+      <>
+        <MarketplacePage
+          onHome={() => navigateTo("shop")}
+          onDesignStudio={() => navigateTo("studio")}
+          onOrderDhungro={() => openOrder()}
+          onOrderCommercialProduct={openCommercialOrder}
+          onSellerPortal={() => navigateTo("sellers")}
+        />
+        {assistantOverlay}
+      </>
+    );
+  }
+
+  if (showSellerPortal) {
+    return (
+      <>
+        <VendorPortalPage
+          onHome={() => navigateTo("shop")}
+          onMarketplace={() => navigateTo("marketplace")}
+        />
+        {assistantOverlay}
+      </>
     );
   }
 
@@ -645,6 +672,7 @@ export default function App() {
           onProducts={() => navigateTo("products")}
           onMarketplace={() => navigateTo("marketplace")}
           onDesignStudio={() => navigateTo("studio")}
+          onSellerPortal={() => navigateTo("sellers")}
           onAbout={() => navigateTo("about")}
           onCommunity={() => navigateTo("community")}
           onSignOut={signOut}

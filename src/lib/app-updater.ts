@@ -66,8 +66,8 @@ export function isMobileAppSurface(): boolean {
 
 function detectInstalledVersion(): { version: string; versionCode: number; buildId: string } {
   const baseVer = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : APP_DOWNLOAD.version;
-  const baseCode = typeof __APP_VERSION_CODE__ !== "undefined" ? __APP_VERSION_CODE__ : 6;
-  const baseBuild = typeof __APP_BUILD_ID__ !== "undefined" ? __APP_BUILD_ID__ : "v1.5-local";
+  const baseCode = typeof __APP_VERSION_CODE__ !== "undefined" ? __APP_VERSION_CODE__ : 7;
+  const baseBuild = typeof __APP_BUILD_ID__ !== "undefined" ? __APP_BUILD_ID__ : "v1.6-local";
 
   const bridge = getAndroidBridge();
   const nativeName = bridge?.getAppVersionName?.()?.trim();

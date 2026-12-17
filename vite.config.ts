@@ -40,8 +40,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), devRelaxCsp()],
   base: process.env.VITE_BASE_PATH || '/acharya-dhunro-pasal/',
   define: {
-    __APP_VERSION__: JSON.stringify('v1.5'),
-    __APP_VERSION_CODE__: 6,
+    __APP_VERSION__: JSON.stringify('v1.6'),
+    __APP_VERSION_CODE__: 7,
     __APP_BUILD_ID__: JSON.stringify(appBuildId),
   },
   resolve: {

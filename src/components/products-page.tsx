@@ -1,9 +1,12 @@
-import { ArrowLeft, ArrowUpRight, Palette, Store } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Palette, ShoppingBag, Store } from "lucide-react";
 import { useState } from "react";
+import { AvailabilityBadge } from "@/components/availability-badge";
+import { CartButton } from "@/components/commerce-overlay";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AvailabilityBadge } from "@/components/availability-badge";
+import { formatNpr } from "@/lib/marketplace";
+import { addToCart, getDhungroPackPricing } from "@/lib/multivendor-store";
 import { asset, SHOP, telHref, type PackId } from "@/lib/shop";
 import { useInventoryAvailability } from "@/lib/use-inventory-availability";
 import { useProductCatalog } from "@/lib/use-product-catalog";
@@ -65,6 +68,7 @@ export function ProductsPage({
             </span>
           </button>
           <div className="flex items-center gap-2">
+            <CartButton />
             <Button type="button" variant="ghost" size="sm" onClick={onHome}>
               <ArrowLeft />
               Home
@@ -192,15 +196,51 @@ export function ProductsPage({
                           You can still ask us when this pack will be available.
                         </p>
                       )}
-                      <Button
-                        type="button"
-                        size="sm"
-                        className="mt-4"
-                        onClick={() => onOrder(item.product_id)}
-                      >
-                        {availability[item.product_id] === "unavailable" ? "Ask about this pack" : "Choose this pack"}
-                        <ArrowUpRight />
-                      </Button>
+                      {(() => {
+                        const packPricing = getDhungroPackPricing(item.product_id, item.kicker);
+                        return (
+                          <>
+                            <p className="mt-2 text-sm font-semibold text-fg">
+                              {formatNpr(packPricing.priceNpr)}{" "}
+                              <span className="text-xs font-normal text-muted">· {packPricing.unit}</span>
+                            </p>
+                            <div className="mt-4 flex flex-wrap items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="walnut"
+                                size="sm"
+                                disabled={availability[item.product_id] === "unavailable"}
+                                onClick={() =>
+                                  addToCart({
+                                    productId: `dhungro-${item.product_id}`,
+                                    name: item.name,
+                                    shopId: "acharya-dhunro-pasal",
+                                    shopName: SHOP.name,
+                                    priceNpr: packPricing.priceNpr,
+                                    unit: packPricing.unit,
+                                    qty: 1,
+                                    image: item.image,
+                                  })
+                                }
+                              >
+                                <ShoppingBag />
+                                Add to Cart
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => onOrder(item.product_id)}
+                              >
+                                {availability[item.product_id] === "unavailable"
+                                  ? "Ask about this pack"
+                                  : "Pre-order form"}
+                                <ArrowUpRight />
+                              </Button>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </article>
                 ))}

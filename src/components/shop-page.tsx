@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
+  BadgeCheck,
   Bike,
   BookOpen,
   Check,
@@ -12,6 +13,7 @@ import {
   Menu,
   MessageCircle,
   Package,
+  PackagePlus,
   Palette,
   Phone,
   QrCode,
@@ -25,10 +27,18 @@ import {
   Users,
 } from "lucide-react";
 import { AvailabilityBadge } from "@/components/availability-badge";
+import { CartButton } from "@/components/commerce-overlay";
 import { VideoReelSection } from "@/components/video-reel-section";
 import { isMobileAppSurface, openUpdatePrompt, useAppUpdater } from "@/lib/app-updater";
 import { formatPoints } from "@/lib/arcade";
-import { COMMERCIAL_PRODUCTS, DESIGNER_TEAM } from "@/lib/marketplace";
+import { COMMERCIAL_PRODUCTS, DESIGNER_TEAM, formatNpr } from "@/lib/marketplace";
+import {
+  addToCart,
+  getDhungroPackPricing,
+  getMergedMarketplaceProducts,
+  openMemberModal,
+  useMultiVendorStore,
+} from "@/lib/multivendor-store";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -110,6 +120,7 @@ export function ShopPage({
   onProducts,
   onMarketplace,
   onDesignStudio,
+  onSellerPortal,
   onAbout,
   onCommunity,
   onGames,
@@ -126,6 +137,7 @@ export function ShopPage({
   onProducts?: () => void;
   onMarketplace?: () => void;
   onDesignStudio?: () => void;
+  onSellerPortal?: () => void;
   onAbout?: () => void;
   onCommunity?: () => void;
   onGames?: () => void;
@@ -142,6 +154,8 @@ export function ShopPage({
   const [payOpen, setPayOpen] = useState(false);
   const updater = useAppUpdater();
   const showMobileUpdater = isMobileAppSurface();
+  const mvStore = useMultiVendorStore();
+  const allMarketplaceProducts = getMergedMarketplaceProducts(mvStore.vendorProducts);
   const [palette, setPalette] = useState<SitePalette>(() => getActivePalette());
 
   useEffect(() => {
@@ -229,16 +243,26 @@ export function ShopPage({
                 )}
               </button>
             )}
-            {onRider && (
-              <button
-                type="button"
-                onClick={onRider}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-[var(--color-primary-text)] transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
-              >
-                <Bike className="size-3.5" />
-                <span>Riders</span>
-              </button>
-            )}
+              {onRider && (
+                <button
+                  type="button"
+                  onClick={onRider}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-[var(--color-primary-text)] transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
+                >
+                  <Bike className="size-3.5" />
+                  <span>Riders</span>
+                </button>
+              )}
+              {onSellerPortal && (
+                <button
+                  type="button"
+                  onClick={onSellerPortal}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.875rem] font-medium text-muted transition-[color,background-color] duration-150 hover:bg-surface/80 hover:text-fg"
+                >
+                  <PackagePlus className="size-3.5" />
+                  <span>Sell</span>
+                </button>
+              )}
             {onDownload && (
               <button
                 type="button"
@@ -279,6 +303,15 @@ export function ShopPage({
                   />
                 ))}
               </span>
+            </button>
+            <CartButton />
+            <button
+              type="button"
+              onClick={() => openMemberModal(true)}
+              className="hidden h-9 items-center gap-1.5 rounded-full border border-border bg-surface/90 px-3 text-[0.8125rem] font-medium text-fg shadow-xs hover:bg-surface-muted lg:inline-flex"
+            >
+              <BadgeCheck className="size-3.5 text-[var(--color-primary-text)]" />
+              <span>{mvStore.isMember ? "Member · COD" : "Member"}</span>
             </button>
             <Button
               type="button"
@@ -349,6 +382,29 @@ export function ShopPage({
                       <span>Partner Shops &amp; Commercial</span>
                     </button>
                   )}
+                  {onSellerPortal && (
+                    <button
+                      type="button"
+                      onClick={() => runAndClose(onSellerPortal)}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg"
+                    >
+                      <PackagePlus className="size-4 text-primary" />
+                      <span>Seller Portal · Post Products</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => runAndClose(() => openMemberModal(true))}
+                    className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg"
+                  >
+                    <span className="flex items-center gap-3">
+                      <BadgeCheck className="size-4 text-primary" />
+                      <span>Pasal Membership (COD)</span>
+                    </span>
+                    <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-fg">
+                      {mvStore.isMember ? "Active" : "Join Free"}
+                    </span>
+                  </button>
                   {onDesignStudio && (
                     <button
                       type="button"
@@ -689,17 +745,47 @@ export function ShopPage({
                   <p className="mt-2.5 flex-1 text-sm leading-relaxed text-muted">
                     {item.description}
                   </p>
-                  <div className="mt-5 flex items-center justify-between border-t border-border/70 pt-4">
-                    <span className="text-xs text-subtle">{item.suited}</span>
-                    <button
-                      type="button"
-                      onClick={() => onOrder(item.product_id)}
-                      className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[var(--color-primary-text)] hover:underline underline-offset-4"
-                    >
-                      <span>Order</span>
-                      <ArrowRight className="size-3.5" />
-                    </button>
-                  </div>
+                  {(() => {
+                    const packPricing = getDhungroPackPricing(item.product_id, item.kicker);
+                    return (
+                      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4">
+                        <div>
+                          <p className="text-sm font-semibold text-fg">{formatNpr(packPricing.priceNpr)}</p>
+                          <span className="text-xs text-subtle">{item.suited}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              addToCart({
+                                productId: `dhungro-${item.product_id}`,
+                                name: item.name,
+                                shopId: "acharya-dhunro-pasal",
+                                shopName: SHOP.name,
+                                priceNpr: packPricing.priceNpr,
+                                unit: packPricing.unit,
+                                qty: 1,
+                                image: item.image,
+                              })
+                            }
+                          >
+                            <ShoppingBag className="size-3.5" />
+                            <span>Add to Cart</span>
+                          </Button>
+                          <button
+                            type="button"
+                            onClick={() => onOrder(item.product_id)}
+                            className="inline-flex shrink-0 items-center gap-1 px-1 text-sm font-semibold text-[var(--color-primary-text)] hover:underline underline-offset-4"
+                          >
+                            <span>Order</span>
+                            <ArrowRight className="size-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </article>
             ))}
@@ -721,11 +807,11 @@ export function ShopPage({
                     Spices, chiya, packaging and gift boxes from shops we work with.
                   </p>
                   <span className="mt-4 inline-block text-sm font-medium text-primary-text group-hover:underline">
-                    Browse {COMMERCIAL_PRODUCTS.length} products
+                    Browse {allMarketplaceProducts.length} products
                   </span>
                 </div>
                 <div className="mt-auto grid grid-cols-3 gap-2 px-7 pb-7 sm:px-8 sm:pb-8">
-                  {COMMERCIAL_PRODUCTS.slice(0, 3).map((item) => (
+                  {(allMarketplaceProducts.length > 0 ? allMarketplaceProducts : COMMERCIAL_PRODUCTS).slice(0, 3).map((item) => (
                     <img
                       key={item.id}
                       src={asset(item.image)}

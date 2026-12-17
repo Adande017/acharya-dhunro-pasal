@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Check, MapPin, Minus, Plus, Search } from "lucide-react";
+import { Check, MapPin, Minus, Plus, Search, ShoppingBag } from "lucide-react";
+import { CartButton } from "@/components/commerce-overlay";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -7,13 +8,17 @@ import { Field, PageChrome, SectionHeading, selectClass, textareaClass } from "@
 import {
   buildCommercialOrderWhatsAppUrl,
   buildPartnerShopWhatsAppUrl,
-  COMMERCIAL_PRODUCTS,
   formatNpr,
-  PARTNER_SHOPS,
   SHOP_LISTING_PLANS,
   type CommercialProduct,
   type PartnerShopCategory,
 } from "@/lib/marketplace";
+import {
+  addToCart,
+  getMergedMarketplaceProducts,
+  getMergedPartnerShops,
+  useMultiVendorStore,
+} from "@/lib/multivendor-store";
 import { asset } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 
@@ -31,12 +36,17 @@ export function MarketplacePage({
   onDesignStudio,
   onOrderDhungro,
   onOrderCommercialProduct,
+  onSellerPortal,
 }: {
   onHome: () => void;
   onDesignStudio: () => void;
   onOrderDhungro: () => void;
   onOrderCommercialProduct?: (product: CommercialProduct) => void;
+  onSellerPortal?: () => void;
 }) {
+  const store = useMultiVendorStore();
+  const PARTNER_SHOPS = getMergedPartnerShops(store.vendors);
+  const COMMERCIAL_PRODUCTS = getMergedMarketplaceProducts(store.vendorProducts);
   const [shopId, setShopId] = useState("all");
   const [category, setCategory] = useState<"all" | PartnerShopCategory>("all");
   const [search, setSearch] = useState("");
@@ -57,6 +67,21 @@ export function MarketplacePage({
   function openProduct(product: CommercialProduct) {
     setQty(1);
     setActive(product);
+  }
+
+  function addProductToCart(product: CommercialProduct, count: number, openDrawerAfter = false) {
+    addToCart({
+      productId: product.id,
+      name: product.name,
+      shopId: product.shopId,
+      shopName: product.shopName,
+      priceNpr: product.priceNpr,
+      unit: product.unit,
+      qty: count,
+      image: product.image,
+      isVendorPosted: "isVendorPosted" in product ? Boolean(product.isVendorPosted) : false,
+      openDrawerAfter,
+    });
   }
 
   function openApply(id?: string) {
@@ -92,9 +117,12 @@ export function MarketplacePage({
           { label: "Design Studio", onClick: onDesignStudio },
         ]}
         action={
-          <Button type="button" size="sm" onClick={() => openApply()}>
-            Sell with us
-          </Button>
+          <div className="flex items-center gap-1">
+            <CartButton />
+            <Button type="button" size="sm" onClick={() => (onSellerPortal ? onSellerPortal() : openApply())}>
+              Sell with us
+            </Button>
+          </div>
         }
       />
 
@@ -199,20 +227,38 @@ export function MarketplacePage({
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {products.map((p) => (
-                <button key={p.id} type="button" onClick={() => openProduct(p)} className="apple-card group flex flex-col overflow-hidden text-left">
-                  <div className="aspect-[4/3] overflow-hidden bg-surface-muted">
-                    <img src={asset(p.image)} alt={p.imageAlt} loading="lazy" className="apple-card-media size-full object-cover" />
-                  </div>
+                <article key={p.id} className="apple-card group flex flex-col overflow-hidden text-left">
+                  <button type="button" onClick={() => openProduct(p)} className="block text-left">
+                    <div className="relative aspect-[4/3] overflow-hidden bg-surface-muted">
+                      <img src={asset(p.image)} alt={p.imageAlt} loading="lazy" className="apple-card-media size-full object-cover" />
+                      {"isVendorPosted" in p && p.isVendorPosted && (
+                        <span className="absolute top-3 left-3 rounded-full bg-surface/92 px-3 py-1 text-[0.7rem] font-semibold text-fg backdrop-blur-md">
+                          New seller
+                        </span>
+                      )}
+                    </div>
+                  </button>
                   <div className="flex flex-1 flex-col p-5">
                     <p className="text-[0.8125rem] text-muted">{p.shopName}</p>
-                    <h3 className="mt-1 text-[1.1rem] font-semibold leading-snug tracking-[-0.01em]">{p.name}</h3>
+                    <button type="button" onClick={() => openProduct(p)} className="mt-1 text-left">
+                      <h3 className="text-[1.1rem] font-semibold leading-snug tracking-[-0.01em]">{p.name}</h3>
+                    </button>
                     <p className="mt-1 text-[0.8125rem] text-muted">{p.unit}</p>
-                    <div className="mt-auto flex items-baseline justify-between pt-4">
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-4">
                       <span className="text-[1.05rem] font-semibold">{formatNpr(p.priceNpr)}</span>
-                      <span className="text-[0.8125rem] font-medium text-primary-text group-hover:underline">View</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => addProductToCart(p, 1)}
+                        aria-label={`Add ${p.name} to cart`}
+                      >
+                        <ShoppingBag />
+                        Add
+                      </Button>
                     </div>
                   </div>
-                </button>
+                </article>
               ))}
             </div>
           )}
@@ -303,9 +349,29 @@ export function MarketplacePage({
                 </div>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
+                <Button
+                  type="button"
+                  variant="walnut"
+                  onClick={() => {
+                    addProductToCart(active, qty);
+                    setActive(null);
+                  }}
+                >
+                  <ShoppingBag />
+                  Add to cart
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    addProductToCart(active, qty, true);
+                    setActive(null);
+                  }}
+                >
+                  Buy now
+                </Button>
                 {onOrderCommercialProduct && (
-                  <Button type="button" onClick={() => onOrderCommercialProduct(active)}>
-                    Order
+                  <Button type="button" variant="outline" onClick={() => onOrderCommercialProduct(active)}>
+                    Pre-order form
                   </Button>
                 )}
                 <Button asChild variant="outline">
