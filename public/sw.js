@@ -1,6 +1,6 @@
 /* Acharya Dhunro Pasal — In-App Auto-Update Service Worker (iOS App & Android PWA) */
 const CACHE_PREFIX = "adp-app-cache-";
-const CURRENT_CACHE = `${CACHE_PREFIX}v1.6`;
+const CURRENT_CACHE = `${CACHE_PREFIX}v1.7`;
 
 self.addEventListener("install", () => {
   if (!self.registration.active) {
