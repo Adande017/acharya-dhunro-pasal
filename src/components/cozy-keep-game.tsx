@@ -65,7 +65,14 @@ export function CozyKeepGame({
   onHome: () => void;
   onPointsEarned?: (points: number) => void;
 }) {
-  const [saved, setSaved] = useState(() => readArcadeState());
+  const [saved, setSaved] = useState(() => {
+    const existing = readArcadeState();
+    // Give new players a starting balance so they can see points accumulate
+    if (existing.points === 0 && existing.lifetimePoints === 0) {
+      return { ...existing, points: 10, lifetimePoints: 10 };
+    }
+    return existing;
+  });
   const [phase, setPhase] = useState<"menu" | "playing" | "paused">("menu");
   const [selectedCrop, setSelectedCrop] = useState<CropType | null>(null);
   const [tiles, setTiles] = useState<FarmTile[]>([]);
@@ -160,8 +167,7 @@ export function CozyKeepGame({
         ),
       );
     } else if (tile.state === "tilled" && crop) {
-      // Plant seed
-      if (saved.points < crop.seedCost) return; // need points for seeds
+      // Plant seed (free — just pick what you want to grow)
       setTiles((current) =>
         current.map((t) =>
           t.id === tile.id
@@ -177,12 +183,6 @@ export function CozyKeepGame({
             : t,
         ),
       );
-      setSaved((cur) => {
-        const next = { ...cur, points: roundPoints(cur.points - crop.seedCost) };
-        saveArcadeState(next);
-        window.dispatchEvent(new CustomEvent(ARCADE_UPDATE_EVENT));
-        return next;
-      });
     } else if (tile.state === "mature") {
       // Harvest
       const cropData = CROPS[tile.cropId!];
@@ -226,40 +226,42 @@ export function CozyKeepGame({
 
   return (
     <section
-      className="cozy-keep-game min-h-[420px] w-full flex flex-col items-center justify-center bg-[#2d3a2d] rounded-2xl p-4 border-2 border-[#5d6d5d] shadow-2xl"
+      className="cozy-keep-game min-h-[420px] w-full flex flex-col items-center justify-center bg-[#1e2a1e] rounded-2xl p-5 border-2 border-[#5d6d5d] shadow-2xl shadow-[#1e2a1e]/40"
       role="region"
       aria-label="Cozy Keep farming mini-game"
     >
       {/* Header */}
-      <header className="w-full max-w-md flex items-center justify-between mb-2">
+      <header className="w-full max-w-md flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Leaf className="w-5 h-5 text-[#a7d129]" />
-          <h1 className="text-xl font-bold text-[#e8f5e9] tracking-tight">Cozy Keep</h1>
+          <div className="w-8 h-8 rounded-full bg-[#a7d129] flex items-center justify-center shadow-[0_0_15px_rgba(167,209,45,0.5)]">
+            <Leaf className="w-4 h-4 text-[#1b301b]" />
+          </div>
+          <h1 className="text-xl font-bold text-[#e8f5e9] tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)]">Cozy Keep</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#1b301b]/80 border border-[#a7d129]/50 shadow-lg">
           <Sun className="w-4 h-4 text-[#fbbf24]" />
-          <span className="text-sm font-medium text-[#e8f5e9]">{saved.points} pts</span>
+          <span className="text-sm font-bold text-[#a7d129]">{saved.points} pts</span>
         </div>
       </header>
 
       {phase === "menu" ? (
         <div className="flex flex-col items-center gap-4 text-center max-w-md">
-          <div className="w-24 h-24 bg-[#d4e6d4] rounded-full flex items-center justify-center shadow-lg">
-            <Leaf className="w-12 h-12 text-[#4a7c4a]" />
+          <div className="w-32 h-32 bg-[#d4e6d4] rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(212,230,212,0.4)]">
+            <Leaf className="w-16 h-16 text-[#4a7c4a]" />
           </div>
-          <h2 className="text-2xl font-bold text-[#e8f5e9]">Welcome to Cozy Keep</h2>
-          <p className="text-sm text-[#cfd8c8] max-w-xs mx-auto">
-            Till the soil, plant seeds, wait for crops to grow, and harvest for points. Redeem points for real Dhungro packs!
+          <h2 className="text-3xl font-bold text-[#e8f5e9] tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)]">Welcome to Cozy Keep</h2>
+          <p className="text-sm text-[#cfd8c8] max-w-xs mx-auto leading-relaxed">
+            Till the soil, plant seeds, watch them grow, and harvest for points. Redeem points for real Dhungro packs from Acharya Dhunro Pasal!
           </p>
           <button
             onClick={startGame}
-            className="px-6 py-3 bg-[#a7d129] text-[#1b301b] font-bold rounded-xl hover:bg-[#95c11a] transition shadow-lg"
+            className="px-8 py-3 bg-[#a7d129] text-[#1b301b] font-bold rounded-xl hover:bg-[#95c11a] hover:shadow-[0_0_20px_rgba(167,209,45,0.6)] transition shadow-lg active:scale-95"
           >
-            Start Farming
+            Start Farming 🌱
           </button>
           <button
             onClick={onHome}
-            className="px-6 py-3 bg-transparent text-[#e8f5e9] border border-[#e8f5e9] rounded-xl hover:bg-[#e8f5e9] hover:text-[#1b301b] transition"
+            className="px-8 py-3 bg-transparent text-[#e8f5e9] border border-[#e8f5e9] rounded-xl hover:bg-[#e8f5e9] hover:text-[#1b301b] transition shadow-md active:scale-95"
           >
             Back to Pasal
           </button>
@@ -270,21 +272,21 @@ export function CozyKeepGame({
           <div className="w-full max-w-md flex items-center justify-between gap-2 mb-3 px-1">
             <button
               onClick={togglePause}
-              className="flex-1 px-3 py-2 bg-[#6d8d6d] text-white text-sm font-medium rounded-lg hover:bg-[#5a785a] transition"
+              className="flex-1 px-3 py-2 bg-[#6d8d6d] text-white text-xs font-bold rounded-lg hover:bg-[#5a785a] transition shadow-md active:scale-95"
             >
               {phase === "paused" ? "Resume" : "Pause"}
             </button>
             <button
               onClick={resetFarm}
-              className="flex-1 px-3 py-2 bg-[#b91c1c] text-white text-sm font-medium rounded-lg hover:bg-[#991b1b] transition"
+              className="flex-1 px-3 py-2 bg-[#b91c1c] text-white text-xs font-bold rounded-lg hover:bg-[#991b1b] transition shadow-md active:scale-95"
             >
-              <RefreshCw className="w-4 h-4 mr-2" /> Reset
+              <RefreshCw className="w-3 h-3 mr-1" /> Reset
             </button>
             <button
               onClick={returnHome}
-              className="flex-1 px-3 py-2 bg-transparent text-[#e8f5e9] border border-[#e8f5e9] text-sm font-medium rounded-lg hover:bg-[#e8f5e9] hover:text-[#1b301b] transition"
+              className="flex-1 px-3 py-2 bg-transparent text-[#e8f5e9] border border-[#e8f5e9] text-xs font-bold rounded-lg hover:bg-[#e8f5e9] hover:text-[#1b301b] transition shadow-md active:scale-95"
             >
-              <X className="w-4 h-4 mr-2" /> Exit
+              <X className="w-3 h-3 mr-1" /> Exit
             </button>
           </div>
 
@@ -303,23 +305,22 @@ export function CozyKeepGame({
           <div className="w-full max-w-md flex gap-2 mb-3 px-1">
             {Object.values(CROPS).map((crop) => {
               const isSelected = selectedCrop === crop.id;
-              const canAfford = saved.points >= crop.seedCost;
               return (
                 <button
                   key={crop.id}
                   onClick={() => setSelectedCrop(crop.id)}
-                  className={`flex-1 flex flex-col items-center gap-1 px-2 py-2 rounded-lg border-2 transition ${
+                  className={`flex-1 flex flex-col items-center gap-1 px-2 py-2 rounded-xl border-2 transition-all ${
                     isSelected
-                      ? "bg-[#a7d129]/20 border-[#a7d129] shadow"
-                      : "bg-[#3a4a3a]/50 border-[#5d6d5d]/50 hover:border-[#8ab17d]"
-                  }`}
+                      ? "bg-[#a7d129]/30 border-[#a7d129] shadow-[0_0_15px_rgba(167,209,45,0.4)]"
+                      : "bg-[#3a4a3a]/60 border-[#5d6d5d]/50 hover:border-[#8ab17d] hover:bg-[#4a5a4a]"
+                  } active:scale-95`}
                 >
                   <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: crop.color + "40" }}>
                     <Leaf className="w-4 h-4" style={{ color: crop.color }} />
                   </div>
                   <span className="text-xs font-medium text-[#e8f5e9]">{crop.name}</span>
-                  <span className={`text-[10px] ${canAfford ? "text-[#a7d129]" : "text-[#b91c1c]"}`}>
-                    {crop.seedCost} pt{crop.seedCost > 1 ? "s" : ""}
+                  <span className={`text-[10px] font-bold text-[#a7d129]`}>
+                    Free
                   </span>
                 </button>
               );
@@ -352,9 +353,9 @@ export function CozyKeepGame({
                 <div
                   key={tile.id}
                   onClick={() => handleTileClick(tile)}
-                  className={`relative w-[${TILE_SIZE}px] h-[${TILE_SIZE}px] rounded-xl cursor-pointer transition-all active:scale-95 ${
+                  className={`relative w-[${TILE_SIZE}px] h-[${TILE_SIZE}px] rounded-xl cursor-pointer transition-all active:scale-90 shadow-sm ${
                     tile.state === "empty"
-                      ? "bg-[#3a4a3a] border-2 border-[#5d6d5d] hover:border-[#8ab17d]"
+                      ? "bg-[#3a4a3a] border-2 border-[#5d6d5d] hover:border-[#8ab17d] hover:bg-[#4a5a4a]/80"
                       : tile.state === "tilled"
                         ? "bg-[#6b4f2f] border-2 border-[#8d6e4f] shadow-inner"
                         : "bg-[#d4e6d4] border-2 border-[#8ab17d] shadow-lg"
