@@ -69,13 +69,9 @@ export function CozyKeepGame({
   const [phase, setPhase] = useState<"menu" | "playing" | "paused">("menu");
   const [selectedCrop, setSelectedCrop] = useState<CropType | null>(null);
   const [tiles, setTiles] = useState<FarmTile[]>([]);
-  const [lastTick, setLastTick] = useState<number>(Date.now());
+  const [tick, setTick] = useState<number>(0);
   const [showHelp, setShowHelp] = useState(false);
   const animRef = useRef<number>(0);
-  const tilesRef = useRef<FarmTile[]>([]);
-
-  // Keep tilesRef in sync with tiles so the game loop can read latest state
-  tilesRef.current = tiles;
 
   // Grid: 4 rows x 4 cols = 16 tiles
   const GRID_ROWS = 4;
@@ -117,7 +113,7 @@ export function CozyKeepGame({
     if (phase !== "playing") return;
 
     const tick = () => {
-      setLastTick(Date.now());
+      setTick((t) => t + 1);
       animRef.current = requestAnimationFrame(tick);
     };
     animRef.current = requestAnimationFrame(tick);
