@@ -69,7 +69,7 @@ export function CozyKeepGame({
   const [phase, setPhase] = useState<"menu" | "playing" | "paused">("menu");
   const [selectedCrop, setSelectedCrop] = useState<CropType | null>(null);
   const [tiles, setTiles] = useState<FarmTile[]>([]);
-  const [tick, setTick] = useState<number>(0);
+  const [, setTick] = useState(0);
   const [showHelp, setShowHelp] = useState(false);
   const animRef = useRef<number>(0);
 
