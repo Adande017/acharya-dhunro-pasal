@@ -55,7 +55,6 @@ type FarmTile = {
   plantedAt: number | null;
   growTime: number;
   stages: number;
-  currentStage: number;
   color: string;
 };
 
@@ -73,7 +72,10 @@ export function CozyKeepGame({
   const [lastTick, setLastTick] = useState<number>(Date.now());
   const [showHelp, setShowHelp] = useState(false);
   const animRef = useRef<number>(0);
-  const startTimeRef = useRef(Date.now());
+  const tilesRef = useRef<FarmTile[]>([]);
+
+  // Keep tilesRef in sync with tiles so the game loop can read latest state
+  tilesRef.current = tiles;
 
   // Grid: 4 rows x 4 cols = 16 tiles
   const GRID_ROWS = 4;
@@ -95,7 +97,6 @@ export function CozyKeepGame({
           plantedAt: null,
           growTime: 0,
           stages: 0,
-          currentStage: 0,
           color: "#84cc16",
         });
       }
@@ -111,41 +112,18 @@ export function CozyKeepGame({
     return () => window.removeEventListener(ARCADE_UPDATE_EVENT, handleUpdate);
   }, []);
 
-  // Game loop: advance crop growth over time
+  // Game loop: tick every ~100ms to advance crop growth
   useEffect(() => {
     if (phase !== "playing") return;
 
-    const now = Date.now();
-    setLastTick(now);
-
-    setTiles((current) =>
-      current.map((t) => {
-        if (t.state !== "planted" || !t.plantedAt) return t;
-        const crop = CROPS[t.cropId!];
-        const elapsed = (now - t.plantedAt) / 1000;
-        const progress = Math.min(1, elapsed / crop.growTime);
-        const newStage = Math.floor(progress * crop.stages);
-        if (newStage > t.currentStage || progress >= 1) {
-          if (progress >= 1) {
-            return {
-              ...t,
-              state: "mature",
-              currentStage: crop.stages - 1,
-            };
-          }
-          return {
-            ...t,
-            currentStage: Math.min(newStage, crop.stages - 1),
-          };
-        }
-        return t;
-      }),
-    );
-
-    animRef.current = requestAnimationFrame(() => {
+    const tick = () => {
       setLastTick(Date.now());
-    });
-  }, [phase, lastTick, tiles]);
+      animRef.current = requestAnimationFrame(tick);
+    };
+    animRef.current = requestAnimationFrame(tick);
+
+    return () => cancelAnimationFrame(animRef.current);
+  }, [phase]);
 
   // Save points when leaving or pausing
   useEffect(() => {
@@ -159,7 +137,6 @@ export function CozyKeepGame({
     setPhase("playing");
     setSelectedCrop("carrot");
     setLastTick(Date.now());
-    startTimeRef.current = Date.now();
   }
 
   function returnHome() {
@@ -199,7 +176,6 @@ export function CozyKeepGame({
                 plantedAt: Date.now(),
                 growTime: crop.growTime,
                 stages: crop.stages,
-                currentStage: 0,
                 color: crop.color,
               }
             : t,
@@ -217,7 +193,7 @@ export function CozyKeepGame({
       const earned = cropData.points;
       setTiles((current) =>
         current.map((t) =>
-          t.id === tile.id ? { ...t, state: "tilled", cropId: null, plantedAt: null, growTime: 0, stages: 0, currentStage: 0, color: "#84cc16" } : t,
+          t.id === tile.id ? { ...t, state: "tilled", cropId: null, plantedAt: null, growTime: 0, stages: 0, color: "#84cc16" } : t,
         ),
       );
       setSaved((cur) => {
@@ -244,7 +220,6 @@ export function CozyKeepGame({
           plantedAt: null,
           growTime: 0,
           stages: 0,
-          currentStage: 0,
           color: "#84cc16",
         });
       }
@@ -359,12 +334,23 @@ export function CozyKeepGame({
           <div className="grid" style={{ gridTemplateColumns: `repeat(${GRID_COLS}, ${TILE_SIZE}px)`, gap: GAP }}>
             {tiles.map((tile) => {
               const crop = tile.cropId ? CROPS[tile.cropId] : null;
+              const now = Date.now();
               const progress =
                 tile.state === "planted" && tile.plantedAt
-                  ? Math.min(1, (Date.now() - tile.plantedAt) / 1000 / (crop?.growTime || 1))
+                  ? Math.min(1, (now - tile.plantedAt) / 1000 / (crop?.growTime || 1))
                   : tile.state === "mature"
                     ? 1
                     : 0;
+
+              const stageFromProgress =
+                tile.state === "planted" && crop
+                  ? Math.min(Math.floor(progress * crop.stages), crop.stages - 1)
+                  : 0;
+
+              const timeLeftSec =
+                tile.state === "planted" && tile.plantedAt && crop
+                  ? Math.max(0, Math.ceil(crop.growTime - (now - tile.plantedAt) / 1000))
+                  : 0;
 
               return (
                 <div
@@ -385,7 +371,7 @@ export function CozyKeepGame({
                           ? `Click to plant ${CROPS[selectedCrop].name}`
                           : "Select a seed to plant"
                         : tile.state === "planted"
-                          ? `Growing ${crop?.name}... ${Math.round(progress * 100)}%`
+                          ? `Growing ${crop?.name}... ${Math.round(progress * 100)}% (${timeLeftSec}s left)`
                           : "Ready to harvest!"
                   }
                 >
@@ -400,10 +386,15 @@ export function CozyKeepGame({
                         className="w-full h-full rounded-lg overflow-hidden relative"
                         style={{ background: `linear-gradient(to top, ${crop.color}40 0%, transparent 100%)` }}
                       >
-                        <div className="absolute inset-0 flex items-center justify-center opacity-90">
-                          <span className="text-2xl" style={{ filter: `drop-shadow(0 1px 2px rgba(0,0,0,0.3))` }}>
-                            {growthEmoji(crop.id, tile.currentStage, crop.stages)}
+                        <div className="absolute inset-0 flex flex-col items-center justify-center opacity-90">
+                          <span className="text-2xl mb-1" style={{ filter: `drop-shadow(0 1px 2px rgba(0,0,0,0.3))` }}>
+                            {growthEmoji(crop.id, stageFromProgress, crop.stages)}
                           </span>
+                          {timeLeftSec > 0 && (
+                            <span className="text-[10px] font-bold text-[#e8f5e9] drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
+                              {timeLeftSec}s
+                            </span>
+                          )}
                         </div>
                         {progress < 1 && (
                           <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#1b301b]/30">
@@ -421,7 +412,7 @@ export function CozyKeepGame({
                     </div>
                   )}
                   {tile.state === "mature" && crop && (
-                    <div className="absolute inset-0 flex items-center justify-center p-2 animate-bounce-slow">
+                    <div className="absolute inset-0 flex items-center justify-center p-2 animate-bounce">
                       <span className="text-3xl" style={{ filter: `drop-shadow(0 2px 4px rgba(0,0,0,0.4))` }}>
                         {harvestEmoji(crop.id)}
                       </span>
@@ -452,7 +443,7 @@ export function CozyKeepGame({
                 <li>Click empty soil to <strong>till</strong> it.</li>
                 <li>Pick a seed (1 pt carrot, 1 pt potato, 3 pts pumpkin).</li>
                 <li>Click tilled soil to <strong>plant</strong>.</li>
-                <li>Wait for crops to grow — timer shows progress.</li>
+                <li>Wait for crops to grow — timer shows seconds left.</li>
                 <li>Click mature crops to <strong>harvest</strong> for points.</li>
                 <li>Points carry over to the Dhunro Inferno arcade!</li>
               </ul>
