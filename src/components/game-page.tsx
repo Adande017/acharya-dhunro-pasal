@@ -461,7 +461,7 @@ export function GamePage({
   isAuthenticatedRef.current = isAuthenticated;
   savedRef.current = saved;
 
-  const [selectedGame, setSelectedGame] = useState<"inferno" | "cozy-keep">("inferno");
+  const [selectedGame, setSelectedGame] = useState<"inferno" | "cozy-keep">("cozy-keep");
   const [hud, setHud] = useState({
     score: 0,
     lives: 3,
