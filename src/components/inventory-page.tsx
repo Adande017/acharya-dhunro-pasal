@@ -152,10 +152,14 @@ export function InventoryPage({
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
+  const [adjustingItemId, setAdjustingItemId] = useState<string | null>(null);
   const [productPending, setProductPending] = useState(false);
   const [productNotice, setProductNotice] = useState("");
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [productDraft, setProductDraft] = useState<ProductDraft>(EMPTY_PRODUCT_DRAFT);
+  const [inlineEditProductId, setInlineEditProductId] = useState<string | null>(null);
+  const [inlineBarcode, setInlineBarcode] = useState("");
+  const [inlineThreshold, setInlineThreshold] = useState("");
   const [busyOrderIds, setBusyOrderIds] = useState<Set<string>>(() => new Set());
   const [orderActionNotice, setOrderActionNotice] = useState("");
   const [voucherCodeInput, setVoucherCodeInput] = useState("");
@@ -571,6 +575,74 @@ export function InventoryPage({
     }
   }
 
+  async function adjustStockDirectly(productId: string, delta: number): Promise<void> {
+    if (!supabase || adjustingItemId === productId) return;
+    if (delta === 0) return;
+
+    const quantity = Math.abs(delta);
+    const lines = [{ product_id: productId, quantity }];
+    const isReceive = delta > 0;
+
+    setAdjustingItemId(productId);
+    setNotice("");
+    try {
+      const result = isReceive
+        ? await supabase.rpc("receive_inventory", { p_items: lines as Json })
+        : await supabase.rpc("complete_inventory_sale", { p_items: lines as Json });
+      if (result.error) throw result.error;
+      setNotice(isReceive ? "Stock increased by 1." : "Stock decreased by 1.");
+      try {
+        await refreshInventory();
+      } catch {
+        setNotice("Stock was adjusted, but the display could not refresh. Reload the page.");
+      }
+    } catch (error: unknown) {
+      setNotice(`Stock adjustment failed: ${messageOf(error)}`);
+    } finally {
+      setAdjustingItemId(null);
+    }
+  }
+
+  async function saveInlineProductEdit(productId: string): Promise<void> {
+    if (!supabase) return;
+    const product = products.find((p) => p.product_id === productId);
+    if (!product) return;
+
+    setProductPending(true);
+    setProductNotice("");
+    try {
+      const { error } = await supabase.rpc("save_inventory_product", {
+        p_product_id: product.product_id,
+        p_name: product.name,
+        p_kicker: product.kicker,
+        p_description: product.description,
+        p_image: product.image,
+        p_image_alt: product.image_alt,
+        p_suited: product.suited,
+        p_barcode: inlineBarcode.trim().toUpperCase(),
+        p_low_stock_threshold: Number(inlineThreshold) || 10,
+      });
+      if (error) throw error;
+      setProductNotice("Product updated.");
+      cancelInlineEdit();
+      try {
+        await refreshInventory();
+      } catch {
+        setProductNotice("Product updated. The list could not refresh; reload the page.");
+      }
+    } catch (error: unknown) {
+      setProductNotice(`Could not update product: ${messageOf(error)}`);
+    } finally {
+      setProductPending(false);
+    }
+  }
+
+  function cancelInlineEdit(): void {
+    setInlineEditProductId(null);
+    setInlineBarcode("");
+    setInlineThreshold("");
+  }
+
   async function handleConfirmOrder(orderId: string): Promise<void> {
     if (!supabase || busyOrderIds.has(orderId)) return;
     setBusyOrderIds((prev) => new Set(prev).add(orderId));
@@ -947,9 +1019,29 @@ export function InventoryPage({
                           <p className="truncate font-mono text-xs text-muted">{item.barcode}</p>
                           <p className="text-[0.6875rem] text-muted">Alert at {item.low_stock_threshold} units or fewer</p>
                         </div>
-                        <div className="text-right">
+                        <div className="flex items-center gap-2">
                           <p className="text-lg font-semibold tabular-nums">{item.quantity_on_hand}</p>
                           <p className="text-[0.6875rem] text-muted">units</p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            disabled={adjustingItemId === item.product_id || pending || loading}
+                            onClick={() => void adjustStockDirectly(item.product_id, 1)}
+                            aria-label={`Add one unit of ${pack?.name ?? item.product_id}`}
+                          >
+                            <Plus />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            disabled={adjustingItemId === item.product_id || pending || loading || item.quantity_on_hand <= 0}
+                            onClick={() => void adjustStockDirectly(item.product_id, -1)}
+                            aria-label={`Remove one unit of ${pack?.name ?? item.product_id}`}
+                          >
+                            <Minus />
+                          </Button>
                         </div>
                       </article>
                     );
@@ -1200,29 +1292,82 @@ export function InventoryPage({
           <div className="mt-5 grid gap-3 md:grid-cols-2">
             {products.map((product) => {
               const stockItem = items.find((item) => item.product_id === product.product_id);
+              const isInlineEditing = inlineEditProductId === product.product_id;
               return (
                 <article key={product.product_id} className="rounded-2xl border border-border/70 bg-bg p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-semibold">{product.name}</p>
-                      <p className="mt-1 font-mono text-xs text-muted">{stockItem?.barcode ?? "No barcode"} · {stockItem?.quantity_on_hand ?? 0} units</p>
+                      {isInlineEditing ? (
+                        <div className="mt-1 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-muted shrink-0">Barcode</span>
+                            <Input
+                              id={`inline-barcode-${product.product_id}`}
+                              value={inlineBarcode}
+                              onChange={(event) => setInlineBarcode(event.target.value.toUpperCase())}
+                              className="font-mono text-xs flex-1"
+                              maxLength={64}
+                              disabled={productPending}
+                            />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-muted shrink-0">Low-stock alert</span>
+                            <Input
+                              id={`inline-threshold-${product.product_id}`}
+                              type="number"
+                              min={0}
+                              value={inlineThreshold}
+                              onChange={(event) => setInlineThreshold(event.target.value)}
+                              className="w-20 text-xs"
+                              disabled={productPending}
+                            />
+                          </div>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Button type="button" variant="outline" size="sm" disabled={productPending} onClick={() => void saveInlineProductEdit(product.product_id)}>
+                              Save
+                            </Button>
+                            <Button type="button" variant="ghost" size="sm" disabled={productPending} onClick={cancelInlineEdit}>
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-1 font-mono text-xs text-muted">{stockItem?.barcode ?? "No barcode"} · {stockItem?.quantity_on_hand ?? 0} units</div>
+                      )}
                       <p className="mt-1 text-xs text-muted">{product.active ? "Visible in storefront" : "Archived"}</p>
                     </div>
                     <div className="flex shrink-0 gap-2">
-                      <Button type="button" variant="outline" size="sm" disabled={productPending} onClick={() => editProduct(product)}>
-                        <Pencil />
-                        Edit
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={productPending}
-                        onClick={() => void setProductActive(product, !product.active)}
-                      >
-                        {product.active ? <Archive /> : <RefreshCw />}
-                        {product.active ? "Delete from shop" : "Restore"}
-                      </Button>
+                      {!isInlineEditing ? (
+                        <>
+                          <Button type="button" variant="outline" size="sm" disabled={productPending} onClick={() => {
+                            setInlineEditProductId(product.product_id);
+                            setInlineBarcode(stockItem?.barcode ?? "");
+                            setInlineThreshold(String(stockItem?.low_stock_threshold ?? 10));
+                          }}>
+                            <Pencil />
+                            Quick edit
+                          </Button>
+                          <Button type="button" variant="outline" size="sm" disabled={productPending} onClick={() => editProduct(product)}>
+                            <Pencil />
+                            Edit
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={productPending}
+                            onClick={() => void setProductActive(product, !product.active)}
+                          >
+                            {product.active ? <Archive /> : <RefreshCw />}
+                            {product.active ? "Delete from shop" : "Restore"}
+                          </Button>
+                        </>
+                      ) : (
+                        <Button type="button" variant="ghost" size="sm" disabled={productPending} onClick={cancelInlineEdit}>
+                          <XCircle />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </article>
