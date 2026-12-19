@@ -132,7 +132,7 @@ export function CozyKeepGame({
   function startGame() {
     setPhase("playing");
     setSelectedCrop("carrot");
-    setLastTick(Date.now());
+    setTick(0);
   }
 
   function returnHome() {
