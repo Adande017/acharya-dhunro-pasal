@@ -9,6 +9,7 @@ import {
   Gamepad2,
   History,
   Lock,
+  Leaf,
   Maximize2,
   Minimize2,
   Pause,
@@ -24,8 +25,10 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { CozyKeepGame } from "./cozy-keep-game";
 import { asset, createIdempotencyKey, SHOP, type PackId } from "@/lib/shop";
 import {
+  ARCADE_UPDATE_EVENT,
   buildPurchaseNote,
   buildPurchaseWhatsAppUrl,
   computeRank,
@@ -458,6 +461,7 @@ export function GamePage({
   isAuthenticatedRef.current = isAuthenticated;
   savedRef.current = saved;
 
+  const [selectedGame, setSelectedGame] = useState<"inferno" | "cozy-keep">("inferno");
   const [hud, setHud] = useState({
     score: 0,
     lives: 3,
@@ -1573,12 +1577,51 @@ export function GamePage({
   const progressPct = Math.min(100, Math.round((saved.points / nextUnlockReward.pointsCost) * 100));
 
   return (
-    <main
-      ref={rootRef}
-      tabIndex={-1}
-      className="game-fs-stage"
-      aria-label="Dhunro Inferno full-screen arcade"
-    >
+    <>
+      {/* Game Selector Bar */}
+      <div className="game-selector-bar w-full max-w-md flex items-center gap-2 px-2 mb-2">
+        <button
+          type="button"
+          onClick={() => setSelectedGame("inferno")}
+          className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition ${selectedGame === "inferno" ? "bg-[#b91c1c] text-white shadow" : "bg-[#3a4a3a]/50 text-[#e8f5e9] border border-[#5d6d5d]/50 hover:bg-[#4a5a4a]"}`}
+        >
+          <Flame size={14} /> Dhunro Inferno
+        </button>
+        <button
+          type="button"
+          onClick={() => setSelectedGame("cozy-keep")}
+          className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition ${selectedGame === "cozy-keep" ? "bg-[#a7d129] text-[#1b301b] shadow" : "bg-[#3a4a3a]/50 text-[#e8f5e9] border border-[#5d6d5d]/50 hover:bg-[#4a5a4a]"}`}
+        >
+          <Leaf size={14} /> Cozy Keep
+        </button>
+        <button
+          type="button"
+          onClick={exitGamePage}
+          className="px-3 py-2 text-xs text-[#9ca3af] hover:text-white transition"
+        >
+          <X size={14} /> Exit
+        </button>
+      </div>
+
+      {selectedGame === "cozy-keep" ? (
+        <CozyKeepGame
+          onHome={exitGamePage}
+          onPointsEarned={(pts) => {
+            setSaved((cur) => {
+              const next = { ...cur, points: roundPoints(cur.points + pts) };
+              saveArcadeState(next);
+              window.dispatchEvent(new CustomEvent(ARCADE_UPDATE_EVENT));
+              return next;
+            });
+          }}
+        />
+      ) : (
+        <main
+          ref={rootRef}
+          tabIndex={-1}
+          className="game-fs-stage"
+          aria-label="Dhunro Inferno full-screen arcade"
+        >
       {/* Full-Viewport Edge-to-Edge Canvas */}
       <canvas
         ref={canvasRef}
@@ -2164,6 +2207,8 @@ export function GamePage({
           </div>
         </div>
       )}
-    </main>
+      </main>
+    )}
+  </>
   );
 }
