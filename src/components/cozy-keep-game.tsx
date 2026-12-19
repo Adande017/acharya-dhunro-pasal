@@ -67,9 +67,9 @@ export function CozyKeepGame({
 }) {
   const [saved, setSaved] = useState(() => {
     const existing = readArcadeState();
-    // Give new players a starting balance so they can see points accumulate
+    // Give new players a starting balance so they can plant and grow
     if (existing.points === 0 && existing.lifetimePoints === 0) {
-      return { ...existing, points: 10, lifetimePoints: 10 };
+      return { ...existing, points: 5, lifetimePoints: 5 };
     }
     return existing;
   });
@@ -167,7 +167,8 @@ export function CozyKeepGame({
         ),
       );
     } else if (tile.state === "tilled" && crop) {
-      // Plant seed (free — just pick what you want to grow)
+      // Plant seed — costs points, blocked if you can't afford it
+      if (saved.points < crop.seedCost) return;
       setTiles((current) =>
         current.map((t) =>
           t.id === tile.id
@@ -183,6 +184,12 @@ export function CozyKeepGame({
             : t,
         ),
       );
+      setSaved((cur) => {
+        const next = { ...cur, points: roundPoints(cur.points - crop.seedCost) };
+        saveArcadeState(next);
+        window.dispatchEvent(new CustomEvent(ARCADE_UPDATE_EVENT));
+        return next;
+      });
     } else if (tile.state === "mature") {
       // Harvest
       const cropData = CROPS[tile.cropId!];
@@ -305,6 +312,7 @@ export function CozyKeepGame({
           <div className="w-full max-w-md flex gap-2 mb-3 px-1">
             {Object.values(CROPS).map((crop) => {
               const isSelected = selectedCrop === crop.id;
+              const canAfford = saved.points >= crop.seedCost;
               return (
                 <button
                   key={crop.id}
@@ -312,15 +320,18 @@ export function CozyKeepGame({
                   className={`flex-1 flex flex-col items-center gap-1 px-2 py-2 rounded-xl border-2 transition-all ${
                     isSelected
                       ? "bg-[#a7d129]/30 border-[#a7d129] shadow-[0_0_15px_rgba(167,209,45,0.4)]"
-                      : "bg-[#3a4a3a]/60 border-[#5d6d5d]/50 hover:border-[#8ab17d] hover:bg-[#4a5a4a]"
+                      : !canAfford
+                        ? "bg-[#3a4a3a]/30 border-[#5d6d5d]/30 opacity-50 cursor-not-allowed"
+                        : "bg-[#3a4a3a]/60 border-[#5d6d5d]/50 hover:border-[#8ab17d] hover:bg-[#4a5a4a]"
                   } active:scale-95`}
+                  disabled={!canAfford}
                 >
                   <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: crop.color + "40" }}>
                     <Leaf className="w-4 h-4" style={{ color: crop.color }} />
                   </div>
                   <span className="text-xs font-medium text-[#e8f5e9]">{crop.name}</span>
-                  <span className={`text-[10px] font-bold text-[#a7d129]`}>
-                    Free
+                  <span className={`text-[10px] font-bold ${canAfford ? "text-[#a7d129]" : "text-[#b91c1c]"}`}>
+                    {crop.seedCost} pt{crop.seedCost > 1 ? "s" : ""}
                   </span>
                 </button>
               );
