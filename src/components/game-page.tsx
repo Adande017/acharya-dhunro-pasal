@@ -2208,6 +2208,7 @@ export function GamePage({
         </div>
       )}
       </main>
+      )}
     </>
   );
 }
