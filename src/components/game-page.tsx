@@ -9,6 +9,7 @@ import {
   Gamepad2,
   History,
   Lock,
+  Leaf,
   Maximize2,
   Minimize2,
   Pause,
@@ -25,8 +26,10 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { CozyKeepGame } from "./cozy-keep-game";
 import { asset, createIdempotencyKey, SHOP, type PackId } from "@/lib/shop";
 import {
+  ARCADE_UPDATE_EVENT,
   buildPurchaseNote,
   buildPurchaseWhatsAppUrl,
   computeRank,
@@ -462,6 +465,7 @@ export function GamePage({
   isAuthenticatedRef.current = isAuthenticated;
   savedRef.current = saved;
 
+  const [selectedGame, setSelectedGame] = useState<"inferno" | "cozy-keep">("cozy-keep");
   const [hud, setHud] = useState({
     score: 0,
     lives: 3,
@@ -2231,6 +2235,8 @@ export function GamePage({
           </div>
         </div>
       )}
-    </main>
+      </main>
+      )}
+    </>
   );
 }
