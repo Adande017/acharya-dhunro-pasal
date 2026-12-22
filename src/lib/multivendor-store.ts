@@ -53,14 +53,16 @@ export interface CartItem {
   unit: string;
   qty: number;
   image: string;
+  itemNote?: string;
   isVendorPosted?: boolean;
 }
 
-export type CheckoutPaymentMethod = "cod" | "upfront_qr";
+export type CheckoutPaymentMethod = "cod" | "upfront_qr" | "esewa";
 
 export interface PlacedMultiVendorOrder {
   orderCode: string;
   customerName: string;
+  customerEmail: string;
   customerPhone: string;
   deliveryAddress: string;
   note: string;
@@ -112,6 +114,9 @@ const DHUNGRO_PACK_PRICING: Record<string, { priceNpr: number; unit: string }> =
   snack: { priceNpr: 180, unit: "Fresh Snack Bag (Everyday)" },
   party: { priceNpr: 450, unit: "Family & Gathering Party Pack" },
   bulk: { priceNpr: 2400, unit: "Wholesale Kirana / Event Sack" },
+  coffee: { priceNpr: 320, unit: "250g Roasted Coffee Pack" },
+  "chiya-patti": { priceNpr: 240, unit: "250g Ilam Chiya Patti" },
+  "veg-momo": { priceNpr: 160, unit: "10 pcs Veg Momo + Achar" },
 };
 
 export function getDhungroPackPricing(productId: string, kicker?: string): { priceNpr: number; unit: string } {
@@ -566,6 +571,13 @@ export function updateCartQty(productId: string, nextQty: number) {
   updateSnapshot({ cart: nextCart });
 }
 
+export function updateCartItemNote(productId: string, itemNote: string) {
+  const clean = sanitizeLine(itemNote, 120);
+  const nextCart = snapshot.cart.map((c) => (c.productId === productId ? { ...c, itemNote: clean } : c));
+  writeJson(STORAGE_KEYS.cart, nextCart);
+  updateSnapshot({ cart: nextCart });
+}
+
 export function removeFromCart(productId: string) {
   const nextCart = snapshot.cart.filter((c) => c.productId !== productId);
   writeJson(STORAGE_KEYS.cart, nextCart);
@@ -581,6 +593,7 @@ export function clearCart() {
 
 export function submitDoubleVerifiedCartOrder(input: {
   customerName: string;
+  customerEmail: string;
   customerPhone: string;
   deliveryAddress: string;
   note?: string;
@@ -596,11 +609,15 @@ export function submitDoubleVerifiedCartOrder(input: {
   }
 
   const customerName = sanitizeLine(input.customerName, 80);
+  const customerEmail = sanitizeLine(input.customerEmail, 120);
   const customerPhone = sanitizeLine(input.customerPhone, 24);
   const deliveryAddress = sanitizeLine(input.deliveryAddress, 180);
   const note = sanitizeLine(input.note || "", 200);
 
   if (customerName.length < 2) throw new Error("Please enter your full name.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+    throw new Error("Please enter a valid email address to receive your order bill.");
+  }
   if (customerPhone.replace(/\D/g, "").length < 7) {
     throw new Error("Please enter a valid contact phone number.");
   }
@@ -639,17 +656,20 @@ export function submitDoubleVerifiedCartOrder(input: {
   const paymentStatusLabel =
     input.paymentMethod === "cod"
       ? `Cash on Delivery (Verified Member ${membership?.memberCode})`
-      : `Upfront Paid via ${SHOP.payNetwork} QR (Ref: ${paymentRef})`;
+      : input.paymentMethod === "esewa"
+        ? `eSewa Locked Gateway (Rs. ${totalNpr.toFixed(2)}${paymentRef ? ` · Ref: ${paymentRef}` : ""})`
+        : `Upfront Paid via ${SHOP.payNetwork} QR (Ref: ${paymentRef})`;
 
   const itemLines = snapshot.cart.map(
     (c, idx) =>
-      `${idx + 1}. ${c.name} [${c.shopName}] — ${c.qty} × ${formatNpr(c.priceNpr)} = ${formatNpr(c.priceNpr * c.qty)}`,
+      `${idx + 1}. ${c.name} [${c.shopName}] — ${c.qty} × ${formatNpr(c.priceNpr)} = ${formatNpr(c.priceNpr * c.qty)}${c.itemNote ? ` (${c.itemNote})` : ""}`,
   );
 
   const waLines = [
     `Namaste ${SHOP.name}, Double-Verified Multi-Vendor Cart Order:`,
     `Order ID: ${orderCode}`,
     `Customer: ${customerName} (${customerPhone})`,
+    `Email (Bill): ${customerEmail}`,
     `Delivery Address: ${deliveryAddress}`,
     `Member Status: ${isMember ? `ACTIVE (${membership?.memberCode})` : "Non-Member (Pre-Paid Before Delivery)"}`,
     `Payment: ${paymentStatusLabel}`,
@@ -663,6 +683,7 @@ export function submitDoubleVerifiedCartOrder(input: {
   const order: PlacedMultiVendorOrder = {
     orderCode,
     customerName,
+    customerEmail,
     customerPhone,
     deliveryAddress,
     note,

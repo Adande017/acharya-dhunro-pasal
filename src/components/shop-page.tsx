@@ -97,7 +97,7 @@ const BUYER_FAQS = [
     a: "We use traditional non-hybrid local maize and puff it in small fresh batches in Bharatpur-15, Mangalpur so every bag stays light and crisp.",
   },
   {
-    q: "How do Dhunro Inferno vouchers work?",
+    q: "How do Dhungro Inferno vouchers work?",
     a: "Sign in with Google or email before playing so your points save to your account. Once you reach a reward tier, redeem a single-use shop voucher and share the code when pre-ordering.",
   },
 ] as const;
@@ -423,7 +423,7 @@ export function ShopPage({
                     >
                       <span className="flex items-center gap-3">
                         <Gamepad2 className="size-4 text-primary" />
-                        <span>Dhunro Inferno Arcade</span>
+                        <span>Dhungro Inferno Arcade</span>
                       </span>
                       {arcadePoints > 0 && (
                         <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold tabular-nums text-fg">
@@ -891,7 +891,7 @@ export function ShopPage({
                     Full-Screen Game
                   </span>
                   <span className="apple-heading mt-1.5 block text-2xl font-medium text-white sm:text-3xl">
-                    Dhunro Inferno
+                    Dhungro Inferno
                   </span>
                   <span className="mt-2.5 block max-w-[44ch] text-sm leading-relaxed text-white/75">
                     Catch falling Dhungro pipes, dodge chillies, and trade your account points for
@@ -929,7 +929,7 @@ export function ShopPage({
                   </span>
                   <span className="mt-2.5 block max-w-[44ch] text-sm leading-relaxed text-muted">
                     Install on iPhone straight from Safari or download our signed Android APK for
-                    instant Chitwan pre-orders, Dhunro Inferno, and your QR receipt.
+                    instant Chitwan pre-orders, Dhungro Inferno, and your QR receipt.
                   </span>
                 </span>
 

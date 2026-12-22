@@ -270,7 +270,7 @@ export function PasalAssistant({
       {open && (
         <aside
           id="pasal-assistant-panel"
-          aria-label="Acharya Dhunro Pasal customer helper"
+          aria-label="Acharya Dhungro Pasal customer helper"
           className="fixed right-3 bottom-[calc(8.25rem+env(safe-area-inset-bottom))] left-3 z-40 flex max-h-[min(calc(100dvh-9.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)),560px)] origin-bottom-right flex-col overflow-hidden rounded-[26px] border border-border/80 bg-surface/95 shadow-[0_24px_60px_rgba(24,20,16,0.2)] backdrop-blur-xl sm:right-6 sm:bottom-[5.25rem] sm:left-auto sm:max-h-[min(calc(100dvh-6.5rem),560px)] sm:w-[390px]"
         >
           {/* Header */}

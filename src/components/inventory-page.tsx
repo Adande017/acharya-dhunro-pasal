@@ -750,7 +750,7 @@ export function InventoryPage({
                 <TicketCheck className="size-5" />
               </span>
               <span className="mt-3 block font-semibold">Verify arcade vouchers</span>
-              <span className="mt-1 block text-xs leading-relaxed text-muted">Check and mark server-issued Dhunro Inferno vouchers as redeemed.</span>
+              <span className="mt-1 block text-xs leading-relaxed text-muted">Check and mark server-issued Dhungro Inferno vouchers as redeemed.</span>
             </a>
             <a href="#staff-appointments" className="group rounded-2xl border border-border bg-bg p-4 transition-colors hover:border-primary/40 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
               <span className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground">
@@ -1327,7 +1327,7 @@ export function InventoryPage({
             <p className="text-xs font-medium tracking-[0.16em] text-muted uppercase">Arcade rewards</p>
             <h2 className="mt-1 font-display text-xl font-semibold">Verify &amp; redeem arcade voucher</h2>
             <p className="mt-1 text-sm text-muted">
-              Enter a customer’s Dhunro Inferno voucher code. Valid single-use codes are verified against their server hash and marked redeemed immediately.
+              Enter a customer’s Dhungro Inferno voucher code. Valid single-use codes are verified against their server hash and marked redeemed immediately.
             </p>
           </div>
           <form className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={(event) => void handleVerifyVoucher(event)}>

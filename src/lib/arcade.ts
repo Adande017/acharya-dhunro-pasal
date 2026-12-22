@@ -266,7 +266,7 @@ export function buildPurchaseNote(purchase: DhungroPurchase): string {
 export function buildPurchaseWhatsAppUrl(purchase: DhungroPurchase, remainingPoints: number): string {
   const lines = [
     `Namaste ${SHOP.name}!`,
-    `I redeemed my Dhunro Inferno arcade points to buy Dhungro:`,
+    `I redeemed my Dhungro Inferno arcade points to buy Dhungro:`,
     `Item: ${purchase.rewardName} (Qty: ${purchase.qty})`,
     `Points Redeemed: ${formatPoints(purchase.pointsCost)} pts`,
     `Voucher Code: ${purchase.code}`,

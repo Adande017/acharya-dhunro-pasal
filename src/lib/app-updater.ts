@@ -291,7 +291,7 @@ export async function checkForAppUpdates(options?: { manual?: boolean }): Promis
 
       if (!isSnoozed && typeof Notification !== "undefined" && Notification.permission === "granted") {
         try {
-          new Notification(`Acharya Dhunro Pasal ${fetched.version} Available`, {
+          new Notification(`Acharya Dhungro Pasal ${fetched.version} Available`, {
             body: fetched.notes || "Tap inside the app to update in one click.",
           });
         } catch {

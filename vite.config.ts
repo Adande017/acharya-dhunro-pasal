@@ -38,7 +38,7 @@ function devRelaxCsp(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), devRelaxCsp()],
-  base: process.env.VITE_BASE_PATH || '/acharya-dhunro-pasal/',
+  base: process.env.VITE_BASE_PATH || '/',
   define: {
     __APP_VERSION__: JSON.stringify('v1.7'),
     __APP_VERSION_CODE__: 8,

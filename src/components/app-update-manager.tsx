@@ -71,7 +71,7 @@ export function AppUpdateManager() {
 
           <p id="adp-update-desc" className="mt-2.5 text-xs leading-relaxed text-muted">
             {updater.remote?.notes ||
-              "A newer version of Acharya Dhunro Pasal is ready. Update right here inside the app without reinstalling from the website."}
+              "A newer version of Acharya Dhungro Pasal is ready. Update right here inside the app without reinstalling from the website."}
           </p>
 
           {updater.updating && (

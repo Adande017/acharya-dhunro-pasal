@@ -131,7 +131,7 @@ export function DownloadPage({
                 <p className="mt-3 max-w-[56ch] text-sm leading-relaxed text-muted sm:text-base">
                   Install {SHOP.name} straight onto your iPhone Home Screen from Safari. It launches
                   full-screen with our golden app icon for instant Chitwan pre-orders,{" "}
-                  <strong>Dhunro Inferno</strong>, and your delivery QR receipt.
+                  <strong>Dhungro Inferno</strong>, and your delivery QR receipt.
                 </p>
 
                 <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -173,7 +173,7 @@ export function DownloadPage({
                   {SHOP.name} for Android
                 </h1>
                 <p className="mt-3 max-w-[56ch] text-sm leading-relaxed text-muted sm:text-base">
-                  Pre-order Dhungro, play <strong>Dhunro Inferno</strong> in full screen, and check
+                  Pre-order Dhungro, play <strong>Dhungro Inferno</strong> in full screen, and check
                   your points directly from your Android phone.
                 </p>
 
@@ -261,7 +261,7 @@ export function DownloadPage({
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted">
                   Tap <strong>Add to Home Screen</strong> → <strong>Add</strong>. The full-screen{" "}
-                  <strong>Dhunro Pasal</strong> app appears right on your iPhone!
+                  <strong>Dhungro Pasal</strong> app appears right on your iPhone!
                 </p>
               </article>
             </div>
@@ -308,7 +308,7 @@ export function DownloadPage({
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {[
-              "Full-screen Dhunro Inferno game with touch controls",
+              "Full-screen Dhungro Inferno game with touch controls",
               "Account points, run history, and shop vouchers",
               "Direct Chitwan pre-order form, WhatsApp, and Global IME QR",
               "Full-screen iPhone standalone mode + signed Android APK",

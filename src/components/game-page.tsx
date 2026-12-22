@@ -17,6 +17,7 @@ import {
   Shield,
   ShoppingBag,
   Sparkles,
+  Sprout,
   Trophy,
   Volume2,
   VolumeX,
@@ -42,6 +43,7 @@ import {
   type SavedArcadeState,
 } from "@/lib/arcade";
 import { arcadeSound } from "@/lib/arcade-sound";
+import { CozyKeepGame } from "@/components/cozy-keep-game";
 import { supabase } from "@/lib/supabase";
 
 type ItemKind = "puff" | "royal" | "shield" | "chili" | "zigzag" | "meteor" | "crossfire";
@@ -443,6 +445,8 @@ export function GamePage({
   const [redeemPending, setRedeemPending] = useState(false);
   const [redeemError, setRedeemError] = useState("");
   const [phase, setPhase] = useState<"idle" | "playing" | "paused" | "over">("idle");
+  const [activeGame, setActiveGame] = useState<"cozy" | "inferno">("cozy");
+  const [confirmExitPrompt, setConfirmExitPrompt] = useState(false);
   const [activePanel, setActivePanel] = useState<"none" | "store" | "history">("none");
   const [historyTab, setHistoryTab] = useState<"runs" | "purchases">("runs");
   const [muted, setMuted] = useState(false);
@@ -1572,12 +1576,21 @@ export function GamePage({
   const nextUnlockReward = DHUNGRO_REWARDS.find((r) => r.pointsCost > saved.points) ?? DHUNGRO_REWARDS[DHUNGRO_REWARDS.length - 1];
   const progressPct = Math.min(100, Math.round((saved.points / nextUnlockReward.pointsCost) * 100));
 
+  if (activeGame === "cozy") {
+    return (
+      <CozyKeepGame
+        onExit={exitGamePage}
+        onSwitchToInferno={() => setActiveGame("inferno")}
+      />
+    );
+  }
+
   return (
     <main
       ref={rootRef}
       tabIndex={-1}
       className="game-fs-stage"
-      aria-label="Dhunro Inferno full-screen arcade"
+      aria-label="Dhungro Inferno full-screen arcade"
     >
       {/* Full-Viewport Edge-to-Edge Canvas */}
       <canvas
@@ -1594,13 +1607,13 @@ export function GamePage({
           e.preventDefault();
           triggerDash();
         }}
-        aria-label="Dhunro Inferno full-screen game arena"
+        aria-label="Dhungro Inferno full-screen game arena"
       />
 
       {/* Sleek Translucent Floating Top HUD */}
       <header className="game-fs-hud">
         <div className="game-fs-hud-left">
-          <button type="button" className="game-fs-chip" onClick={exitGamePage}>
+          <button type="button" className="game-fs-chip" onClick={() => setConfirmExitPrompt(true)}>
             <ArrowLeft size={16} />
             <span>Exit</span>
           </button>
@@ -1762,6 +1775,17 @@ export function GamePage({
               <button type="button" className="game-secondary-btn" onClick={() => openPanel("history")}>
                 <History size={16} /> History
               </button>
+              <button type="button" className="game-secondary-btn" onClick={() => setActiveGame("cozy")}>
+                <Sprout size={16} /> Play Cozy Keep
+              </button>
+              <button
+                type="button"
+                className="game-secondary-btn"
+                style={{ borderColor: "rgba(244,63,94,0.45)", color: "#fecdd3" }}
+                onClick={exitGamePage}
+              >
+                <ArrowLeft size={16} /> Exit Game
+              </button>
             </div>
             <p className="game-fs-hint">
               Drag anywhere on screen or use <b>← → / A D</b> · <b>Space</b> = Hyper-Dash
@@ -1788,6 +1812,14 @@ export function GamePage({
               </button>
               <button type="button" className="game-secondary-btn" onClick={() => openPanel("store")}>
                 <ShoppingBag size={16} /> Buy Dhungro
+              </button>
+              <button
+                type="button"
+                className="game-secondary-btn"
+                style={{ borderColor: "rgba(244,63,94,0.45)", color: "#fecdd3" }}
+                onClick={exitGamePage}
+              >
+                <ArrowLeft size={16} /> Exit Game
               </button>
             </div>
           </div>
@@ -1829,6 +1861,41 @@ export function GamePage({
               </button>
               <button type="button" className="game-secondary-btn" onClick={() => openPanel("history")}>
                 <History size={16} /> Run History
+              </button>
+              <button
+                type="button"
+                className="game-secondary-btn"
+                style={{ borderColor: "rgba(244,63,94,0.45)", color: "#fecdd3" }}
+                onClick={exitGamePage}
+              >
+                <ArrowLeft size={16} /> Exit Game
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmExitPrompt && (
+        <div className="game-fs-overlay" style={{ zIndex: 70 }}>
+          <div className="game-fs-card" style={{ maxWidth: 380 }}>
+            <span className="game-overlay-badge">EXIT GAME</span>
+            <h2>Exit Dhungro Inferno?</h2>
+            <p>Return to Acharya Dhungro Pasal or keep playing?</p>
+            <div className="game-overlay-actions">
+              <button
+                type="button"
+                className="game-start"
+                style={{ background: "#e11d48", color: "#fff" }}
+                onClick={exitGamePage}
+              >
+                <ArrowLeft size={16} /> Yes, Exit to Shop
+              </button>
+              <button
+                type="button"
+                className="game-secondary-btn"
+                onClick={() => setConfirmExitPrompt(false)}
+              >
+                Keep Playing
               </button>
             </div>
           </div>

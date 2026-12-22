@@ -7,6 +7,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = new Set([
+  "https://greskull.me",
+  "https://www.greskull.me",
   "https://adande017.github.io",
   "https://localhost",
   "http://localhost:5173",

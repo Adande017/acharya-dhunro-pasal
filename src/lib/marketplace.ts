@@ -73,7 +73,7 @@ export type DesignPackage = {
 export const PARTNER_SHOPS: PartnerShop[] = [
   {
     id: "acharya-dhunro-pasal",
-    name: "Acharya Dhunro Pasal",
+    name: "Acharya Dhungro Pasal",
     category: "Snacks & Wholesale",
     location: "Kathmandu, Nepal",
     tagline: "Flagship handmade Corn Puff Pipes & wholesale kirana counter bundles.",
@@ -130,7 +130,7 @@ export const COMMERCIAL_PRODUCTS: CommercialProduct[] = [
   {
     id: "comm-dhunro-counter",
     shopId: "acharya-dhunro-pasal",
-    shopName: "Acharya Dhunro Pasal",
+    shopName: "Acharya Dhungro Pasal",
     name: "Dhungro Commercial Counter Bundle",
     category: "Snacks & Wholesale",
     priceNpr: 4800,
@@ -141,7 +141,7 @@ export const COMMERCIAL_PRODUCTS: CommercialProduct[] = [
       "Ready-to-sell retail display kit stocked with 40 crisp Corn Puff Pipe bags for kirana stores, canteens, and cafes.",
     highlights: ["High-margin retail pack", "Printed tabletop display box", "Fresh Kathmandu batch"],
     image: "product/bulk-bright.jpg",
-    imageAlt: "Wholesale commercial bundle of Acharya Dhunro Pasal Corn Puff Pipes",
+    imageAlt: "Wholesale commercial bundle of Acharya Dhungro Pasal Corn Puff Pipes",
   },
   {
     id: "comm-timur-case",
@@ -226,7 +226,7 @@ export const COMMERCIAL_PRODUCTS: CommercialProduct[] = [
   {
     id: "comm-festival-hamper",
     shopId: "acharya-dhunro-pasal",
-    shopName: "Acharya Dhunro Pasal",
+    shopName: "Acharya Dhungro Pasal",
     name: "Kathmandu Pasal Corporate Gift Hamper",
     category: "Corporate Gifting",
     priceNpr: 2200,

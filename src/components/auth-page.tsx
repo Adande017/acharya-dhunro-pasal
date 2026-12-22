@@ -630,8 +630,8 @@ export function AuthPage({
                     <strong>Games</strong>
                     <small>
                       {arcadePoints > 0
-                        ? `Play Dhunro Inferno · ${formatPoints(arcadePoints)} pts`
-                        : "Play Dhunro Inferno · Win Dhungro!"}
+                        ? `Play Dhungro Inferno · ${formatPoints(arcadePoints)} pts`
+                        : "Play Dhungro Inferno · Win Dhungro!"}
                     </small>
                   </span>
                   <ArrowRight className="size-4 shrink-0" />

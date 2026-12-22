@@ -208,14 +208,14 @@ function generateLocalAssistantReply(
     };
   }
 
-  // 7. Dhunro Inferno Game & Vouchers
+  // 7. Dhungro Inferno Game & Vouchers
   if (/(game|inferno|voucher|point|play|reward|खेल|भौचर|पोइन्ट)/i.test(lower)) {
     const reply = nepali
-      ? `Dhunro Inferno फुल-स्क्रिन गेम खेल्न Google वा इमेलबाट Sign in गर्नुहोस्। तपाईंको पोइन्ट सर्भरमा सेभ हुन्छ र पुगेपछि पसलको आधिकारिक भौचर लिन मिल्छ।`
-      : `Sign in with Google or email before playing Dhunro Inferno so your points save to your account. Once you reach a reward tier, redeem a single-use shop voucher and share the code when ordering.`;
+      ? `Dhungro Inferno फुल-स्क्रिन गेम खेल्न Google वा इमेलबाट Sign in गर्नुहोस्। तपाईंको पोइन्ट सर्भरमा सेभ हुन्छ र पुगेपछि पसलको आधिकारिक भौचर लिन मिल्छ।`
+      : `Sign in with Google or email before playing Dhungro Inferno so your points save to your account. Once you reach a reward tier, redeem a single-use shop voucher and share the code when ordering.`;
     return {
       text: reply,
-      actions: [{ kind: "navigate", target: "games", label: "Open Dhunro Inferno" }],
+      actions: [{ kind: "navigate", target: "games", label: "Open Dhungro Inferno" }],
       source: "local",
     };
   }

@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { Field, textareaClass } from "@/components/marketplace-ui";
+import { OrderBillForm } from "@/components/order-bill";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,6 +33,7 @@ import {
 } from "@/components/ui/sheet";
 import { formatNpr } from "@/lib/marketplace";
 import {
+  clearCart,
   clearPasalMembership,
   dismissStoreToast,
   enrollPasalMember,
@@ -39,12 +41,14 @@ import {
   openMemberModal,
   removeFromCart,
   submitDoubleVerifiedCartOrder,
+  updateCartItemNote,
   updateCartQty,
   useMultiVendorStore,
   type CheckoutPaymentMethod,
   type PlacedMultiVendorOrder,
 } from "@/lib/multivendor-store";
 import { asset, SHOP } from "@/lib/shop";
+import { getSupabaseAnonKey, getSupabaseFunctionsUrl } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 function makePin(): string {
@@ -169,6 +173,15 @@ function CartDrawer({ onCheckout }: { onCheckout: () => void }) {
                             {formatNpr(item.priceNpr * item.qty)}
                           </span>
                         </div>
+                        <input
+                          type="text"
+                          value={item.itemNote ?? ""}
+                          onChange={(e) => updateCartItemNote(item.productId, e.target.value)}
+                          maxLength={120}
+                          placeholder="Edit item note (spice, pack size, etc.)"
+                          aria-label={`Note for ${item.name}`}
+                          className="mt-2 w-full rounded-lg border border-border/60 bg-surface-muted px-2.5 py-1 text-[11px] text-fg placeholder:text-subtle"
+                        />
                       </div>
                     </li>
                   ))}
@@ -184,10 +197,15 @@ function CartDrawer({ onCheckout }: { onCheckout: () => void }) {
               <span className="text-sm text-muted">Subtotal</span>
               <span className="text-xl font-semibold tabular-nums">{formatNpr(store.cartTotalNpr)}</span>
             </div>
-            <Button type="button" variant="walnut" size="lg" className="mt-3 w-full" onClick={onCheckout}>
-              <ShieldCheck />
-              Review &amp; verify order
-            </Button>
+            <div className="mt-3 flex gap-2">
+              <Button type="button" variant="outline" size="lg" onClick={() => clearCart()}>
+                Clear
+              </Button>
+              <Button type="button" variant="walnut" size="lg" className="flex-1" onClick={onCheckout}>
+                <ShieldCheck />
+                Review &amp; verify order
+              </Button>
+            </div>
           </div>
         )}
       </SheetContent>
@@ -201,6 +219,7 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const store = useMultiVendorStore();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
@@ -208,8 +227,9 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const [addressOk, setAddressOk] = useState(false);
   const [pin, setPin] = useState(makePin);
   const [enteredPin, setEnteredPin] = useState("");
-  const [payment, setPayment] = useState<CheckoutPaymentMethod>("upfront_qr");
+  const [payment, setPayment] = useState<CheckoutPaymentMethod>("esewa");
   const [paymentRef, setPaymentRef] = useState("");
+  const [esewaPending, setEsewaPending] = useState(false);
   const [error, setError] = useState("");
   const [placed, setPlaced] = useState<PlacedMultiVendorOrder | null>(null);
 
@@ -223,9 +243,10 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
     setError("");
     setPlaced(null);
     setPin(makePin());
-    setPayment(store.isMember ? "cod" : "upfront_qr");
+    setPayment(store.isMember ? "cod" : "esewa");
     if (store.membership) {
       setName((v) => v || store.membership!.fullName);
+      setEmail((v) => v || store.membership!.userEmail || "");
       setPhone((v) => v || store.membership!.phone);
       setAddress((v) => v || store.membership!.deliveryAddress);
     }
@@ -243,15 +264,82 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
       setError("Please fill in your name, a valid phone number and delivery address.");
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Please enter a valid email address so we can send your order bill.");
+      return;
+    }
     setStep(2);
   }
 
-  function placeOrder(event: FormEvent<HTMLFormElement>) {
+  async function placeOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     try {
+      if (payment === "esewa") {
+        setEsewaPending(true);
+        const fnUrl = getSupabaseFunctionsUrl("esewa-checkout");
+        const anonKey = getSupabaseAnonKey();
+        const tempCode = `ADP-${Date.now().toString().slice(-6)}`;
+        if (fnUrl && anonKey) {
+          try {
+            const res = await fetch(fnUrl, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                apikey: anonKey,
+                Authorization: `Bearer ${anonKey}`,
+              },
+              body: JSON.stringify({
+                action: "init",
+                orderCode: tempCode,
+                items: store.cart.map((c) => ({ productId: c.productId, qty: c.qty })),
+                returnUrl: window.location.href.split("#")[0],
+              }),
+            });
+            const payload = (await res.json()) as {
+              gatewayUrl?: string;
+              fields?: Record<string, string>;
+              transactionUuid?: string;
+            };
+            if (res.ok && payload.gatewayUrl && payload.fields) {
+              // Record verified order locally before redirecting to signed eSewa form
+              const order = submitDoubleVerifiedCartOrder({
+                customerName: name,
+                customerEmail: email,
+                customerPhone: phone,
+                deliveryAddress: address,
+                note,
+                verifiedItemsCheck: itemsOk,
+                verifiedAddressAndPinCheck: addressOk,
+                expectedPin: pin,
+                enteredPin,
+                paymentMethod: "esewa",
+                paymentReference: payload.transactionUuid,
+              });
+              setPlaced(order);
+              const form = document.createElement("form");
+              form.method = "POST";
+              form.action = payload.gatewayUrl;
+              for (const [k, v] of Object.entries(payload.fields)) {
+                const inp = document.createElement("input");
+                inp.type = "hidden";
+                inp.name = k;
+                inp.value = String(v);
+                form.appendChild(inp);
+              }
+              document.body.appendChild(form);
+              form.submit();
+              return;
+            }
+          } catch {
+            // Fall through to local locked eSewa confirmation when edge secrets are offline
+          }
+        }
+      }
+
       const order = submitDoubleVerifiedCartOrder({
         customerName: name,
+        customerEmail: email,
         customerPhone: phone,
         deliveryAddress: address,
         note,
@@ -266,6 +354,8 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
       setStep(3);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not place the order.");
+    } finally {
+      setEsewaPending(false);
     }
   }
 
@@ -335,6 +425,17 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 />
               </Field>
             </div>
+            <Field id="co-email" label="Email (for your official order bill)">
+              <Input
+                id="co-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                maxLength={120}
+                placeholder="customer@example.com"
+                required
+              />
+            </Field>
             <Field id="co-address" label="Delivery address or landmark (inside Chitwan)">
               <Input
                 id="co-address"
@@ -449,6 +550,25 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
               </button>
               <button
                 type="button"
+                onClick={() => setPayment("esewa")}
+                aria-pressed={payment === "esewa"}
+                className={cn(
+                  "flex items-start gap-3 rounded-2xl p-4 text-left transition-shadow",
+                  payment === "esewa"
+                    ? "bg-surface shadow-[0_0_0_2px_var(--color-accent)]"
+                    : "bg-bg shadow-[var(--shadow-border)]",
+                )}
+              >
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                <span>
+                  <span className="block text-sm font-semibold">eSewa Gateway (Amount Locked)</span>
+                  <span className="block text-[0.8125rem] text-muted">
+                    Exact total {formatNpr(store.cartTotalNpr)} is server-locked and cannot be edited by customer.
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setPayment("upfront_qr")}
                 aria-pressed={payment === "upfront_qr"}
                 className={cn(
@@ -467,6 +587,17 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 </span>
               </button>
             </fieldset>
+
+            {payment === "esewa" && (
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-sm">
+                <p className="font-semibold text-emerald-800 dark:text-emerald-300">
+                  Locked eSewa Payable Amount: {formatNpr(store.cartTotalNpr)}
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  Signed server-side via HMAC-SHA256 (`esewa-checkout`). Payment amount is strictly read-only and verified against the catalog before dispatch.
+                </p>
+              </div>
+            )}
 
             {payment === "upfront_qr" && (
               <div className="grid gap-3 rounded-2xl bg-bg p-4 shadow-[var(--shadow-border)] sm:grid-cols-[auto_1fr] sm:items-center">
@@ -498,9 +629,9 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
               <Button type="button" variant="outline" onClick={() => setStep(1)}>
                 Back
               </Button>
-              <Button type="submit" variant="walnut" size="lg">
+              <Button type="submit" variant="walnut" size="lg" disabled={esewaPending}>
                 <ShieldCheck />
-                Place verified order
+                {esewaPending ? "Connecting eSewa…" : payment === "esewa" ? "Pay Locked Amount via eSewa" : "Place verified order"}
               </Button>
             </div>
           </form>
@@ -516,6 +647,7 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 <p className="text-muted">Double-verified with PIN {placed.verificationPin}</p>
               </div>
             </div>
+            <OrderBillForm order={placed} />
             <Button asChild variant="walnut" size="lg">
               <a href={placed.whatsAppUrl} target="_blank" rel="noopener noreferrer">
                 Send order on WhatsApp

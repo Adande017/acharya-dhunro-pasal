@@ -7,7 +7,7 @@ const DETAILS = [
     category: "Our pasal",
     title: "Made in Bharatpur-15, Mangalpur for teatime.",
     description:
-      "Acharya Dhunro Pasal puffs fresh Corn Puff Pipes on pre-order for families, gatherings, and neighborhood shops around Bharatpur-15, Mangalpur.",
+      "Acharya Dhungro Pasal puffs fresh Corn Puff Pipes on pre-order for families, gatherings, and neighborhood shops around Bharatpur-15, Mangalpur.",
     icon: Store,
   },
   {

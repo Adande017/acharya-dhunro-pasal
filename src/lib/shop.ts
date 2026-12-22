@@ -1,5 +1,5 @@
 export const SHOP = {
-  name: "Acharya Dhunro Pasal",
+  name: "Acharya Dhungro Pasal",
   product: "Corn Puff Pipes",
   tagline: "Pipe-shaped puffs from traditional maize.",
   city: "Bharatpur-15, Mangalpur",
@@ -49,6 +49,36 @@ export const PACKS = [
     image: "product/bulk-bright.jpg",
     imageAlt: "Large sack of Corn Puff Pipes, bulk wholesale pack",
     suited: "Kirana, events, resale",
+  },
+  {
+    id: "coffee",
+    name: "Coffee",
+    kicker: "Hot Brew",
+    description:
+      "Freshly roasted Nepali highland coffee beans and ground pack for warm mornings.",
+    image: "product/coffee-pack.svg",
+    imageAlt: "Steaming cup and roasted Nepali coffee pack",
+    suited: "Morning brew, café & home",
+  },
+  {
+    id: "chiya-patti",
+    name: "Chiya Patti",
+    kicker: "Tea Leaves",
+    description:
+      "Aromatic Ilam CTC and orthodox chiya patti for rich milk tea or black chiya.",
+    image: "marketplace/tea-roasters.svg",
+    imageAlt: "Fresh Ilam chiya patti tea leaves pack",
+    suited: "Daily chiya, family & guests",
+  },
+  {
+    id: "veg-momo",
+    name: "Veg Momo",
+    kicker: "Steamed Snacks",
+    description:
+      "Fresh handmade Veg Momo served hot with house-roasted tomato achar.",
+    image: "product/veg-momo.svg",
+    imageAlt: "Steaming plate of Veg Momo with red tomato achar",
+    suited: "100% Veg Momo · Evening snack & tiffin",
   },
 ] as const;
 
