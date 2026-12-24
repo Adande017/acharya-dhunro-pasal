@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://greskull.me/sitemap.xml
+Sitemap: https://greyskull.me/sitemap.xml
