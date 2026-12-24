@@ -636,19 +636,14 @@ export function submitDoubleVerifiedCartOrder(input: {
   const membership = snapshot.membership;
   const isMember = membership !== null;
 
-  // Enforce Member COD vs. Non-Member Upfront Payment Policy
+  // Enforce Member COD vs. Non-Member eSewa Gateway Policy
   if (input.paymentMethod === "cod" && !isMember) {
     throw new Error(
-      "Cash on Delivery is available exclusively to Pasal Members. Non-members must complete upfront QR payment first or enroll as a Member.",
+      "Cash on Delivery is available exclusively to Pasal Members. Non-members must pay via eSewa or enroll as a Member.",
     );
   }
 
   const paymentRef = sanitizeLine(input.paymentReference || "", 60);
-  if (input.paymentMethod === "upfront_qr" && paymentRef.length < 4) {
-    throw new Error(
-      "Please complete the Global IME QR payment first and enter your payment transaction / reference ID (at least 4 characters).",
-    );
-  }
 
   const totalNpr = snapshot.cart.reduce((sum, item) => sum + item.priceNpr * item.qty, 0);
   const orderCode = makeShortCode("ADP-ORD");
@@ -656,9 +651,7 @@ export function submitDoubleVerifiedCartOrder(input: {
   const paymentStatusLabel =
     input.paymentMethod === "cod"
       ? `Cash on Delivery (Verified Member ${membership?.memberCode})`
-      : input.paymentMethod === "esewa"
-        ? `eSewa Locked Gateway (Rs. ${totalNpr.toFixed(2)}${paymentRef ? ` · Ref: ${paymentRef}` : ""})`
-        : `Upfront Paid via ${SHOP.payNetwork} QR (Ref: ${paymentRef})`;
+      : `eSewa Gateway (Amount Locked · Rs. ${totalNpr.toFixed(2)}${paymentRef ? ` · Ref: ${paymentRef}` : ""})`;
 
   const itemLines = snapshot.cart.map(
     (c, idx) =>
@@ -722,7 +715,7 @@ export function submitDoubleVerifiedCartOrder(input: {
           payment_method: order.paymentMethod,
           payment_reference: order.paymentReference,
           payment_status:
-            order.paymentMethod === "cod" ? "cod_member_approved" : "upfront_paid_pending_verify",
+            order.paymentMethod === "cod" ? "cod_member_approved" : "esewa_gateway_pending_verify",
   }));
 
   return order;

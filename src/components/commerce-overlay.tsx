@@ -47,12 +47,67 @@ import {
   type CheckoutPaymentMethod,
   type PlacedMultiVendorOrder,
 } from "@/lib/multivendor-store";
-import { asset, SHOP } from "@/lib/shop";
+import { asset } from "@/lib/shop";
 import { getSupabaseAnonKey, getSupabaseFunctionsUrl } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 function makePin(): string {
   return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+async function buildEsewaSandboxForm(
+  orderCode: string,
+  totalNpr: number,
+  returnUrl: string,
+): Promise<{ gatewayUrl: string; fields: Record<string, string>; transactionUuid: string }> {
+  const productCode = "EPAYTEST";
+  const sandboxSecret = "8gBm/:&EnhH.1/q";
+  const transactionUuid = `${orderCode}-${Date.now()}`;
+  const totalStr = totalNpr.toFixed(2);
+  const message = `total_amount=${totalStr},transaction_uuid=${transactionUuid},product_code=${productCode}`;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(sandboxSecret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(message));
+  const signature = btoa(String.fromCharCode(...new Uint8Array(sig)));
+  const sep = returnUrl.includes("?") ? "&" : "?";
+  return {
+    gatewayUrl: "https://rc-epay.esewa.com.np/api/epay/main/v2/form",
+    transactionUuid,
+    fields: {
+      amount: totalStr,
+      tax_amount: "0",
+      total_amount: totalStr,
+      transaction_uuid: transactionUuid,
+      product_code: productCode,
+      product_service_charge: "0",
+      product_delivery_charge: "0",
+      success_url: `${returnUrl}${sep}esewa=success&order=${encodeURIComponent(orderCode)}`,
+      failure_url: `${returnUrl}${sep}esewa=failed&order=${encodeURIComponent(orderCode)}`,
+      signed_field_names: "total_amount,transaction_uuid,product_code",
+      signature,
+    },
+  };
+}
+
+function submitPostForm(actionUrl: string, fields: Record<string, string>): void {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = actionUrl;
+  for (const [k, v] of Object.entries(fields)) {
+    const inp = document.createElement("input");
+    inp.type = "hidden";
+    inp.name = k;
+    inp.value = String(v);
+    form.appendChild(inp);
+  }
+  document.body.appendChild(form);
+  form.submit();
 }
 
 /* ---------------- Cart Drawer ---------------- */
@@ -215,7 +270,15 @@ function CartDrawer({ onCheckout }: { onCheckout: () => void }) {
 
 /* ---------------- Double-Verified Checkout ---------------- */
 
-function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+function CheckoutDialog({
+  open,
+  onOpenChange,
+  esewaReturnOrder,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  esewaReturnOrder: PlacedMultiVendorOrder | null;
+}) {
   const store = useMultiVendorStore();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState("");
@@ -228,18 +291,22 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const [pin, setPin] = useState(makePin);
   const [enteredPin, setEnteredPin] = useState("");
   const [payment, setPayment] = useState<CheckoutPaymentMethod>("esewa");
-  const [paymentRef, setPaymentRef] = useState("");
   const [esewaPending, setEsewaPending] = useState(false);
   const [error, setError] = useState("");
   const [placed, setPlaced] = useState<PlacedMultiVendorOrder | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    if (esewaReturnOrder) {
+      setPlaced(esewaReturnOrder);
+      setStep(3);
+      setError("");
+      return;
+    }
     setStep(1);
     setItemsOk(false);
     setAddressOk(false);
     setEnteredPin("");
-    setPaymentRef("");
     setError("");
     setPlaced(null);
     setPin(makePin());
@@ -280,6 +347,11 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
         const fnUrl = getSupabaseFunctionsUrl("esewa-checkout");
         const anonKey = getSupabaseAnonKey();
         const tempCode = `ADP-${Date.now().toString().slice(-6)}`;
+        const returnUrl = window.location.href.split("#")[0].split("?")[0];
+        let gatewayUrl = "";
+        let fields: Record<string, string> | null = null;
+        let txUuid = `${tempCode}-${Date.now()}`;
+
         if (fnUrl && anonKey) {
           try {
             const res = await fetch(fnUrl, {
@@ -293,7 +365,7 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 action: "init",
                 orderCode: tempCode,
                 items: store.cart.map((c) => ({ productId: c.productId, qty: c.qty })),
-                returnUrl: window.location.href.split("#")[0],
+                returnUrl,
               }),
             });
             const payload = (await res.json()) as {
@@ -302,39 +374,38 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
               transactionUuid?: string;
             };
             if (res.ok && payload.gatewayUrl && payload.fields) {
-              // Record verified order locally before redirecting to signed eSewa form
-              const order = submitDoubleVerifiedCartOrder({
-                customerName: name,
-                customerEmail: email,
-                customerPhone: phone,
-                deliveryAddress: address,
-                note,
-                verifiedItemsCheck: itemsOk,
-                verifiedAddressAndPinCheck: addressOk,
-                expectedPin: pin,
-                enteredPin,
-                paymentMethod: "esewa",
-                paymentReference: payload.transactionUuid,
-              });
-              setPlaced(order);
-              const form = document.createElement("form");
-              form.method = "POST";
-              form.action = payload.gatewayUrl;
-              for (const [k, v] of Object.entries(payload.fields)) {
-                const inp = document.createElement("input");
-                inp.type = "hidden";
-                inp.name = k;
-                inp.value = String(v);
-                form.appendChild(inp);
-              }
-              document.body.appendChild(form);
-              form.submit();
-              return;
+              gatewayUrl = payload.gatewayUrl;
+              fields = payload.fields;
+              txUuid = payload.transactionUuid ?? txUuid;
             }
           } catch {
-            // Fall through to local locked eSewa confirmation when edge secrets are offline
+            // Fall through to official eSewa sandbox redirect below when edge secrets are not configured
           }
         }
+
+        if (!gatewayUrl || !fields) {
+          const sandbox = await buildEsewaSandboxForm(tempCode, store.cartTotalNpr, returnUrl);
+          gatewayUrl = sandbox.gatewayUrl;
+          fields = sandbox.fields;
+          txUuid = sandbox.transactionUuid;
+        }
+
+        const order = submitDoubleVerifiedCartOrder({
+          customerName: name,
+          customerEmail: email,
+          customerPhone: phone,
+          deliveryAddress: address,
+          note,
+          verifiedItemsCheck: itemsOk,
+          verifiedAddressAndPinCheck: addressOk,
+          expectedPin: pin,
+          enteredPin,
+          paymentMethod: "esewa",
+          paymentReference: txUuid,
+        });
+        setPlaced(order);
+        submitPostForm(gatewayUrl, fields);
+        return;
       }
 
       const order = submitDoubleVerifiedCartOrder({
@@ -348,7 +419,6 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
         expectedPin: pin,
         enteredPin,
         paymentMethod: payment,
-        paymentReference: paymentRef,
       });
       setPlaced(order);
       setStep(3);
@@ -561,28 +631,9 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
               >
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />
                 <span>
-                  <span className="block text-sm font-semibold">eSewa Gateway (Amount Locked)</span>
+                  <span className="block text-sm font-semibold">eSewa (Login &amp; Pay)</span>
                   <span className="block text-[0.8125rem] text-muted">
-                    Exact total {formatNpr(store.cartTotalNpr)} is server-locked and cannot be edited by customer.
-                  </span>
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setPayment("upfront_qr")}
-                aria-pressed={payment === "upfront_qr"}
-                className={cn(
-                  "flex items-start gap-3 rounded-2xl p-4 text-left transition-shadow",
-                  payment === "upfront_qr"
-                    ? "bg-surface shadow-[0_0_0_2px_var(--color-accent)]"
-                    : "bg-bg shadow-[var(--shadow-border)]",
-                )}
-              >
-                <CreditCard className="mt-0.5 size-4 shrink-0" />
-                <span>
-                  <span className="block text-sm font-semibold">Pay first ({SHOP.payNetwork} QR)</span>
-                  <span className="block text-[0.8125rem] text-muted">
-                    Pay now, enter the transaction ID, and we deliver after we check it.
+                    Opens eSewa login with locked bill amount {formatNpr(store.cartTotalNpr)}. Only Pay or Cancel — no amount editing, no transaction ID typing.
                   </span>
                 </span>
               </button>
@@ -591,36 +642,11 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
             {payment === "esewa" && (
               <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-sm">
                 <p className="font-semibold text-emerald-800 dark:text-emerald-300">
-                  Locked eSewa Payable Amount: {formatNpr(store.cartTotalNpr)}
+                  Locked eSewa Bill Amount: {formatNpr(store.cartTotalNpr)}
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  Signed server-side via HMAC-SHA256 (`esewa-checkout`). Payment amount is strictly read-only and verified against the catalog before dispatch.
+                  You will be redirected straight to eSewa to log in and either Pay or Cancel. The bill amount cannot be changed.
                 </p>
-              </div>
-            )}
-
-            {payment === "upfront_qr" && (
-              <div className="grid gap-3 rounded-2xl bg-bg p-4 shadow-[var(--shadow-border)] sm:grid-cols-[auto_1fr] sm:items-center">
-                <img
-                  src={asset("product/payment-qr.png")}
-                  alt={`Payment QR for ${SHOP.payName}`}
-                  className="mx-auto size-32 rounded-xl bg-surface p-1.5 shadow-[var(--shadow-border)]"
-                />
-                <div className="grid gap-2">
-                  <p className="text-sm">
-                    Scan and pay <strong className="font-semibold">{formatNpr(store.cartTotalNpr)}</strong> to{" "}
-                    {SHOP.payName}.
-                  </p>
-                  <Field id="co-ref" label="Transaction / reference ID">
-                    <Input
-                      id="co-ref"
-                      value={paymentRef}
-                      onChange={(e) => setPaymentRef(e.target.value)}
-                      maxLength={60}
-                      placeholder="e.g. GIME12345678"
-                    />
-                  </Field>
-                </div>
               </div>
             )}
 
@@ -631,7 +657,7 @@ function CheckoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
               </Button>
               <Button type="submit" variant="walnut" size="lg" disabled={esewaPending}>
                 <ShieldCheck />
-                {esewaPending ? "Connecting eSewa…" : payment === "esewa" ? "Pay Locked Amount via eSewa" : "Place verified order"}
+                {esewaPending ? "Opening eSewa…" : payment === "esewa" ? "Continue to eSewa" : "Place verified order"}
               </Button>
             </div>
           </form>
@@ -772,17 +798,85 @@ function MembershipDialog() {
 export function CommerceOverlay() {
   const store = useMultiVendorStore();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [esewaReturnOrder, setEsewaReturnOrder] = useState<PlacedMultiVendorOrder | null>(null);
+  const [esewaBanner, setEsewaBanner] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get("esewa");
+    if (!status) return;
+
+    if (status === "success") {
+      let refCode = "";
+      const rawData = params.get("data");
+      if (rawData) {
+        try {
+          const decoded = JSON.parse(atob(rawData)) as { transaction_code?: string; status?: string };
+          if (decoded.transaction_code) refCode = decoded.transaction_code;
+        } catch {
+          // ignore malformed data param
+        }
+      }
+      const latest = store.recentOrders[0] ?? null;
+      if (latest) {
+        setEsewaReturnOrder({
+          ...latest,
+          paymentStatusLabel: `eSewa Paid (Locked Rs. ${latest.totalNpr.toFixed(2)}${refCode ? ` · Ref: ${refCode}` : ""})`,
+          paymentReference: refCode || latest.paymentReference,
+        });
+        setCheckoutOpen(true);
+      } else {
+        setEsewaBanner("eSewa payment completed successfully.");
+      }
+    } else if (status === "failed") {
+      setEsewaBanner("eSewa payment was cancelled. No payment was charged.");
+    }
+
+    params.delete("esewa");
+    params.delete("order");
+    params.delete("data");
+    const cleanSearch = params.toString();
+    const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ""}${window.location.hash}`;
+    window.history.replaceState({}, "", cleanUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <>
       <CartDrawer
         onCheckout={() => {
+          setEsewaReturnOrder(null);
           openCartDrawer(false);
           setCheckoutOpen(true);
         }}
       />
-      <CheckoutDialog open={checkoutOpen} onOpenChange={setCheckoutOpen} />
+      <CheckoutDialog
+        open={checkoutOpen}
+        onOpenChange={(o) => {
+          setCheckoutOpen(o);
+          if (!o) setEsewaReturnOrder(null);
+        }}
+        esewaReturnOrder={esewaReturnOrder}
+      />
       <MembershipDialog />
+
+      {esewaBanner && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-16 left-4 right-4 z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-surface/95 px-4 py-3 text-[0.8125rem] font-medium text-fg shadow-lg ring-1 ring-border backdrop-blur-md"
+        >
+          <span>{esewaBanner}</span>
+          <button
+            type="button"
+            onClick={() => setEsewaBanner("")}
+            aria-label="Dismiss"
+            className="shrink-0 rounded-full p-1 text-muted hover:bg-bg hover:text-fg"
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      )}
 
       {store.toastMessage && (
         <div

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 const dist = 'dist'
 copyFileSync(join(dist, 'index.html'), join(dist, '404.html'))
 writeFileSync(join(dist, '.nojekyll'), '')
-writeFileSync(join(dist, 'CNAME'), 'greskull.me\n')
+writeFileSync(join(dist, 'CNAME'), 'greyskull.me\n')
 
 function resolveBuildId() {
   if (process.env.VITE_APP_BUILD_ID) return process.env.VITE_APP_BUILD_ID
@@ -25,7 +25,7 @@ let baseManifest = {
   versionCode: 8,
   apkUrl:
     'https://github.com/Adande017/acharya-dhunro-pasal/releases/download/apk-latest/acharya-dhunro-pasal.apk',
-  webUrl: 'https://greskull.me/',
+  webUrl: 'https://greyskull.me/',
   notes:
     'Live v1.7 OTA update: Multi-Vendor Seller Portal, Cart, 2-Step Double-Verified Checkout, and Pasal Member COD.',
 }

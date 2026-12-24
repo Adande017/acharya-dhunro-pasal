@@ -4,8 +4,8 @@
 //   BILL_FROM_EMAIL (optional; defaults to "Acharya Dhunro Pasal <onboarding@resend.dev>")
 
 const ALLOWED_ORIGINS = new Set([
-  "https://greskull.me",
-  "https://www.greskull.me",
+  "https://greyskull.me",
+  "https://www.greyskull.me",
   "https://adande017.github.io",
   "https://localhost",
   "http://localhost:5173",

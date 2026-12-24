@@ -86,7 +86,7 @@ const BUYER_FAQS = [
   },
   {
     q: "Do I have to pay online when I place a pre-order?",
-    a: "No. Your pre-order stays pending until we call you to confirm batch timing and pickup or delivery. You only pay after that confirmation via Global IME QR or in person.",
+    a: "For cart checkout, non-members pay securely via eSewa (with a locked bill amount — just log in and Pay or Cancel), while Pasal Members can choose Cash on Delivery.",
   },
   {
     q: "Can kirana shops or events pre-order in bulk?",
