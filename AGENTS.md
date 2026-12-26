@@ -18,6 +18,10 @@ Project instructions and agent engineering setup for **Acharya Dhunro Pasal** (`
 - Never hardcode secrets, keystore passwords, or `service_role` keys in tracked files.
 - Preserve existing branding, UI/UX, and backward compatibility for live customers and Android APK users.
 
+## Communication & Language
+
+- Always respond in **English** by default, even when the user writes or speaks in Nepali or any other language (unless the user explicitly requests a specific reply in another language).
+
 ## Token-saving rules for AI agents
 
 - Do not read `package-lock.json`, `android/` binaries, `public/` images or `supabase/migrations/` unless the task needs them.
