@@ -12,6 +12,5 @@ refs/
 *.keystore
 *.idsig
 /*.apk
-.agents/skills/
 
 
