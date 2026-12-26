@@ -1,0 +1,3215 @@
+{
+  "source_videos": [
+    "WhatsApp Video 2026-12-26 at 11.32.50 AM.mp4",
+    "WhatsApp Video 2026-12-26 at 11.33.47 AM.mp4"
+  ],
+  "frames_tracked": 75,
+  "pose_detections": 71,
+  "orange_glove_detections": 75,
+  "measured_human_posture": {
+    "torso_lean_deg": 20.4,
+    "head_pitch_deg": -32.6,
+    "left_elbow_bend_deg": 99.5,
+    "right_elbow_bend_deg": 109.5
+  },
+  "measured_workshop_palette_srgb": {
+    "wall_offwhite_plaster": [
+      0.592,
+      0.553,
+      0.529
+    ],
+    "tin_ceiling_roof": [
+      0.325,
+      0.298,
+      0.306
+    ],
+    "pink_floral_curtain": [
+      0.749,
+      0.408,
+      0.427
+    ],
+    "dark_blue_baata_tub": [
+      0.071,
+      0.141,
+      0.259
+    ],
+    "orange_middle_tub": [
+      0.78,
+      0.443,
+      0.2
+    ],
+    "woven_floor_mat": [
+      0.271,
+      0.231,
+      0.176
+    ]
+  },
+  "video1_front_track": [
+    {
+      "frame": 0,
+      "t": 0.0,
+      "orange_glove_2d": [
+        0.46443514644351463,
+        0.4164705882352941
+      ],
+      "pipe_angle_deg": 45.4,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 128.3,
+      "r_elbow_angle_deg": 149.7,
+      "torso_lean_deg": 25.8,
+      "head_pitch_deg": -30.3,
+      "l_wrist_world": [
+        0.148,
+        -0.118,
+        -0.346
+      ],
+      "r_wrist_world": [
+        -0.046,
+        0.074,
+        -0.289
+      ],
+      "l_elbow_world": [
+        0.121,
+        -0.211,
+        -0.145
+      ],
+      "r_elbow_world": [
+        -0.15,
+        -0.096,
+        -0.225
+      ],
+      "l_shoulder_world": [
+        0.087,
+        -0.409,
+        -0.1
+      ],
+      "r_shoulder_world": [
+        -0.19,
+        -0.329,
+        -0.24
+      ]
+    },
+    {
+      "frame": 2,
+      "t": 0.067,
+      "orange_glove_2d": [
+        0.4790794979079498,
+        0.4117647058823529
+      ],
+      "pipe_angle_deg": 49.0,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 119.3,
+      "r_elbow_angle_deg": 139.1,
+      "torso_lean_deg": 29.8,
+      "head_pitch_deg": -28.0,
+      "l_wrist_world": [
+        0.151,
+        -0.13,
+        -0.356
+      ],
+      "r_wrist_world": [
+        -0.022,
+        0.081,
+        -0.333
+      ],
+      "l_elbow_world": [
+        0.112,
+        -0.214,
+        -0.156
+      ],
+      "r_elbow_world": [
+        -0.152,
+        -0.084,
+        -0.256
+      ],
+      "l_shoulder_world": [
+        0.092,
+        -0.406,
+        -0.135
+      ],
+      "r_shoulder_world": [
+        -0.173,
+        -0.326,
+        -0.274
+      ]
+    },
+    {
+      "frame": 4,
+      "t": 0.134,
+      "orange_glove_2d": [
+        0.4874476987447699,
+        0.40941176470588236
+      ],
+      "pipe_angle_deg": 48.2,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 125.6,
+      "r_elbow_angle_deg": 136.8,
+      "torso_lean_deg": 29.1,
+      "head_pitch_deg": -31.5,
+      "l_wrist_world": [
+        0.172,
+        -0.107,
+        -0.4
+      ],
+      "r_wrist_world": [
+        -0.022,
+        0.076,
+        -0.324
+      ],
+      "l_elbow_world": [
+        0.149,
+        -0.191,
+        -0.179
+      ],
+      "r_elbow_world": [
+        -0.149,
+        -0.085,
+        -0.237
+      ],
+      "l_shoulder_world": [
+        0.119,
+        -0.388,
+        -0.128
+      ],
+      "r_shoulder_world": [
+        -0.17,
+        -0.32,
+        -0.261
+      ]
+    },
+    {
+      "frame": 6,
+      "t": 0.201,
+      "orange_glove_2d": [
+        0.497907949790795,
+        0.40705882352941175
+      ],
+      "pipe_angle_deg": 48.3,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 122.0,
+      "r_elbow_angle_deg": 137.4,
+      "torso_lean_deg": 21.6,
+      "head_pitch_deg": -29.3,
+      "l_wrist_world": [
+        0.127,
+        -0.119,
+        -0.214
+      ],
+      "r_wrist_world": [
+        -0.032,
+        0.008,
+        -0.224
+      ],
+      "l_elbow_world": [
+        0.137,
+        -0.218,
+        -0.072
+      ],
+      "r_elbow_world": [
+        -0.151,
+        -0.133,
+        -0.181
+      ],
+      "l_shoulder_world": [
+        0.112,
+        -0.42,
+        -0.079
+      ],
+      "r_shoulder_world": [
+        -0.168,
+        -0.359,
+        -0.223
+      ]
+    },
+    {
+      "frame": 8,
+      "t": 0.268,
+      "orange_glove_2d": [
+        0.5125523012552301,
+        0.40588235294117647
+      ],
+      "pipe_angle_deg": 47.6,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 109.4,
+      "r_elbow_angle_deg": 130.4,
+      "torso_lean_deg": 18.0,
+      "head_pitch_deg": -32.7,
+      "l_wrist_world": [
+        0.067,
+        -0.168,
+        -0.276
+      ],
+      "r_wrist_world": [
+        -0.022,
+        -0.014,
+        -0.236
+      ],
+      "l_elbow_world": [
+        0.156,
+        -0.217,
+        -0.116
+      ],
+      "r_elbow_world": [
+        -0.162,
+        -0.137,
+        -0.171
+      ],
+      "l_shoulder_world": [
+        0.121,
+        -0.431,
+        -0.076
+      ],
+      "r_shoulder_world": [
+        -0.176,
+        -0.378,
+        -0.18
+      ]
+    },
+    {
+      "frame": 10,
+      "t": 0.335,
+      "orange_glove_2d": [
+        0.5292887029288703,
+        0.4
+      ],
+      "pipe_angle_deg": 47.7,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 128.5,
+      "r_elbow_angle_deg": 129.4,
+      "torso_lean_deg": 22.7,
+      "head_pitch_deg": -33.4,
+      "l_wrist_world": [
+        0.121,
+        -0.098,
+        -0.274
+      ],
+      "r_wrist_world": [
+        -0.017,
+        0.003,
+        -0.254
+      ],
+      "l_elbow_world": [
+        0.146,
+        -0.208,
+        -0.123
+      ],
+      "r_elbow_world": [
+        -0.162,
+        -0.128,
+        -0.195
+      ],
+      "l_shoulder_world": [
+        0.129,
+        -0.419,
+        -0.11
+      ],
+      "r_shoulder_world": [
+        -0.17,
+        -0.373,
+        -0.217
+      ]
+    },
+    {
+      "frame": 12,
+      "t": 0.402,
+      "orange_glove_2d": [
+        0.5439330543933054,
+        0.3976470588235294
+      ],
+      "pipe_angle_deg": 47.3,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 107.9,
+      "r_elbow_angle_deg": 124.3,
+      "torso_lean_deg": 18.8,
+      "head_pitch_deg": -32.2,
+      "l_wrist_world": [
+        0.07,
+        -0.17,
+        -0.288
+      ],
+      "r_wrist_world": [
+        -0.024,
+        -0.042,
+        -0.24
+      ],
+      "l_elbow_world": [
+        0.169,
+        -0.221,
+        -0.13
+      ],
+      "r_elbow_world": [
+        -0.17,
+        -0.156,
+        -0.17
+      ],
+      "l_shoulder_world": [
+        0.132,
+        -0.439,
+        -0.094
+      ],
+      "r_shoulder_world": [
+        -0.173,
+        -0.391,
+        -0.184
+      ]
+    },
+    {
+      "frame": 14,
+      "t": 0.469,
+      "orange_glove_2d": [
+        0.5627615062761506,
+        0.3941176470588235
+      ],
+      "pipe_angle_deg": 47.8,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 110.0,
+      "r_elbow_angle_deg": 127.4,
+      "torso_lean_deg": 20.4,
+      "head_pitch_deg": -29.7,
+      "l_wrist_world": [
+        0.075,
+        -0.138,
+        -0.25
+      ],
+      "r_wrist_world": [
+        0.009,
+        -0.003,
+        -0.229
+      ],
+      "l_elbow_world": [
+        0.165,
+        -0.199,
+        -0.104
+      ],
+      "r_elbow_world": [
+        -0.15,
+        -0.135,
+        -0.18
+      ],
+      "l_shoulder_world": [
+        0.143,
+        -0.418,
+        -0.087
+      ],
+      "r_shoulder_world": [
+        -0.154,
+        -0.374,
+        -0.205
+      ]
+    },
+    {
+      "frame": 16,
+      "t": 0.536,
+      "orange_glove_2d": [
+        0.5617154811715481,
+        0.39294117647058824
+      ],
+      "pipe_angle_deg": 49.0,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 103.2,
+      "r_elbow_angle_deg": 114.1,
+      "torso_lean_deg": 13.4,
+      "head_pitch_deg": -31.0,
+      "l_wrist_world": [
+        0.104,
+        -0.192,
+        -0.241
+      ],
+      "r_wrist_world": [
+        0.023,
+        -0.053,
+        -0.191
+      ],
+      "l_elbow_world": [
+        0.176,
+        -0.225,
+        -0.072
+      ],
+      "r_elbow_world": [
+        -0.158,
+        -0.149,
+        -0.132
+      ],
+      "l_shoulder_world": [
+        0.14,
+        -0.435,
+        -0.043
+      ],
+      "r_shoulder_world": [
+        -0.153,
+        -0.394,
+        -0.153
+      ]
+    },
+    {
+      "frame": 18,
+      "t": 0.603,
+      "orange_glove_2d": [
+        0.5658995815899581,
+        0.39294117647058824
+      ],
+      "pipe_angle_deg": 49.8,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 109.6,
+      "r_elbow_angle_deg": 117.4,
+      "torso_lean_deg": 21.9,
+      "head_pitch_deg": -29.1,
+      "l_wrist_world": [
+        0.078,
+        -0.173,
+        -0.295
+      ],
+      "r_wrist_world": [
+        0.007,
+        -0.055,
+        -0.255
+      ],
+      "l_elbow_world": [
+        0.152,
+        -0.233,
+        -0.129
+      ],
+      "r_elbow_world": [
+        -0.169,
+        -0.164,
+        -0.196
+      ],
+      "l_shoulder_world": [
+        0.122,
+        -0.427,
+        -0.11
+      ],
+      "r_shoulder_world": [
+        -0.162,
+        -0.395,
+        -0.217
+      ]
+    },
+    {
+      "frame": 20,
+      "t": 0.669,
+      "orange_glove_2d": [
+        0.5774058577405857,
+        0.39235294117647057
+      ],
+      "pipe_angle_deg": 49.5,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 103.9,
+      "r_elbow_angle_deg": 128.6,
+      "torso_lean_deg": 18.3,
+      "head_pitch_deg": -30.1,
+      "l_wrist_world": [
+        0.038,
+        -0.199,
+        -0.272
+      ],
+      "r_wrist_world": [
+        0.009,
+        -0.051,
+        -0.212
+      ],
+      "l_elbow_world": [
+        0.155,
+        -0.243,
+        -0.115
+      ],
+      "r_elbow_world": [
+        -0.145,
+        -0.173,
+        -0.157
+      ],
+      "l_shoulder_world": [
+        0.123,
+        -0.432,
+        -0.085
+      ],
+      "r_shoulder_world": [
+        -0.165,
+        -0.401,
+        -0.185
+      ]
+    },
+    {
+      "frame": 22,
+      "t": 0.736,
+      "orange_glove_2d": [
+        0.5711297071129707,
+        0.39294117647058824
+      ],
+      "pipe_angle_deg": 50.0,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 102.8,
+      "r_elbow_angle_deg": 133.3,
+      "torso_lean_deg": 12.5,
+      "head_pitch_deg": -32.1,
+      "l_wrist_world": [
+        0.069,
+        -0.2,
+        -0.191
+      ],
+      "r_wrist_world": [
+        0.037,
+        -0.051,
+        -0.172
+      ],
+      "l_elbow_world": [
+        0.162,
+        -0.242,
+        -0.043
+      ],
+      "r_elbow_world": [
+        -0.118,
+        -0.164,
+        -0.138
+      ],
+      "l_shoulder_world": [
+        0.125,
+        -0.435,
+        -0.022
+      ],
+      "r_shoulder_world": [
+        -0.156,
+        -0.396,
+        -0.158
+      ]
+    },
+    {
+      "frame": 24,
+      "t": 0.803,
+      "orange_glove_2d": [
+        0.5585774058577406,
+        0.3941176470588235
+      ],
+      "pipe_angle_deg": 50.2,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 101.7,
+      "r_elbow_angle_deg": 134.7,
+      "torso_lean_deg": 19.7,
+      "head_pitch_deg": -32.6,
+      "l_wrist_world": [
+        -0.004,
+        -0.223,
+        -0.288
+      ],
+      "r_wrist_world": [
+        0.05,
+        -0.059,
+        -0.223
+      ],
+      "l_elbow_world": [
+        0.134,
+        -0.249,
+        -0.14
+      ],
+      "r_elbow_world": [
+        -0.111,
+        -0.179,
+        -0.17
+      ],
+      "l_shoulder_world": [
+        0.117,
+        -0.442,
+        -0.103
+      ],
+      "r_shoulder_world": [
+        -0.163,
+        -0.407,
+        -0.196
+      ]
+    },
+    {
+      "frame": 26,
+      "t": 0.87,
+      "orange_glove_2d": [
+        0.5648535564853556,
+        0.39294117647058824
+      ],
+      "pipe_angle_deg": 50.0,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 104.4,
+      "r_elbow_angle_deg": 132.7,
+      "torso_lean_deg": 12.6,
+      "head_pitch_deg": -34.2,
+      "l_wrist_world": [
+        0.021,
+        -0.248,
+        -0.264
+      ],
+      "r_wrist_world": [
+        0.054,
+        -0.08,
+        -0.187
+      ],
+      "l_elbow_world": [
+        0.135,
+        -0.261,
+        -0.097
+      ],
+      "r_elbow_world": [
+        -0.105,
+        -0.179,
+        -0.135
+      ],
+      "l_shoulder_world": [
+        0.118,
+        -0.445,
+        -0.042
+      ],
+      "r_shoulder_world": [
+        -0.16,
+        -0.411,
+        -0.143
+      ]
+    },
+    {
+      "frame": 28,
+      "t": 0.937,
+      "orange_glove_2d": [
+        0.5523012552301255,
+        0.39176470588235296
+      ],
+      "pipe_angle_deg": 45.1,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 95.4,
+      "r_elbow_angle_deg": 127.2,
+      "torso_lean_deg": 15.7,
+      "head_pitch_deg": -33.5,
+      "l_wrist_world": [
+        -0.016,
+        -0.257,
+        -0.275
+      ],
+      "r_wrist_world": [
+        0.051,
+        -0.069,
+        -0.192
+      ],
+      "l_elbow_world": [
+        0.146,
+        -0.247,
+        -0.124
+      ],
+      "r_elbow_world": [
+        -0.119,
+        -0.167,
+        -0.14
+      ],
+      "l_shoulder_world": [
+        0.131,
+        -0.427,
+        -0.069
+      ],
+      "r_shoulder_world": [
+        -0.16,
+        -0.391,
+        -0.158
+      ]
+    },
+    {
+      "frame": 30,
+      "t": 1.004,
+      "orange_glove_2d": [
+        0.5376569037656904,
+        0.38941176470588235
+      ],
+      "pipe_angle_deg": 45.5,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 87.7,
+      "r_elbow_angle_deg": 125.0,
+      "torso_lean_deg": 16.1,
+      "head_pitch_deg": -33.5,
+      "l_wrist_world": [
+        -0.037,
+        -0.277,
+        -0.266
+      ],
+      "r_wrist_world": [
+        0.06,
+        -0.063,
+        -0.188
+      ],
+      "l_elbow_world": [
+        0.139,
+        -0.236,
+        -0.126
+      ],
+      "r_elbow_world": [
+        -0.117,
+        -0.156,
+        -0.143
+      ],
+      "l_shoulder_world": [
+        0.124,
+        -0.414,
+        -0.068
+      ],
+      "r_shoulder_world": [
+        -0.154,
+        -0.383,
+        -0.158
+      ]
+    },
+    {
+      "frame": 32,
+      "t": 1.071,
+      "orange_glove_2d": [
+        0.5209205020920502,
+        0.3835294117647059
+      ],
+      "pipe_angle_deg": 45.3,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 86.6,
+      "r_elbow_angle_deg": 127.8,
+      "torso_lean_deg": 14.0,
+      "head_pitch_deg": -32.4,
+      "l_wrist_world": [
+        -0.036,
+        -0.3,
+        -0.275
+      ],
+      "r_wrist_world": [
+        0.042,
+        -0.076,
+        -0.18
+      ],
+      "l_elbow_world": [
+        0.137,
+        -0.237,
+        -0.129
+      ],
+      "r_elbow_world": [
+        -0.123,
+        -0.172,
+        -0.128
+      ],
+      "l_shoulder_world": [
+        0.125,
+        -0.421,
+        -0.054
+      ],
+      "r_shoulder_world": [
+        -0.165,
+        -0.389,
+        -0.143
+      ]
+    },
+    {
+      "frame": 34,
+      "t": 1.138,
+      "orange_glove_2d": [
+        0.5073221757322176,
+        0.3847058823529412
+      ],
+      "pipe_angle_deg": 47.4,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 90.9,
+      "r_elbow_angle_deg": 123.8,
+      "torso_lean_deg": 16.4,
+      "head_pitch_deg": -34.7,
+      "l_wrist_world": [
+        -0.029,
+        -0.281,
+        -0.269
+      ],
+      "r_wrist_world": [
+        0.012,
+        -0.094,
+        -0.196
+      ],
+      "l_elbow_world": [
+        0.141,
+        -0.262,
+        -0.141
+      ],
+      "r_elbow_world": [
+        -0.142,
+        -0.181,
+        -0.148
+      ],
+      "l_shoulder_world": [
+        0.119,
+        -0.432,
+        -0.082
+      ],
+      "r_shoulder_world": [
+        -0.166,
+        -0.394,
+        -0.155
+      ]
+    },
+    {
+      "frame": 36,
+      "t": 1.205,
+      "orange_glove_2d": [
+        0.497907949790795,
+        0.38
+      ],
+      "pipe_angle_deg": 46.6,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 93.0,
+      "r_elbow_angle_deg": 124.1,
+      "torso_lean_deg": 16.2,
+      "head_pitch_deg": -33.5,
+      "l_wrist_world": [
+        -0.036,
+        -0.284,
+        -0.319
+      ],
+      "r_wrist_world": [
+        0.027,
+        -0.098,
+        -0.201
+      ],
+      "l_elbow_world": [
+        0.136,
+        -0.25,
+        -0.164
+      ],
+      "r_elbow_world": [
+        -0.139,
+        -0.185,
+        -0.134
+      ],
+      "l_shoulder_world": [
+        0.116,
+        -0.434,
+        -0.086
+      ],
+      "r_shoulder_world": [
+        -0.178,
+        -0.398,
+        -0.146
+      ]
+    },
+    {
+      "frame": 38,
+      "t": 1.272,
+      "orange_glove_2d": [
+        0.49267782426778245,
+        0.37058823529411766
+      ],
+      "pipe_angle_deg": 46.8,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 95.2,
+      "r_elbow_angle_deg": 120.2,
+      "torso_lean_deg": 14.0,
+      "head_pitch_deg": -29.3,
+      "l_wrist_world": [
+        -0.027,
+        -0.279,
+        -0.25
+      ],
+      "r_wrist_world": [
+        0.02,
+        -0.11,
+        -0.174
+      ],
+      "l_elbow_world": [
+        0.117,
+        -0.266,
+        -0.109
+      ],
+      "r_elbow_world": [
+        -0.157,
+        -0.194,
+        -0.14
+      ],
+      "l_shoulder_world": [
+        0.097,
+        -0.429,
+        -0.049
+      ],
+      "r_shoulder_world": [
+        -0.175,
+        -0.399,
+        -0.141
+      ]
+    },
+    {
+      "frame": 40,
+      "t": 1.339,
+      "orange_glove_2d": [
+        0.46548117154811713,
+        0.37058823529411766
+      ],
+      "pipe_angle_deg": 45.3,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 92.9,
+      "r_elbow_angle_deg": 111.8,
+      "torso_lean_deg": 13.0,
+      "head_pitch_deg": -33.6,
+      "l_wrist_world": [
+        -0.028,
+        -0.308,
+        -0.268
+      ],
+      "r_wrist_world": [
+        0.01,
+        -0.13,
+        -0.166
+      ],
+      "l_elbow_world": [
+        0.118,
+        -0.273,
+        -0.124
+      ],
+      "r_elbow_world": [
+        -0.162,
+        -0.187,
+        -0.109
+      ],
+      "l_shoulder_world": [
+        0.104,
+        -0.436,
+        -0.057
+      ],
+      "r_shoulder_world": [
+        -0.182,
+        -0.396,
+        -0.117
+      ]
+    },
+    {
+      "frame": 42,
+      "t": 1.406,
+      "orange_glove_2d": [
+        0.4393305439330544,
+        0.3688235294117647
+      ],
+      "pipe_angle_deg": 43.5,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 93.4,
+      "r_elbow_angle_deg": 103.9,
+      "torso_lean_deg": 17.9,
+      "head_pitch_deg": -30.3,
+      "l_wrist_world": [
+        -0.039,
+        -0.278,
+        -0.302
+      ],
+      "r_wrist_world": [
+        -0.035,
+        -0.119,
+        -0.212
+      ],
+      "l_elbow_world": [
+        0.106,
+        -0.247,
+        -0.145
+      ],
+      "r_elbow_world": [
+        -0.199,
+        -0.167,
+        -0.149
+      ],
+      "l_shoulder_world": [
+        0.088,
+        -0.42,
+        -0.079
+      ],
+      "r_shoulder_world": [
+        -0.196,
+        -0.379,
+        -0.154
+      ]
+    },
+    {
+      "frame": 44,
+      "t": 1.473,
+      "orange_glove_2d": [
+        0.4100418410041841,
+        0.3635294117647059
+      ],
+      "pipe_angle_deg": 42.2,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 99.7,
+      "r_elbow_angle_deg": 107.9,
+      "torso_lean_deg": 17.5,
+      "head_pitch_deg": -32.3,
+      "l_wrist_world": [
+        0.037,
+        -0.248,
+        -0.28
+      ],
+      "r_wrist_world": [
+        -0.034,
+        -0.133,
+        -0.231
+      ],
+      "l_elbow_world": [
+        0.134,
+        -0.274,
+        -0.112
+      ],
+      "r_elbow_world": [
+        -0.204,
+        -0.18,
+        -0.162
+      ],
+      "l_shoulder_world": [
+        0.069,
+        -0.448,
+        -0.063
+      ],
+      "r_shoulder_world": [
+        -0.216,
+        -0.396,
+        -0.157
+      ]
+    },
+    {
+      "frame": 46,
+      "t": 1.54,
+      "orange_glove_2d": [
+        0.38493723849372385,
+        0.36176470588235293
+      ],
+      "pipe_angle_deg": 39.5,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 108.4,
+      "r_elbow_angle_deg": 98.8,
+      "torso_lean_deg": 10.8,
+      "head_pitch_deg": -31.5,
+      "l_wrist_world": [
+        0.101,
+        -0.193,
+        -0.174
+      ],
+      "r_wrist_world": [
+        -0.048,
+        -0.115,
+        -0.18
+      ],
+      "l_elbow_world": [
+        0.133,
+        -0.246,
+        0.002
+      ],
+      "r_elbow_world": [
+        -0.211,
+        -0.144,
+        -0.099
+      ],
+      "l_shoulder_world": [
+        0.071,
+        -0.441,
+        0.023
+      ],
+      "r_shoulder_world": [
+        -0.21,
+        -0.383,
+        -0.095
+      ]
+    },
+    {
+      "frame": 48,
+      "t": 1.607,
+      "orange_glove_2d": [
+        0.36610878661087864,
+        0.36823529411764705
+      ],
+      "pipe_angle_deg": 39.1,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 108.1,
+      "r_elbow_angle_deg": 109.5,
+      "torso_lean_deg": 10.8,
+      "head_pitch_deg": -33.4,
+      "l_wrist_world": [
+        0.126,
+        -0.203,
+        -0.154
+      ],
+      "r_wrist_world": [
+        -0.046,
+        -0.115,
+        -0.18
+      ],
+      "l_elbow_world": [
+        0.153,
+        -0.263,
+        0.007
+      ],
+      "r_elbow_world": [
+        -0.19,
+        -0.158,
+        -0.108
+      ],
+      "l_shoulder_world": [
+        0.075,
+        -0.447,
+        0.019
+      ],
+      "r_shoulder_world": [
+        -0.208,
+        -0.391,
+        -0.105
+      ]
+    },
+    {
+      "frame": 50,
+      "t": 1.674,
+      "orange_glove_2d": [
+        0.3514644351464435,
+        0.3658823529411765
+      ],
+      "pipe_angle_deg": 38.4,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 114.9,
+      "r_elbow_angle_deg": 107.1,
+      "torso_lean_deg": 9.9,
+      "head_pitch_deg": -31.9,
+      "l_wrist_world": [
+        0.11,
+        -0.204,
+        -0.217
+      ],
+      "r_wrist_world": [
+        -0.044,
+        -0.113,
+        -0.233
+      ],
+      "l_elbow_world": [
+        0.132,
+        -0.263,
+        -0.011
+      ],
+      "r_elbow_world": [
+        -0.206,
+        -0.156,
+        -0.127
+      ],
+      "l_shoulder_world": [
+        0.075,
+        -0.452,
+        0.03
+      ],
+      "r_shoulder_world": [
+        -0.207,
+        -0.391,
+        -0.093
+      ]
+    },
+    {
+      "frame": 52,
+      "t": 1.741,
+      "orange_glove_2d": [
+        0.3305439330543933,
+        0.37176470588235294
+      ],
+      "pipe_angle_deg": 37.5,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 109.8,
+      "r_elbow_angle_deg": 107.6,
+      "torso_lean_deg": 14.2,
+      "head_pitch_deg": -31.8,
+      "l_wrist_world": [
+        0.064,
+        -0.189,
+        -0.208
+      ],
+      "r_wrist_world": [
+        -0.043,
+        -0.13,
+        -0.199
+      ],
+      "l_elbow_world": [
+        0.128,
+        -0.254,
+        -0.053
+      ],
+      "r_elbow_world": [
+        -0.214,
+        -0.181,
+        -0.133
+      ],
+      "l_shoulder_world": [
+        0.066,
+        -0.447,
+        -0.027
+      ],
+      "r_shoulder_world": [
+        -0.218,
+        -0.405,
+        -0.123
+      ]
+    },
+    {
+      "frame": 54,
+      "t": 1.808,
+      "orange_glove_2d": [
+        0.29916317991631797,
+        0.37529411764705883
+      ],
+      "pipe_angle_deg": 35.6,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 110.8,
+      "r_elbow_angle_deg": 105.1,
+      "torso_lean_deg": 17.0,
+      "head_pitch_deg": -30.2,
+      "l_wrist_world": [
+        0.055,
+        -0.183,
+        -0.237
+      ],
+      "r_wrist_world": [
+        -0.059,
+        -0.127,
+        -0.256
+      ],
+      "l_elbow_world": [
+        0.127,
+        -0.251,
+        -0.079
+      ],
+      "r_elbow_world": [
+        -0.22,
+        -0.163,
+        -0.165
+      ],
+      "l_shoulder_world": [
+        0.063,
+        -0.448,
+        -0.048
+      ],
+      "r_shoulder_world": [
+        -0.228,
+        -0.386,
+        -0.145
+      ]
+    },
+    {
+      "frame": 56,
+      "t": 1.875,
+      "orange_glove_2d": [
+        0.2719665271966527,
+        0.3764705882352941
+      ],
+      "pipe_angle_deg": 33.6,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 105.0,
+      "r_elbow_angle_deg": 106.5,
+      "torso_lean_deg": 12.4,
+      "head_pitch_deg": -31.2,
+      "l_wrist_world": [
+        0.069,
+        -0.201,
+        -0.162
+      ],
+      "r_wrist_world": [
+        -0.107,
+        -0.113,
+        -0.208
+      ],
+      "l_elbow_world": [
+        0.113,
+        -0.247,
+        -0.009
+      ],
+      "r_elbow_world": [
+        -0.248,
+        -0.175,
+        -0.115
+      ],
+      "l_shoulder_world": [
+        0.06,
+        -0.442,
+        0.005
+      ],
+      "r_shoulder_world": [
+        -0.218,
+        -0.39,
+        -0.095
+      ]
+    },
+    {
+      "frame": 58,
+      "t": 1.941,
+      "orange_glove_2d": [
+        0.2489539748953975,
+        0.3764705882352941
+      ],
+      "pipe_angle_deg": 34.0,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 98.5,
+      "r_elbow_angle_deg": 113.2,
+      "torso_lean_deg": 18.0,
+      "head_pitch_deg": -28.7,
+      "l_wrist_world": [
+        0.018,
+        -0.193,
+        -0.259
+      ],
+      "r_wrist_world": [
+        -0.079,
+        -0.112,
+        -0.239
+      ],
+      "l_elbow_world": [
+        0.123,
+        -0.218,
+        -0.114
+      ],
+      "r_elbow_world": [
+        -0.199,
+        -0.162,
+        -0.16
+      ],
+      "l_shoulder_world": [
+        0.07,
+        -0.427,
+        -0.071
+      ],
+      "r_shoulder_world": [
+        -0.21,
+        -0.378,
+        -0.148
+      ]
+    }
+  ],
+  "video2_wide_track": [
+    {
+      "frame": 0,
+      "t": 0.0,
+      "orange_glove_2d": [
+        0.47489539748953974,
+        0.5941176470588235
+      ],
+      "pipe_angle_deg": 31.7,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 126.5,
+      "r_elbow_angle_deg": 133.8,
+      "torso_lean_deg": 19.4,
+      "head_pitch_deg": -57.8,
+      "l_wrist_world": [
+        -0.028,
+        -0.237,
+        0.225
+      ],
+      "r_wrist_world": [
+        0.329,
+        -0.215,
+        -0.109
+      ],
+      "l_elbow_world": [
+        -0.148,
+        -0.271,
+        0.13
+      ],
+      "r_elbow_world": [
+        0.173,
+        -0.215,
+        -0.202
+      ],
+      "l_shoulder_world": [
+        -0.156,
+        -0.422,
+        -0.004
+      ],
+      "r_shoulder_world": [
+        0.021,
+        -0.36,
+        -0.234
+      ]
+    },
+    {
+      "frame": 2,
+      "t": 0.067,
+      "orange_glove_2d": [
+        0.4916317991631799,
+        0.5941176470588235
+      ],
+      "pipe_angle_deg": 18.8,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 83.7,
+      "r_elbow_angle_deg": 96.6,
+      "torso_lean_deg": 35.9,
+      "head_pitch_deg": -62.6,
+      "l_wrist_world": [
+        -0.001,
+        -0.219,
+        -0.13
+      ],
+      "r_wrist_world": [
+        0.029,
+        -0.515,
+        0.1
+      ],
+      "l_elbow_world": [
+        0.148,
+        -0.098,
+        -0.21
+      ],
+      "r_elbow_world": [
+        0.084,
+        -0.383,
+        0.083
+      ],
+      "l_shoulder_world": [
+        0.269,
+        -0.287,
+        -0.207
+      ],
+      "r_shoulder_world": [
+        0.201,
+        -0.424,
+        -0.001
+      ]
+    },
+    {
+      "frame": 4,
+      "t": 0.134,
+      "orange_glove_2d": [
+        0.5094142259414226,
+        0.5929411764705882
+      ],
+      "pipe_angle_deg": 13.8,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 95.7,
+      "r_elbow_angle_deg": 97.7,
+      "torso_lean_deg": 10.9,
+      "head_pitch_deg": -27.2,
+      "l_wrist_world": [
+        -0.216,
+        -0.255,
+        -0.101
+      ],
+      "r_wrist_world": [
+        -0.208,
+        -0.282,
+        -0.185
+      ],
+      "l_elbow_world": [
+        -0.109,
+        -0.196,
+        -0.185
+      ],
+      "r_elbow_world": [
+        -0.167,
+        -0.237,
+        -0.023
+      ],
+      "l_shoulder_world": [
+        0.038,
+        -0.402,
+        -0.186
+      ],
+      "r_shoulder_world": [
+        -0.079,
+        -0.415,
+        0.034
+      ]
+    },
+    {
+      "frame": 6,
+      "t": 0.201,
+      "orange_glove_2d": [
+        0.5271966527196653,
+        0.591764705882353
+      ],
+      "pipe_angle_deg": 10.3,
+      "pose_ok": false
+    },
+    {
+      "frame": 8,
+      "t": 0.268,
+      "orange_glove_2d": [
+        0.5460251046025104,
+        0.5905882352941176
+      ],
+      "pipe_angle_deg": 7.4,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 112.2,
+      "r_elbow_angle_deg": 131.0,
+      "torso_lean_deg": 18.1,
+      "head_pitch_deg": -55.8,
+      "l_wrist_world": [
+        -0.052,
+        -0.195,
+        0.181
+      ],
+      "r_wrist_world": [
+        0.153,
+        -0.148,
+        -0.047
+      ],
+      "l_elbow_world": [
+        -0.188,
+        -0.226,
+        0.143
+      ],
+      "r_elbow_world": [
+        0.062,
+        -0.194,
+        -0.14
+      ],
+      "l_shoulder_world": [
+        -0.206,
+        -0.412,
+        0.067
+      ],
+      "r_shoulder_world": [
+        -0.042,
+        -0.401,
+        -0.162
+      ]
+    },
+    {
+      "frame": 10,
+      "t": 0.336,
+      "orange_glove_2d": [
+        0.5690376569037657,
+        0.5894117647058823
+      ],
+      "pipe_angle_deg": 12.6,
+      "pose_ok": false
+    },
+    {
+      "frame": 12,
+      "t": 0.403,
+      "orange_glove_2d": [
+        0.5878661087866108,
+        0.5882352941176471
+      ],
+      "pipe_angle_deg": 18.9,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 59.3,
+      "r_elbow_angle_deg": 16.9,
+      "torso_lean_deg": 26.5,
+      "head_pitch_deg": -52.3,
+      "l_wrist_world": [
+        0.247,
+        -0.524,
+        -0.236
+      ],
+      "r_wrist_world": [
+        0.097,
+        -0.506,
+        -0.021
+      ],
+      "l_elbow_world": [
+        0.201,
+        -0.31,
+        -0.217
+      ],
+      "r_elbow_world": [
+        0.043,
+        -0.38,
+        0.006
+      ],
+      "l_shoulder_world": [
+        0.286,
+        -0.376,
+        -0.119
+      ],
+      "r_shoulder_world": [
+        0.11,
+        -0.46,
+        -0.011
+      ]
+    },
+    {
+      "frame": 14,
+      "t": 0.47,
+      "orange_glove_2d": [
+        0.608786610878661,
+        0.5894117647058823
+      ],
+      "pipe_angle_deg": 25.9,
+      "pose_ok": false
+    },
+    {
+      "frame": 16,
+      "t": 0.537,
+      "orange_glove_2d": [
+        0.6297071129707112,
+        0.5882352941176471
+      ],
+      "pipe_angle_deg": 29.5,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 98.6,
+      "r_elbow_angle_deg": 115.7,
+      "torso_lean_deg": 22.0,
+      "head_pitch_deg": -37.7,
+      "l_wrist_world": [
+        0.16,
+        -0.228,
+        -0.039
+      ],
+      "r_wrist_world": [
+        0.191,
+        -0.166,
+        -0.23
+      ],
+      "l_elbow_world": [
+        0.068,
+        -0.235,
+        0.055
+      ],
+      "r_elbow_world": [
+        0.007,
+        -0.135,
+        -0.263
+      ],
+      "l_shoulder_world": [
+        -0.014,
+        -0.415,
+        0.004
+      ],
+      "r_shoulder_world": [
+        -0.126,
+        -0.32,
+        -0.264
+      ]
+    },
+    {
+      "frame": 18,
+      "t": 0.604,
+      "orange_glove_2d": [
+        0.6485355648535565,
+        0.5882352941176471
+      ],
+      "pipe_angle_deg": 36.7,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 72.1,
+      "r_elbow_angle_deg": 101.8,
+      "torso_lean_deg": 23.4,
+      "head_pitch_deg": -44.8,
+      "l_wrist_world": [
+        0.051,
+        -0.296,
+        0.105
+      ],
+      "r_wrist_world": [
+        0.16,
+        -0.263,
+        -0.097
+      ],
+      "l_elbow_world": [
+        -0.033,
+        -0.233,
+        0.135
+      ],
+      "r_elbow_world": [
+        0.078,
+        -0.19,
+        -0.235
+      ],
+      "l_shoulder_world": [
+        -0.114,
+        -0.411,
+        0.029
+      ],
+      "r_shoulder_world": [
+        -0.101,
+        -0.349,
+        -0.277
+      ]
+    },
+    {
+      "frame": 20,
+      "t": 0.671,
+      "orange_glove_2d": [
+        0.7217573221757322,
+        0.5882352941176471
+      ],
+      "pipe_angle_deg": 53.5,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 99.5,
+      "r_elbow_angle_deg": 114.0,
+      "torso_lean_deg": 19.0,
+      "head_pitch_deg": -33.7,
+      "l_wrist_world": [
+        0.058,
+        -0.211,
+        0.053
+      ],
+      "r_wrist_world": [
+        0.122,
+        -0.184,
+        -0.134
+      ],
+      "l_elbow_world": [
+        -0.031,
+        -0.228,
+        0.133
+      ],
+      "r_elbow_world": [
+        -0.025,
+        -0.166,
+        -0.196
+      ],
+      "l_shoulder_world": [
+        -0.088,
+        -0.425,
+        0.08
+      ],
+      "r_shoulder_world": [
+        -0.154,
+        -0.377,
+        -0.212
+      ]
+    },
+    {
+      "frame": 22,
+      "t": 0.738,
+      "orange_glove_2d": [
+        0.7322175732217573,
+        0.5882352941176471
+      ],
+      "pipe_angle_deg": 58.0,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 103.6,
+      "r_elbow_angle_deg": 106.4,
+      "torso_lean_deg": 25.8,
+      "head_pitch_deg": -35.2,
+      "l_wrist_world": [
+        0.149,
+        -0.211,
+        0.026
+      ],
+      "r_wrist_world": [
+        0.135,
+        -0.16,
+        -0.237
+      ],
+      "l_elbow_world": [
+        0.021,
+        -0.214,
+        0.084
+      ],
+      "r_elbow_world": [
+        -0.025,
+        -0.121,
+        -0.287
+      ],
+      "l_shoulder_world": [
+        -0.069,
+        -0.409,
+        0.007
+      ],
+      "r_shoulder_world": [
+        -0.154,
+        -0.339,
+        -0.291
+      ]
+    },
+    {
+      "frame": 24,
+      "t": 0.805,
+      "orange_glove_2d": [
+        0.5794979079497908,
+        0.6011764705882353
+      ],
+      "pipe_angle_deg": 56.9,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 112.6,
+      "r_elbow_angle_deg": 117.9,
+      "torso_lean_deg": 15.8,
+      "head_pitch_deg": -31.8,
+      "l_wrist_world": [
+        0.104,
+        -0.187,
+        0.046
+      ],
+      "r_wrist_world": [
+        0.094,
+        -0.179,
+        -0.136
+      ],
+      "l_elbow_world": [
+        -0.004,
+        -0.238,
+        0.1
+      ],
+      "r_elbow_world": [
+        -0.044,
+        -0.199,
+        -0.198
+      ],
+      "l_shoulder_world": [
+        -0.041,
+        -0.44,
+        0.036
+      ],
+      "r_shoulder_world": [
+        -0.124,
+        -0.409,
+        -0.209
+      ]
+    },
+    {
+      "frame": 26,
+      "t": 0.872,
+      "orange_glove_2d": [
+        0.7468619246861925,
+        0.5905882352941176
+      ],
+      "pipe_angle_deg": 58.0,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 114.8,
+      "r_elbow_angle_deg": 111.9,
+      "torso_lean_deg": 19.3,
+      "head_pitch_deg": -35.7,
+      "l_wrist_world": [
+        0.118,
+        -0.173,
+        0.003
+      ],
+      "r_wrist_world": [
+        0.006,
+        -0.062,
+        -0.218
+      ],
+      "l_elbow_world": [
+        0.01,
+        -0.244,
+        0.089
+      ],
+      "r_elbow_world": [
+        -0.168,
+        -0.129,
+        -0.24
+      ],
+      "l_shoulder_world": [
+        -0.036,
+        -0.455,
+        0.027
+      ],
+      "r_shoulder_world": [
+        -0.174,
+        -0.391,
+        -0.235
+      ]
+    },
+    {
+      "frame": 28,
+      "t": 0.939,
+      "orange_glove_2d": [
+        0.7510460251046025,
+        0.5905882352941176
+      ],
+      "pipe_angle_deg": 67.3,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 100.9,
+      "r_elbow_angle_deg": 139.2,
+      "torso_lean_deg": 24.8,
+      "head_pitch_deg": -28.6,
+      "l_wrist_world": [
+        0.202,
+        -0.447,
+        -0.259
+      ],
+      "r_wrist_world": [
+        0.329,
+        -0.271,
+        -0.298
+      ],
+      "l_elbow_world": [
+        0.095,
+        -0.343,
+        -0.064
+      ],
+      "r_elbow_world": [
+        0.111,
+        -0.209,
+        -0.302
+      ],
+      "l_shoulder_world": [
+        -0.003,
+        -0.445,
+        -0.029
+      ],
+      "r_shoulder_world": [
+        -0.129,
+        -0.321,
+        -0.3
+      ]
+    },
+    {
+      "frame": 30,
+      "t": 1.007,
+      "orange_glove_2d": [
+        0.5460251046025104,
+        0.6105882352941177
+      ],
+      "pipe_angle_deg": 63.1,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 120.0,
+      "r_elbow_angle_deg": 149.9,
+      "torso_lean_deg": 30.2,
+      "head_pitch_deg": -28.7,
+      "l_wrist_world": [
+        0.277,
+        -0.219,
+        -0.068
+      ],
+      "r_wrist_world": [
+        0.351,
+        -0.234,
+        -0.314
+      ],
+      "l_elbow_world": [
+        0.107,
+        -0.252,
+        -0.013
+      ],
+      "r_elbow_world": [
+        0.094,
+        -0.218,
+        -0.306
+      ],
+      "l_shoulder_world": [
+        0.006,
+        -0.411,
+        -0.088
+      ],
+      "r_shoulder_world": [
+        -0.13,
+        -0.327,
+        -0.323
+      ]
+    },
+    {
+      "frame": 32,
+      "t": 1.074,
+      "orange_glove_2d": [
+        0.5753138075313807,
+        0.6076470588235294
+      ],
+      "pipe_angle_deg": 63.0,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 122.8,
+      "r_elbow_angle_deg": 134.8,
+      "torso_lean_deg": 27.2,
+      "head_pitch_deg": -30.4,
+      "l_wrist_world": [
+        0.194,
+        -0.25,
+        0.007
+      ],
+      "r_wrist_world": [
+        0.258,
+        -0.197,
+        -0.263
+      ],
+      "l_elbow_world": [
+        0.091,
+        -0.26,
+        0.038
+      ],
+      "r_elbow_world": [
+        0.039,
+        -0.165,
+        -0.278
+      ],
+      "l_shoulder_world": [
+        -0.035,
+        -0.419,
+        -0.031
+      ],
+      "r_shoulder_world": [
+        -0.161,
+        -0.315,
+        -0.291
+      ]
+    },
+    {
+      "frame": 34,
+      "t": 1.141,
+      "orange_glove_2d": [
+        0.5742677824267782,
+        0.61
+      ],
+      "pipe_angle_deg": 57.1,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 124.7,
+      "r_elbow_angle_deg": 136.1,
+      "torso_lean_deg": 49.3,
+      "head_pitch_deg": -30.6,
+      "l_wrist_world": [
+        0.0,
+        -0.156,
+        -0.113
+      ],
+      "r_wrist_world": [
+        -0.025,
+        -0.017,
+        -0.243
+      ],
+      "l_elbow_world": [
+        -0.098,
+        -0.216,
+        -0.009
+      ],
+      "r_elbow_world": [
+        -0.196,
+        -0.033,
+        -0.224
+      ],
+      "l_shoulder_world": [
+        -0.247,
+        -0.37,
+        -0.053
+      ],
+      "r_shoulder_world": [
+        -0.357,
+        -0.209,
+        -0.244
+      ]
+    },
+    {
+      "frame": 36,
+      "t": 1.208,
+      "orange_glove_2d": [
+        0.5794979079497908,
+        0.6158823529411764
+      ],
+      "pipe_angle_deg": 55.1,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 77.4,
+      "r_elbow_angle_deg": 105.9,
+      "torso_lean_deg": 37.6,
+      "head_pitch_deg": -52.3,
+      "l_wrist_world": [
+        -0.101,
+        -0.266,
+        0.143
+      ],
+      "r_wrist_world": [
+        -0.025,
+        -0.166,
+        -0.2
+      ],
+      "l_elbow_world": [
+        -0.148,
+        -0.231,
+        0.155
+      ],
+      "r_elbow_world": [
+        -0.181,
+        -0.124,
+        -0.198
+      ],
+      "l_shoulder_world": [
+        -0.23,
+        -0.38,
+        0.073
+      ],
+      "r_shoulder_world": [
+        -0.299,
+        -0.321,
+        -0.186
+      ]
+    },
+    {
+      "frame": 38,
+      "t": 1.275,
+      "orange_glove_2d": [
+        0.5763598326359832,
+        0.6152941176470588
+      ],
+      "pipe_angle_deg": 44.4,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 85.2,
+      "r_elbow_angle_deg": 92.3,
+      "torso_lean_deg": 21.0,
+      "head_pitch_deg": -35.0,
+      "l_wrist_world": [
+        0.056,
+        -0.21,
+        0.058
+      ],
+      "r_wrist_world": [
+        0.074,
+        -0.221,
+        -0.111
+      ],
+      "l_elbow_world": [
+        -0.059,
+        -0.2,
+        0.142
+      ],
+      "r_elbow_world": [
+        -0.072,
+        -0.157,
+        -0.19
+      ],
+      "l_shoulder_world": [
+        -0.1,
+        -0.407,
+        0.079
+      ],
+      "r_shoulder_world": [
+        -0.169,
+        -0.38,
+        -0.214
+      ]
+    },
+    {
+      "frame": 40,
+      "t": 1.342,
+      "orange_glove_2d": [
+        0.5753138075313807,
+        0.6211764705882353
+      ],
+      "pipe_angle_deg": 45.9,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 92.0,
+      "r_elbow_angle_deg": 92.0,
+      "torso_lean_deg": 21.0,
+      "head_pitch_deg": -35.1,
+      "l_wrist_world": [
+        0.09,
+        -0.181,
+        0.023
+      ],
+      "r_wrist_world": [
+        0.088,
+        -0.184,
+        -0.154
+      ],
+      "l_elbow_world": [
+        -0.028,
+        -0.179,
+        0.117
+      ],
+      "r_elbow_world": [
+        -0.084,
+        -0.127,
+        -0.215
+      ],
+      "l_shoulder_world": [
+        -0.081,
+        -0.406,
+        0.069
+      ],
+      "r_shoulder_world": [
+        -0.172,
+        -0.376,
+        -0.228
+      ]
+    },
+    {
+      "frame": 42,
+      "t": 1.409,
+      "orange_glove_2d": [
+        0.7426778242677824,
+        0.5958823529411764
+      ],
+      "pipe_angle_deg": 49.0,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 78.6,
+      "r_elbow_angle_deg": 89.8,
+      "torso_lean_deg": 25.4,
+      "head_pitch_deg": -34.7,
+      "l_wrist_world": [
+        0.082,
+        -0.239,
+        0.084
+      ],
+      "r_wrist_world": [
+        0.089,
+        -0.192,
+        -0.191
+      ],
+      "l_elbow_world": [
+        -0.049,
+        -0.186,
+        0.141
+      ],
+      "r_elbow_world": [
+        -0.068,
+        -0.123,
+        -0.243
+      ],
+      "l_shoulder_world": [
+        -0.122,
+        -0.404,
+        0.041
+      ],
+      "r_shoulder_world": [
+        -0.169,
+        -0.367,
+        -0.262
+      ]
+    },
+    {
+      "frame": 44,
+      "t": 1.476,
+      "orange_glove_2d": [
+        0.7343096234309623,
+        0.5952941176470589
+      ],
+      "pipe_angle_deg": 50.7,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 91.2,
+      "r_elbow_angle_deg": 92.7,
+      "torso_lean_deg": 23.6,
+      "head_pitch_deg": -37.5,
+      "l_wrist_world": [
+        0.104,
+        -0.213,
+        0.095
+      ],
+      "r_wrist_world": [
+        0.113,
+        -0.208,
+        -0.18
+      ],
+      "l_elbow_world": [
+        -0.039,
+        -0.193,
+        0.137
+      ],
+      "r_elbow_world": [
+        -0.043,
+        -0.136,
+        -0.236
+      ],
+      "l_shoulder_world": [
+        -0.102,
+        -0.405,
+        0.044
+      ],
+      "r_shoulder_world": [
+        -0.155,
+        -0.365,
+        -0.259
+      ]
+    },
+    {
+      "frame": 46,
+      "t": 1.543,
+      "orange_glove_2d": [
+        0.7280334728033473,
+        0.5964705882352941
+      ],
+      "pipe_angle_deg": -127.4,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 95.6,
+      "r_elbow_angle_deg": 101.6,
+      "torso_lean_deg": 31.2,
+      "head_pitch_deg": -39.0,
+      "l_wrist_world": [
+        -0.004,
+        -0.122,
+        0.046
+      ],
+      "r_wrist_world": [
+        0.059,
+        -0.138,
+        -0.129
+      ],
+      "l_elbow_world": [
+        -0.127,
+        -0.129,
+        0.091
+      ],
+      "r_elbow_world": [
+        -0.081,
+        -0.094,
+        -0.209
+      ],
+      "l_shoulder_world": [
+        -0.162,
+        -0.365,
+        0.033
+      ],
+      "r_shoulder_world": [
+        -0.194,
+        -0.32,
+        -0.244
+      ]
+    },
+    {
+      "frame": 48,
+      "t": 1.61,
+      "orange_glove_2d": [
+        0.7196652719665272,
+        0.5976470588235294
+      ],
+      "pipe_angle_deg": -125.0,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 99.1,
+      "r_elbow_angle_deg": 95.6,
+      "torso_lean_deg": 20.6,
+      "head_pitch_deg": -35.0,
+      "l_wrist_world": [
+        0.073,
+        -0.17,
+        -0.111
+      ],
+      "r_wrist_world": [
+        0.071,
+        -0.194,
+        -0.083
+      ],
+      "l_elbow_world": [
+        -0.025,
+        -0.171,
+        0.056
+      ],
+      "r_elbow_world": [
+        -0.089,
+        -0.138,
+        -0.169
+      ],
+      "l_shoulder_world": [
+        -0.076,
+        -0.407,
+        0.068
+      ],
+      "r_shoulder_world": [
+        -0.182,
+        -0.376,
+        -0.208
+      ]
+    },
+    {
+      "frame": 50,
+      "t": 1.678,
+      "orange_glove_2d": [
+        0.7112970711297071,
+        0.5976470588235294
+      ],
+      "pipe_angle_deg": 55.6,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 87.3,
+      "r_elbow_angle_deg": 85.9,
+      "torso_lean_deg": 20.9,
+      "head_pitch_deg": -33.1,
+      "l_wrist_world": [
+        0.086,
+        -0.236,
+        -0.096
+      ],
+      "r_wrist_world": [
+        0.056,
+        -0.188,
+        -0.13
+      ],
+      "l_elbow_world": [
+        -0.009,
+        -0.198,
+        0.071
+      ],
+      "r_elbow_world": [
+        -0.121,
+        -0.115,
+        -0.184
+      ],
+      "l_shoulder_world": [
+        -0.072,
+        -0.421,
+        0.073
+      ],
+      "r_shoulder_world": [
+        -0.195,
+        -0.366,
+        -0.209
+      ]
+    },
+    {
+      "frame": 52,
+      "t": 1.745,
+      "orange_glove_2d": [
+        0.702928870292887,
+        0.5988235294117648
+      ],
+      "pipe_angle_deg": 53.8,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 71.8,
+      "r_elbow_angle_deg": 79.1,
+      "torso_lean_deg": 24.1,
+      "head_pitch_deg": -36.5,
+      "l_wrist_world": [
+        0.043,
+        -0.194,
+        0.072
+      ],
+      "r_wrist_world": [
+        0.038,
+        -0.16,
+        -0.127
+      ],
+      "l_elbow_world": [
+        -0.092,
+        -0.147,
+        0.132
+      ],
+      "r_elbow_world": [
+        -0.15,
+        -0.085,
+        -0.2
+      ],
+      "l_shoulder_world": [
+        -0.114,
+        -0.403,
+        0.07
+      ],
+      "r_shoulder_world": [
+        -0.191,
+        -0.36,
+        -0.221
+      ]
+    },
+    {
+      "frame": 54,
+      "t": 1.812,
+      "orange_glove_2d": [
+        0.6956066945606695,
+        0.5988235294117648
+      ],
+      "pipe_angle_deg": 50.6,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 92.0,
+      "r_elbow_angle_deg": 93.1,
+      "torso_lean_deg": 22.9,
+      "head_pitch_deg": -29.2,
+      "l_wrist_world": [
+        0.068,
+        -0.213,
+        -0.047
+      ],
+      "r_wrist_world": [
+        0.042,
+        -0.168,
+        -0.144
+      ],
+      "l_elbow_world": [
+        -0.041,
+        -0.203,
+        0.089
+      ],
+      "r_elbow_world": [
+        -0.135,
+        -0.118,
+        -0.173
+      ],
+      "l_shoulder_world": [
+        -0.095,
+        -0.424,
+        0.072
+      ],
+      "r_shoulder_world": [
+        -0.22,
+        -0.37,
+        -0.187
+      ]
+    },
+    {
+      "frame": 56,
+      "t": 1.879,
+      "orange_glove_2d": [
+        0.6757322175732218,
+        0.6305882352941177
+      ],
+      "pipe_angle_deg": 54.5,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 111.5,
+      "r_elbow_angle_deg": 104.8,
+      "torso_lean_deg": 19.2,
+      "head_pitch_deg": -33.9,
+      "l_wrist_world": [
+        0.074,
+        -0.151,
+        -0.004
+      ],
+      "r_wrist_world": [
+        0.054,
+        -0.132,
+        -0.153
+      ],
+      "l_elbow_world": [
+        -0.009,
+        -0.207,
+        0.143
+      ],
+      "r_elbow_world": [
+        -0.116,
+        -0.122,
+        -0.152
+      ],
+      "l_shoulder_world": [
+        -0.073,
+        -0.408,
+        0.125
+      ],
+      "r_shoulder_world": [
+        -0.195,
+        -0.365,
+        -0.144
+      ]
+    },
+    {
+      "frame": 58,
+      "t": 1.946,
+      "orange_glove_2d": [
+        0.6652719665271967,
+        0.6258823529411764
+      ],
+      "pipe_angle_deg": 159.3,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 99.4,
+      "r_elbow_angle_deg": 94.0,
+      "torso_lean_deg": 21.6,
+      "head_pitch_deg": -30.3,
+      "l_wrist_world": [
+        0.061,
+        -0.183,
+        -0.056
+      ],
+      "r_wrist_world": [
+        0.038,
+        -0.138,
+        -0.148
+      ],
+      "l_elbow_world": [
+        -0.036,
+        -0.205,
+        0.111
+      ],
+      "r_elbow_world": [
+        -0.155,
+        -0.109,
+        -0.176
+      ],
+      "l_shoulder_world": [
+        -0.086,
+        -0.416,
+        0.096
+      ],
+      "r_shoulder_world": [
+        -0.211,
+        -0.365,
+        -0.182
+      ]
+    },
+    {
+      "frame": 60,
+      "t": 2.013,
+      "orange_glove_2d": [
+        0.649581589958159,
+        0.6235294117647059
+      ],
+      "pipe_angle_deg": 144.1,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 96.9,
+      "r_elbow_angle_deg": 89.0,
+      "torso_lean_deg": 21.1,
+      "head_pitch_deg": -32.2,
+      "l_wrist_world": [
+        0.105,
+        -0.185,
+        -0.008
+      ],
+      "r_wrist_world": [
+        0.058,
+        -0.174,
+        -0.152
+      ],
+      "l_elbow_world": [
+        -0.026,
+        -0.205,
+        0.124
+      ],
+      "r_elbow_world": [
+        -0.14,
+        -0.12,
+        -0.201
+      ],
+      "l_shoulder_world": [
+        -0.077,
+        -0.425,
+        0.079
+      ],
+      "r_shoulder_world": [
+        -0.203,
+        -0.377,
+        -0.21
+      ]
+    },
+    {
+      "frame": 62,
+      "t": 2.08,
+      "orange_glove_2d": [
+        0.6317991631799164,
+        0.6247058823529412
+      ],
+      "pipe_angle_deg": 137.7,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 103.9,
+      "r_elbow_angle_deg": 85.0,
+      "torso_lean_deg": 18.0,
+      "head_pitch_deg": -34.7,
+      "l_wrist_world": [
+        0.149,
+        -0.155,
+        -0.018
+      ],
+      "r_wrist_world": [
+        0.088,
+        -0.189,
+        -0.167
+      ],
+      "l_elbow_world": [
+        0.006,
+        -0.184,
+        0.104
+      ],
+      "r_elbow_world": [
+        -0.087,
+        -0.121,
+        -0.212
+      ],
+      "l_shoulder_world": [
+        -0.05,
+        -0.415,
+        0.072
+      ],
+      "r_shoulder_world": [
+        -0.159,
+        -0.378,
+        -0.221
+      ]
+    },
+    {
+      "frame": 64,
+      "t": 2.147,
+      "orange_glove_2d": [
+        0.6108786610878661,
+        0.6264705882352941
+      ],
+      "pipe_angle_deg": 157.3,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 90.7,
+      "r_elbow_angle_deg": 89.5,
+      "torso_lean_deg": 16.4,
+      "head_pitch_deg": -32.2,
+      "l_wrist_world": [
+        0.134,
+        -0.207,
+        -0.127
+      ],
+      "r_wrist_world": [
+        0.103,
+        -0.177,
+        -0.127
+      ],
+      "l_elbow_world": [
+        0.032,
+        -0.185,
+        0.056
+      ],
+      "r_elbow_world": [
+        -0.087,
+        -0.127,
+        -0.201
+      ],
+      "l_shoulder_world": [
+        -0.019,
+        -0.419,
+        0.058
+      ],
+      "r_shoulder_world": [
+        -0.14,
+        -0.383,
+        -0.231
+      ]
+    },
+    {
+      "frame": 66,
+      "t": 2.214,
+      "orange_glove_2d": [
+        0.5376569037656904,
+        0.6564705882352941
+      ],
+      "pipe_angle_deg": 146.8,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 72.6,
+      "r_elbow_angle_deg": 87.3,
+      "torso_lean_deg": 15.8,
+      "head_pitch_deg": -31.8,
+      "l_wrist_world": [
+        0.158,
+        -0.24,
+        -0.055
+      ],
+      "r_wrist_world": [
+        0.131,
+        -0.182,
+        -0.121
+      ],
+      "l_elbow_world": [
+        0.041,
+        -0.186,
+        0.085
+      ],
+      "r_elbow_world": [
+        -0.046,
+        -0.129,
+        -0.209
+      ],
+      "l_shoulder_world": [
+        0.001,
+        -0.413,
+        0.044
+      ],
+      "r_shoulder_world": [
+        -0.087,
+        -0.384,
+        -0.251
+      ]
+    },
+    {
+      "frame": 68,
+      "t": 2.282,
+      "orange_glove_2d": [
+        0.5815899581589958,
+        0.6258823529411764
+      ],
+      "pipe_angle_deg": 152.7,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 57.9,
+      "r_elbow_angle_deg": 87.1,
+      "torso_lean_deg": 19.1,
+      "head_pitch_deg": -31.7,
+      "l_wrist_world": [
+        0.151,
+        -0.285,
+        -0.027
+      ],
+      "r_wrist_world": [
+        0.141,
+        -0.196,
+        -0.075
+      ],
+      "l_elbow_world": [
+        0.034,
+        -0.211,
+        0.073
+      ],
+      "r_elbow_world": [
+        -0.007,
+        -0.121,
+        -0.197
+      ],
+      "l_shoulder_world": [
+        0.013,
+        -0.413,
+        0.005
+      ],
+      "r_shoulder_world": [
+        -0.052,
+        -0.362,
+        -0.269
+      ]
+    },
+    {
+      "frame": 70,
+      "t": 2.349,
+      "orange_glove_2d": [
+        0.50418410041841,
+        0.6394117647058823
+      ],
+      "pipe_angle_deg": 150.9,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 85.4,
+      "r_elbow_angle_deg": 87.6,
+      "torso_lean_deg": 17.5,
+      "head_pitch_deg": -34.8,
+      "l_wrist_world": [
+        0.11,
+        -0.257,
+        0.126
+      ],
+      "r_wrist_world": [
+        0.133,
+        -0.198,
+        -0.092
+      ],
+      "l_elbow_world": [
+        -0.014,
+        -0.246,
+        0.148
+      ],
+      "r_elbow_world": [
+        -0.057,
+        -0.135,
+        -0.202
+      ],
+      "l_shoulder_world": [
+        -0.032,
+        -0.435,
+        0.03
+      ],
+      "r_shoulder_world": [
+        -0.094,
+        -0.365,
+        -0.248
+      ]
+    },
+    {
+      "frame": 72,
+      "t": 2.416,
+      "orange_glove_2d": [
+        0.5669456066945606,
+        0.62
+      ],
+      "pipe_angle_deg": 152.1,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 96.9,
+      "r_elbow_angle_deg": 88.7,
+      "torso_lean_deg": 21.9,
+      "head_pitch_deg": -36.0,
+      "l_wrist_world": [
+        0.069,
+        -0.188,
+        0.087
+      ],
+      "r_wrist_world": [
+        0.013,
+        -0.148,
+        -0.223
+      ],
+      "l_elbow_world": [
+        -0.037,
+        -0.21,
+        0.175
+      ],
+      "r_elbow_world": [
+        -0.203,
+        -0.132,
+        -0.219
+      ],
+      "l_shoulder_world": [
+        -0.092,
+        -0.426,
+        0.1
+      ],
+      "r_shoulder_world": [
+        -0.216,
+        -0.38,
+        -0.2
+      ]
+    },
+    {
+      "frame": 74,
+      "t": 2.483,
+      "orange_glove_2d": [
+        0.5627615062761506,
+        0.6152941176470588
+      ],
+      "pipe_angle_deg": 150.1,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 81.4,
+      "r_elbow_angle_deg": 101.2,
+      "torso_lean_deg": 22.9,
+      "head_pitch_deg": -24.4,
+      "l_wrist_world": [
+        0.016,
+        -0.2,
+        0.03
+      ],
+      "r_wrist_world": [
+        0.003,
+        -0.119,
+        -0.177
+      ],
+      "l_elbow_world": [
+        -0.03,
+        -0.202,
+        0.143
+      ],
+      "r_elbow_world": [
+        -0.213,
+        -0.136,
+        -0.162
+      ],
+      "l_shoulder_world": [
+        -0.087,
+        -0.429,
+        0.077
+      ],
+      "r_shoulder_world": [
+        -0.242,
+        -0.381,
+        -0.169
+      ]
+    },
+    {
+      "frame": 76,
+      "t": 2.55,
+      "orange_glove_2d": [
+        0.5585774058577406,
+        0.611764705882353
+      ],
+      "pipe_angle_deg": 152.8,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 106.7,
+      "r_elbow_angle_deg": 95.5,
+      "torso_lean_deg": 30.5,
+      "head_pitch_deg": -41.3,
+      "l_wrist_world": [
+        0.017,
+        -0.169,
+        0.116
+      ],
+      "r_wrist_world": [
+        -0.044,
+        -0.141,
+        -0.147
+      ],
+      "l_elbow_world": [
+        -0.076,
+        -0.196,
+        0.202
+      ],
+      "r_elbow_world": [
+        -0.248,
+        -0.123,
+        -0.144
+      ],
+      "l_shoulder_world": [
+        -0.16,
+        -0.406,
+        0.146
+      ],
+      "r_shoulder_world": [
+        -0.293,
+        -0.362,
+        -0.119
+      ]
+    },
+    {
+      "frame": 78,
+      "t": 2.617,
+      "orange_glove_2d": [
+        0.5564853556485355,
+        0.6094117647058823
+      ],
+      "pipe_angle_deg": 156.6,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 152.3,
+      "r_elbow_angle_deg": 147.9,
+      "torso_lean_deg": 37.1,
+      "head_pitch_deg": -51.3,
+      "l_wrist_world": [
+        -0.097,
+        -0.053,
+        -0.239
+      ],
+      "r_wrist_world": [
+        -0.096,
+        -0.174,
+        0.057
+      ],
+      "l_elbow_world": [
+        0.071,
+        -0.129,
+        -0.302
+      ],
+      "r_elbow_world": [
+        0.039,
+        -0.24,
+        0.058
+      ],
+      "l_shoulder_world": [
+        0.255,
+        -0.319,
+        -0.305
+      ],
+      "r_shoulder_world": [
+        0.186,
+        -0.418,
+        -0.034
+      ]
+    },
+    {
+      "frame": 80,
+      "t": 2.684,
+      "orange_glove_2d": [
+        0.5523012552301255,
+        0.6076470588235294
+      ],
+      "pipe_angle_deg": 154.1,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 90.0,
+      "r_elbow_angle_deg": 109.7,
+      "torso_lean_deg": 27.5,
+      "head_pitch_deg": -31.6,
+      "l_wrist_world": [
+        -0.005,
+        -0.184,
+        0.11
+      ],
+      "r_wrist_world": [
+        -0.02,
+        -0.087,
+        -0.188
+      ],
+      "l_elbow_world": [
+        -0.089,
+        -0.197,
+        0.206
+      ],
+      "r_elbow_world": [
+        -0.241,
+        -0.131,
+        -0.168
+      ],
+      "l_shoulder_world": [
+        -0.14,
+        -0.426,
+        0.13
+      ],
+      "r_shoulder_world": [
+        -0.276,
+        -0.374,
+        -0.153
+      ]
+    },
+    {
+      "frame": 82,
+      "t": 2.751,
+      "orange_glove_2d": [
+        0.5439330543933054,
+        0.6058823529411764
+      ],
+      "pipe_angle_deg": 156.3,
+      "pose_ok": false
+    },
+    {
+      "frame": 84,
+      "t": 2.818,
+      "orange_glove_2d": [
+        0.5439330543933054,
+        0.6064705882352941
+      ],
+      "pipe_angle_deg": 158.4,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 134.2,
+      "r_elbow_angle_deg": 75.3,
+      "torso_lean_deg": 34.6,
+      "head_pitch_deg": -15.2,
+      "l_wrist_world": [
+        0.001,
+        -0.115,
+        -0.062
+      ],
+      "r_wrist_world": [
+        0.007,
+        -0.374,
+        -0.121
+      ],
+      "l_elbow_world": [
+        0.129,
+        -0.109,
+        -0.072
+      ],
+      "r_elbow_world": [
+        0.011,
+        -0.344,
+        -0.06
+      ],
+      "l_shoulder_world": [
+        0.314,
+        -0.286,
+        -0.093
+      ],
+      "r_shoulder_world": [
+        0.155,
+        -0.436,
+        -0.072
+      ]
+    },
+    {
+      "frame": 86,
+      "t": 2.885,
+      "orange_glove_2d": [
+        0.5313807531380753,
+        0.6058823529411764
+      ],
+      "pipe_angle_deg": 157.8,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 91.9,
+      "r_elbow_angle_deg": 113.8,
+      "torso_lean_deg": 39.8,
+      "head_pitch_deg": -49.2,
+      "l_wrist_world": [
+        0.06,
+        -0.134,
+        -0.159
+      ],
+      "r_wrist_world": [
+        0.072,
+        -0.207,
+        -0.028
+      ],
+      "l_elbow_world": [
+        0.141,
+        -0.084,
+        -0.123
+      ],
+      "r_elbow_world": [
+        0.128,
+        -0.194,
+        -0.002
+      ],
+      "l_shoulder_world": [
+        0.276,
+        -0.318,
+        -0.079
+      ],
+      "r_shoulder_world": [
+        0.266,
+        -0.345,
+        -0.022
+      ]
+    },
+    {
+      "frame": 88,
+      "t": 2.953,
+      "orange_glove_2d": [
+        0.5271966527196653,
+        0.6052941176470589
+      ],
+      "pipe_angle_deg": 160.1,
+      "pose_ok": true,
+      "l_elbow_angle_deg": 86.5,
+      "r_elbow_angle_deg": 100.9,
+      "torso_lean_deg": 23.5,
+      "head_pitch_deg": -39.9,
+      "l_wrist_world": [
+        0.019,
+        -0.223,
+        0.117
+      ],
+      "r_wrist_world": [
+        0.051,
+        -0.158,
+        -0.054
+      ],
+      "l_elbow_world": [
+        -0.054,
+        -0.206,
+        0.202
+      ],
+      "r_elbow_world": [
+        -0.127,
+        -0.135,
+        -0.125
+      ],
+      "l_shoulder_world": [
+        -0.127,
+        -0.4,
+        0.16
+      ],
+      "r_shoulder_world": [
+        -0.207,
+        -0.372,
+        -0.132
+      ]
+    }
+  ]
+}

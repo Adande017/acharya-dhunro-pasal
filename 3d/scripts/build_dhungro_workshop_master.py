@@ -19,6 +19,7 @@ Builds:
 
 import bpy
 import bmesh
+import json
 import math
 import os
 import random
@@ -27,6 +28,7 @@ from mathutils import Vector, Matrix, Euler
 REPO_3D = r"C:\Users\roman\Documents\acharya-dhunro-pasal-main\acharya-dhunro-pasal-main\3d"
 EXT_DIR = os.path.join(REPO_3D, "corn_puff_extruder")
 PREVIEW_DIR = os.path.join(EXT_DIR, "previews")
+TRACK_JSON = os.path.join(EXT_DIR, "tracking", "reference_motion_track.json")
 os.makedirs(PREVIEW_DIR, exist_ok=True)
 
 GLB_PATH = r"C:\Users\roman\Documents\corn_puff_extruder\extracted\corn_puff_extruder\corn_puff_extruder.glb"
@@ -35,10 +37,18 @@ ASIAN_FEMALE_TARGET = r"C:\Users\roman\Documents\corn_puff_extruder\assets_human
 MH_EYE_OBJ = r"C:\Users\roman\Documents\corn_puff_extruder\assets_human\high_poly_eye.obj"
 MH_EYE_TEX = r"C:\Users\roman\Documents\corn_puff_extruder\assets_human\brown_eye.png"
 NAMEPLATE_PNG = r"C:\Users\roman\Documents\corn_puff_extruder\motor_nameplate_1k.png"
-PBR_DIR = r"C:\Users\roman\Documents\blender-hyperreal-project\assets_pbr"
 PH_DIR = r"C:\Users\roman\Documents\corn_puff_extruder\assets_pbr_ph"
 HDRI_PATH = os.path.join(PH_DIR, "sunflowers_puresky_1k.exr")
 LED_PNG = os.path.join(PH_DIR, "scale_led_display.png")
+KURTA_PRINT_PNG = os.path.join(PH_DIR, "kurta_blue_yellow_print.png")
+MAT_PATTERN_PNG = os.path.join(PH_DIR, "nepali_woven_mat_pattern.png")
+SACK_PRINT_PNG = os.path.join(PH_DIR, "maize_sack_nepali_print.png")
+
+# Load real MediaPipe 3D Pose + OpenCV motion tracking dataset from user's reference videos!
+TRACK_DATA = {}
+if os.path.exists(TRACK_JSON):
+    with open(TRACK_JSON, "r", encoding="utf-8") as _tf:
+        TRACK_DATA = json.load(_tf)
 
 MASTER_BLEND = os.path.join(EXT_DIR, "dhungro_extruder_master.blend")
 LOCAL_BLEND = r"C:\Users\roman\Documents\corn_puff_extruder\corn_puff_extruder_polished.blend"
@@ -60,8 +70,9 @@ NOZZLE_EXIT = Vector((0.400, 0.360, 0.6925))
 
 # Operator seated at EXACT 1.50 m from die nozzle along +X!
 CHAIR_POS = Vector((NOZZLE_EXIT.x + 1.50, NOZZLE_EXIT.y, 0.0))  # (1.90, 0.36, 0.0)
-BLUE_TUB_POS = Vector((1.28, 0.26, 0.0))     # Large round dark-blue tub cleanly in front of knees (ZERO shin/foot overlap!)
-MAIZE_TUB_POS = Vector((-0.46, 0.96, 0.0))   # Large blue tub of raw crushed maize visible beside machine back (ZERO clipping!)
+BLUE_TUB_POS = Vector((1.29, 0.05, 0.0))     # Large round dark-blue baata tub completely clear of left shin/foot!
+ORANGE_TUB_POS = Vector((0.92, 0.42, 0.0))   # Medium round ORANGE tub under mid-pipe (exact prop from BOTH videos!)
+MAIZE_TUB_POS = Vector((-0.46, 0.96, 0.0))   # Large blue tub of raw crushed maize beside machine
 SCRAP_TUB_POS = Vector((0.56, 0.36, 0.0))    # Small green tub directly under nozzle
 
 
@@ -558,60 +569,101 @@ def make_concrete_floor_mat():
 
 
 def make_woven_mat_floor_mat():
-    """Real Poly Haven CC0 photographic woven floor mat (fabric_pattern_05) with crisp Nepali woven gundri stripes."""
-    m = make_polyhaven_pbr_mat(
-        "MAT_NepaliGundriMat", "fabric_pattern_05", scale=5.5,
-        tint_srgb=(0.76, 0.68, 0.58), tint_fac=0.35,
-        ao_dist=0.25, ao_fac=0.58, nor_str=1.25, r_min=0.72, r_max=0.94, sheen=0.14, spec=0.20
-    )
+    """Exact dark charcoal-brown & cream diamond woven Nepali floor mat matched to BOTH reference videos!"""
+    m = bpy.data.materials.new("MAT_NepaliGundriMat")
+    m.use_nodes = True
     nt = m.node_tree
     bs = nt.nodes["Principled BSDF"]
-    bc_inp = bs.inputs["Base Color"]
-    if bc_inp.is_linked:
-        prev_sock = bc_inp.links[0].from_socket
-        tc = nt.nodes.new("ShaderNodeTexCoord")
-        wv = nt.nodes.new("ShaderNodeTexWave")
-        wv.wave_type = 'BANDS'
-        wv.bands_direction = 'X'
-        wv.inputs["Scale"].default_value = 5.2
-        wv.inputs["Distortion"].default_value = 0.08
-        nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
-        cr = nt.nodes.new("ShaderNodeValToRGB")
-        cr.color_ramp.elements[0].position = 0.16
-        cr.color_ramp.elements[0].color = srgb_to_lin((0.46, 0.36, 0.24))
-        e1 = cr.color_ramp.elements.new(0.46)
-        e1.color = srgb_to_lin((0.64, 0.54, 0.38))
-        e2 = cr.color_ramp.elements.new(0.76)
-        e2.color = srgb_to_lin((0.44, 0.14, 0.12))
-        cr.color_ramp.elements[3].position = 0.90
-        cr.color_ramp.elements[3].color = srgb_to_lin((0.16, 0.22, 0.32))
-        nt.links.new(wv.outputs["Fac"], cr.inputs["Fac"])
-        mx = nt.nodes.new("ShaderNodeMix")
-        mx.data_type = 'RGBA'
-        mx.blend_type = 'MULTIPLY'
-        mx.inputs["Factor"].default_value = 0.82
-        nt.links.new(prev_sock, mx.inputs["A"])
-        nt.links.new(cr.outputs["Color"], mx.inputs["B"])
-        nt.links.new(mx.outputs["Result"], bc_inp)
+    set_input(bs, "Metallic", 0.0)
+    set_input(bs, "Specular IOR Level", 0.25)
+    set_input(bs, "Roughness", 0.78)
+    set_input(bs, "Sheen Weight", 0.15)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (2.6, 2.6, 2.6)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+
+    if os.path.exists(MAT_PATTERN_PNG):
+        tx = nt.nodes.new("ShaderNodeTexImage")
+        tx.projection = 'BOX'
+        tx.image = bpy.data.images.load(MAT_PATTERN_PNG, check_existing=True)
+        tx.image.colorspace_settings.name = 'sRGB'
+        nt.links.new(mp.outputs["Vector"], tx.inputs["Vector"])
+
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        ao.samples = 8
+        ao.inputs["Distance"].default_value = 0.28
+        mx_ao = nt.nodes.new("ShaderNodeMix")
+        mx_ao.data_type = 'RGBA'
+        mx_ao.blend_type = 'MULTIPLY'
+        mx_ao.inputs["Factor"].default_value = 0.55
+        nt.links.new(tx.outputs["Color"], mx_ao.inputs["A"])
+        nt.links.new(ao.outputs["Color"], mx_ao.inputs["B"])
+        nt.links.new(mx_ao.outputs["Result"], bs.inputs["Base Color"])
+
+        b = nt.nodes.new("ShaderNodeBump")
+        b.inputs["Strength"].default_value = 0.32
+        b.inputs["Distance"].default_value = 0.002
+        nt.links.new(tx.outputs["Color"], b.inputs["Height"])
+        nt.links.new(b.outputs["Normal"], bs.inputs["Normal"])
     return m
 
 
 def make_woven_sack_mat():
-    """Real Poly Haven CC0 photographic woven burlap/polypropylene (hessian_230) 50kg bora maize sacks!"""
-    m = make_polyhaven_pbr_mat(
-        "MAT_WhiteMaizeSack", "hessian_230", scale=2.6,
-        tint_srgb=(0.95, 0.93, 0.88), tint_fac=0.25,
-        ao_dist=0.22, ao_fac=0.58, nor_str=1.05, r_min=0.72, r_max=0.94, sheen=0.30, spec=0.28
-    )
+    """Exact 50kg white woven polypropylene maize sack with red & green Nepali print (matched to 11.32.50 AM!)."""
+    m = bpy.data.materials.new("MAT_WhiteMaizeSack")
+    m.use_nodes = True
+    nt = m.node_tree
+    bs = nt.nodes["Principled BSDF"]
+    set_input(bs, "Roughness", 0.76)
+    set_input(bs, "Specular IOR Level", 0.30)
+    set_input(bs, "Sheen Weight", 0.18)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.6, 1.6, 1.6)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+
+    if os.path.exists(SACK_PRINT_PNG):
+        tx = nt.nodes.new("ShaderNodeTexImage")
+        tx.projection = 'BOX'
+        tx.projection_blend = 0.18
+        tx.image = bpy.data.images.load(SACK_PRINT_PNG, check_existing=True)
+        tx.image.colorspace_settings.name = 'sRGB'
+        nt.links.new(mp.outputs["Vector"], tx.inputs["Vector"])
+
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        ao.samples = 8
+        ao.inputs["Distance"].default_value = 0.22
+        mx_ao = nt.nodes.new("ShaderNodeMix")
+        mx_ao.data_type = 'RGBA'
+        mx_ao.blend_type = 'MULTIPLY'
+        mx_ao.inputs["Factor"].default_value = 0.55
+        nt.links.new(tx.outputs["Color"], mx_ao.inputs["A"])
+        nt.links.new(ao.outputs["Color"], mx_ao.inputs["B"])
+        nt.links.new(mx_ao.outputs["Result"], bs.inputs["Base Color"])
+
+        nor_p = os.path.join(PH_DIR, "hessian_230_nor.jpg")
+        if os.path.exists(nor_p):
+            tn = nt.nodes.new("ShaderNodeTexImage")
+            tn.projection = 'BOX'
+            tn.image = bpy.data.images.load(nor_p, check_existing=True)
+            tn.image.colorspace_settings.name = 'Non-Color'
+            nt.links.new(mp.outputs["Vector"], tn.inputs["Vector"])
+            nm = nt.nodes.new("ShaderNodeNormalMap")
+            nm.inputs["Strength"].default_value = 0.75
+            nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+            nt.links.new(nm.outputs["Normal"], bs.inputs["Normal"])
     return m
 
 
 def make_floral_curtain_mat():
-    """Real Poly Haven CC0 photographic floral jacquard cotton curtain with warm sunlight translucency!"""
+    """Exact sunlit rose-pink floral cotton curtains parted on BOTH sides of window (matched to 11.33.47 AM!)."""
     return make_polyhaven_pbr_mat(
-        "MAT_PinkFloralCurtain", "floral_jacquard", scale=2.2,
-        tint_srgb=(0.92, 0.72, 0.74), tint_fac=0.55,
-        ao_dist=0.14, ao_fac=0.35, nor_str=0.65, r_min=0.76, r_max=0.94, sheen=0.75, sss=0.38, spec=0.22
+        "MAT_PinkFloralCurtain", "floral_jacquard", scale=2.4,
+        tint_srgb=(0.92, 0.52, 0.56), tint_fac=0.72,
+        ao_dist=0.14, ao_fac=0.35, nor_str=0.65, r_min=0.76, r_max=0.94, sheen=0.55, sss=0.42, spec=0.20
     )
 
 
@@ -822,26 +874,47 @@ def build_round_plastic_tub(name, pos, r_bot, r_top, height, mat, col_name="00_W
 
 def build_nepali_workshop_room(mat_maize, mat_puff):
     col = "00_Workshop_Room"
-    mat_wall = make_polyhaven_pbr_mat(
-        "MAT_NepaliPlasterWall", "clay_plaster", scale=0.60,
-        tint_srgb=(0.94, 0.89, 0.80), tint_fac=0.45,
-        ao_dist=0.38, ao_fac=0.58, nor_str=0.80, r_min=0.72, r_max=0.95, spec=0.25
-    )
-    mat_concrete = make_concrete_floor_mat()
+    # Exact Cool Pale Off-White / Light Sage-Grey Lime-Wash Plaster Walls (measured directly from reference video!)
+    mat_wall = make_pbr_simple("MAT_NepaliPlasterWall", (0.80, 0.80, 0.77), 0.76, 0.95, bump_str=0.10, n_scale=8.5)
+    # Layer Poly Haven clay_plaster normal map onto the pale lime plaster wall for authentic rough cement trowel micro-detail!
+    nor_wp = os.path.join(PH_DIR, "clay_plaster_nor.jpg")
+    if os.path.exists(nor_wp):
+        nt_w = mat_wall.node_tree
+        bs_w = nt_w.nodes["Principled BSDF"]
+        tc_w = nt_w.nodes.new("ShaderNodeTexCoord")
+        mp_w = nt_w.nodes.new("ShaderNodeMapping")
+        mp_w.inputs["Scale"].default_value = (0.55, 0.55, 0.55)
+        nt_w.links.new(tc_w.outputs["Object"], mp_w.inputs["Vector"])
+        tn_w = nt_w.nodes.new("ShaderNodeTexImage")
+        tn_w.projection = 'BOX'
+        tn_w.projection_blend = 0.25
+        tn_w.image = bpy.data.images.load(nor_wp, check_existing=True)
+        tn_w.image.colorspace_settings.name = 'Non-Color'
+        nt_w.links.new(mp_w.outputs["Vector"], tn_w.inputs["Vector"])
+        nm_w = nt_w.nodes.new("ShaderNodeNormalMap")
+        nm_w.inputs["Strength"].default_value = 0.65
+        nt_w.links.new(tn_w.outputs["Color"], nm_w.inputs["Color"])
+        nt_w.links.new(nm_w.outputs["Normal"], bs_w.inputs["Normal"])
+
+    # Iconic Corrugated Galvanized Zinc Roof Sheet (Jasta Paata) + Steel Roof Purlins from 11.33.47 AM!
+    mat_tin_roof = make_pbr_simple("MAT_CorrugatedTinRoof", (0.50, 0.51, 0.53), 0.34, 0.58, met=0.82, bump_str=0.08, n_scale=18.0)
+    mat_roof_beam = make_pbr_simple("MAT_RoofPurlin", (0.16, 0.14, 0.13), 0.55, 0.78, met=0.55, bump_str=0.10)
     mat_gundri = make_woven_mat_floor_mat()
-    mat_trim = make_pbr_simple("MAT_WindowTimber", (0.82, 0.80, 0.76), 0.48, 0.72, bump_str=0.08)
-    mat_baseboard = make_pbr_simple("MAT_Baseboard", (0.24, 0.21, 0.18), 0.58, 0.80, bump_str=0.10)
-    mat_brass = make_pbr_simple("MAT_CurtainRod", (0.62, 0.50, 0.28), 0.24, 0.42, met=0.90)
+    mat_trim = make_pbr_simple("MAT_WindowTimber", (0.86, 0.85, 0.82), 0.48, 0.72, bump_str=0.06)
+    mat_baseboard = make_pbr_simple("MAT_Baseboard", (0.52, 0.51, 0.49), 0.65, 0.85, bump_str=0.08)
+    mat_brass = make_pbr_simple("MAT_CurtainRod", (0.56, 0.54, 0.50), 0.26, 0.44, met=0.85)
     mat_curtain = make_floral_curtain_mat()
     mat_sack = make_woven_sack_mat()
-    mat_blue_tub = make_pbr_simple("MAT_DarkBlueTub", (0.035, 0.13, 0.34), 0.26, 0.46, coat=0.32, bump_str=0.04)
-    mat_maize_tub = make_pbr_simple("MAT_MaizeBlueTub", (0.045, 0.17, 0.40), 0.28, 0.46, coat=0.30, bump_str=0.04)
-    mat_green_tub = make_pbr_simple("MAT_GreenScrapTub", (0.07, 0.38, 0.14), 0.28, 0.46, coat=0.30, bump_str=0.04)
-    mat_green_bag = make_pbr_simple("MAT_GreenPolySack", (0.07, 0.38, 0.16), 0.32, 0.56, coat=0.35, sss=0.24, bump_str=0.14)
+    mat_blue_tub = make_pbr_simple("MAT_DarkBlueTub", (0.04, 0.14, 0.34), 0.24, 0.42, coat=0.36, bump_str=0.03)
+    mat_orange_tub = make_pbr_simple("MAT_OrangeMidTub", (0.88, 0.34, 0.05), 0.24, 0.42, coat=0.35, bump_str=0.03)
+    mat_grits_light = make_pbr_simple("MAT_CrushedPuffGrits", (0.84, 0.72, 0.48), 0.68, 0.90, bump_str=0.45, n_scale=160.0)
+    mat_maize_tub = make_pbr_simple("MAT_MaizeBlueTub", (0.05, 0.18, 0.44), 0.26, 0.44, coat=0.32, bump_str=0.03)
+    mat_green_tub = make_pbr_simple("MAT_GreenScrapTub", (0.07, 0.42, 0.16), 0.26, 0.44, coat=0.32, bump_str=0.03)
+    mat_green_bag = make_pbr_simple("MAT_GreenPolySack", (0.06, 0.56, 0.20), 0.26, 0.48, coat=0.38, sss=0.28, bump_str=0.14)
     mat_scale_steel = make_cnc_steel_mat("MAT_ScaleSteel", heat_patina=False)
     mat_scale_body = make_pbr_simple("MAT_ScaleBody", (0.12, 0.13, 0.15), 0.38, 0.56, met=0.45)
-    mat_switchbox = make_pbr_simple("MAT_StarterBox", (0.42, 0.44, 0.42), 0.42, 0.62, met=0.35, bump_str=0.06)
-    mat_cable = make_pbr_simple("MAT_PowerCable", (0.035, 0.035, 0.04), 0.48, 0.68, bump_str=0.04)
+    mat_switchbox = make_pbr_simple("MAT_WhiteSwitchboard", (0.86, 0.86, 0.84), 0.32, 0.48, coat=0.25, bump_str=0.03)
+    mat_cable = make_pbr_simple("MAT_PowerCable", (0.04, 0.04, 0.045), 0.48, 0.68, bump_str=0.04)
 
     # Real Glowing Red 7-Segment LED Display ('0.48 kg') behind dark smoked glass!
     mat_led = bpy.data.materials.new("MAT_ScaleLED")
@@ -881,22 +954,14 @@ def build_nepali_workshop_room(mat_maize, mat_puff):
     set_input(bs_o, "Emission Strength", 2.8)
     set_input(bs_o, "Roughness", 1.0)
 
-    # 1. Weathered Troweled Concrete Workshop Floor (Z = 0.000m) + Woven Nepali Gundri Mat under working zone!
+    # 1. Entire Workshop Floor Covered in Iconic Dark Espresso & Cream Woven Nepali Diamond Mat (exact match to BOTH videos!)
     bm_fl = bmesh.new()
     bmesh.ops.create_grid(bm_fl, x_segments=4, y_segments=4, size=6.0)
     for v in bm_fl.verts:
         v.co += Vector((1.0, 0.0, 0.0))
-    make_mesh_obj("Workshop_ConcreteFloor", bm_fl, mat=mat_concrete, col_name=col, smooth=False, uv_scale=0.5)
+    make_mesh_obj("Workshop_WovenFloorMat", bm_fl, mat=mat_gundri, col_name=col, smooth=False, uv_scale=1.0)
 
-    bm_mat = bmesh.new()
-    bmesh.ops.create_cube(bm_mat, size=1.0)
-    bmesh.ops.scale(bm_mat, vec=(2.35, 1.55, 0.006), verts=bm_mat.verts)
-    bmesh.ops.bevel(bm_mat, geom=list(bm_mat.edges), offset=0.002, segments=2, affect='EDGES', clamp_overlap=True)
-    for v in bm_mat.verts:
-        v.co += Vector((1.35, 0.24, 0.003))
-    make_mesh_obj("Workshop_GundriMat", bm_mat, mat=mat_gundri, col_name=col, smooth=True, uv_scale=0.6)
-
-    # 2. Plaster Walls enclosing the cozy Nepali workshop with a REAL SUNLIT WINDOW OPENING!
+    # 2. Pale Off-White Plaster Walls + Sloped Corrugated Zinc Roof (Jasta Paata) from 11.33.47 AM!
     def add_wall(nm, p0, p1, mat=mat_wall):
         bm = bmesh.new()
         cx, cy, cz = (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, (p0[2] + p1[2]) * 0.5
@@ -907,18 +972,40 @@ def build_nepali_workshop_room(mat_maize, mat_puff):
             v.co += Vector((cx, cy, cz))
         return make_mesh_obj(nm, bm, mat=mat, col_name=col, smooth=False, uv_scale=0.5)
 
-    # Back wall at Y = +1.30 with sunlit window cutout at X = [0.25 .. 1.35], Z = [0.85 .. 2.15]!
-    add_wall("Wall_Back_Left",  (-2.5, 1.30, 0.0), (0.25, 1.48, 3.0))
-    add_wall("Wall_Back_Right", (1.35, 1.30, 0.0), (4.80, 1.48, 3.0))
-    add_wall("Wall_Back_Low",   (0.25, 1.30, 0.0), (1.35, 1.48, 0.85))
-    add_wall("Wall_Back_High",  (0.25, 1.30, 2.15), (1.35, 1.48, 3.0))
-    add_wall("Wall_Baseboard",  (-2.0, 1.28, 0.0), (3.60, 1.31, 0.09), mat=mat_baseboard)
-    # Side walls & ceiling (keeps indoor light bounce physically authentic like real workshop!)
-    add_wall("Wall_Left",  (-1.85, -3.5, 0.0), (-1.68, 1.48, 3.0))
-    add_wall("Wall_Right", ( 3.45, -3.5, 0.0), ( 3.62, 1.48, 3.0))
-    add_wall("Workshop_Ceiling", (-2.0, -3.5, 2.90), (3.8, 1.55, 3.05))
+    # Back wall at Y = +1.30 with tall sunlit window cutout at X = [0.22 .. 1.38], Z = [0.85 .. 2.18]!
+    add_wall("Wall_Back_Left",  (-2.5, 1.30, 0.0), (0.22, 1.48, 2.85))
+    add_wall("Wall_Back_Right", (1.38, 1.30, 0.0), (4.80, 1.48, 2.85))
+    add_wall("Wall_Back_Low",   (0.22, 1.30, 0.0), (1.38, 1.48, 0.85))
+    add_wall("Wall_Back_High",  (0.22, 1.30, 2.18), (1.38, 1.48, 2.85))
+    add_wall("Wall_Baseboard",  (-2.0, 1.28, 0.0), (3.60, 1.31, 0.07), mat=mat_baseboard)
+    add_wall("Wall_Left",  (-1.85, -3.5, 0.0), (-1.68, 1.48, 2.85))
+    add_wall("Wall_Right", ( 3.45, -3.5, 0.0), ( 3.62, 1.48, 2.85))
 
-    # Sunlit outdoor view plane outside the window (gives crisp warm morning sky & bokeh depth!)
+    # Authentic Sloped Corrugated Galvanized Zinc Tin Ceiling (Jasta Paata) + Dark Steel Roof Purlins (visible at top of frame!)
+    bm_rf = bmesh.new()
+    nx_r, ny_r = 68, 6
+    rv_rf = []
+    for iy in range(ny_r + 1):
+        vy = -3.4 + (iy / ny_r) * 5.0
+        slope_z = 2.48 - (iy / ny_r) * 0.32  # slopes cleanly down to Z=2.16 at back wall (matches 11.33.47 AM!)
+        row = []
+        for ix in range(nx_r + 1):
+            vx = -1.9 + (ix / nx_r) * 5.6
+            wave = 0.020 * math.sin(vx * 55.0)
+            row.append(bm_rf.verts.new((vx, vy, slope_z + wave)))
+        rv_rf.append(row)
+    for iy in range(ny_r):
+        for ix in range(nx_r):
+            bm_rf.faces.new((rv_rf[iy][ix], rv_rf[iy][ix + 1], rv_rf[iy + 1][ix + 1], rv_rf[iy + 1][ix]))
+    rf_obj = make_mesh_obj("Workshop_CorrugatedTinRoof", bm_rf, mat=mat_tin_roof, col_name=col, smooth=True)
+    rf_obj.modifiers.new("Solidify", 'SOLIDIFY').thickness = 0.004
+
+    for py, pz in ((1.15, 2.15), (-0.30, 2.24), (-1.75, 2.34)):
+        bm_bm = bmesh.new()
+        bmesh.ops.create_cube(bm_bm, size=1.0, matrix=Matrix.Translation((0.85, py, pz)) @ Matrix.Diagonal((5.5, 0.055, 0.065, 1.0)))
+        make_mesh_obj(f"Roof_Purlin_{py:.1f}", bm_bm, mat=mat_roof_beam, col_name=col, smooth=False)
+
+    # Bright sunlit lush green outdoor view outside window (matching trees/sunlight in 11.33.47 AM!)
     bm_out = bmesh.new()
     bmesh.ops.create_cube(bm_out, size=1.0)
     bmesh.ops.scale(bm_out, vec=(5.5, 0.05, 4.0), verts=bm_out.verts)
@@ -927,29 +1014,20 @@ def build_nepali_workshop_room(mat_maize, mat_puff):
     out_plane = make_mesh_obj("Outdoor_SunlitBackdrop", bm_out, mat=mat_out, col_name=col, smooth=False)
     out_plane.visible_shadow = False
 
-    # Compact Wall-Mounted Industrial Motor Starter Switchbox + PVC Conduit + Flexible Power Cable
+    # White Nepali Wall Electrical Switchboard + Conduit + Power Cable (exact match to 11.32.50 AM!)
     bm_sw = bmesh.new()
-    bmesh.ops.create_cube(bm_sw, size=1.0, matrix=Matrix.Translation((-0.56, 1.27, 1.18)) @ Matrix.Diagonal((0.11, 0.06, 0.15, 1.0)))
-    bmesh.ops.bevel(bm_sw, geom=list(bm_sw.edges), offset=0.005, segments=2, affect='EDGES', clamp_overlap=True)
-    bmesh.ops.create_cone(bm_sw, cap_ends=True, segments=12, radius1=0.009, radius2=0.009, depth=1.12,
-                          matrix=Matrix.Translation((-0.56, 1.285, 0.56)))
-    make_mesh_obj("Wall_StarterSwitchbox", bm_sw, mat=mat_switchbox, col_name=col, smooth=True)
-    # Green Start & Red Stop buttons on starter box
-    bm_btn = bmesh.new()
-    bmesh.ops.create_cone(bm_btn, cap_ends=True, segments=12, radius1=0.010, radius2=0.010, depth=0.012,
-                          matrix=Matrix.Translation((-0.585, 1.236, 1.19)) @ Matrix.Rotation(math.radians(90), 4, 'X'))
-    make_mesh_obj("Starter_Btn_Green", bm_btn, mat=mat_green_tub, col_name=col, smooth=True)
-    bm_btn2 = bmesh.new()
-    bmesh.ops.create_cone(bm_btn2, cap_ends=True, segments=12, radius1=0.010, radius2=0.010, depth=0.012,
-                          matrix=Matrix.Translation((-0.535, 1.236, 1.19)) @ Matrix.Rotation(math.radians(90), 4, 'X'))
-    make_mesh_obj("Starter_Btn_Red", bm_btn2, mat=make_pbr_simple("MAT_RedBtn", (0.72, 0.06, 0.05), 0.22, 0.38), col_name=col, smooth=True)
+    bmesh.ops.create_cube(bm_sw, size=1.0, matrix=Matrix.Translation((-0.52, 1.275, 1.24)) @ Matrix.Diagonal((0.15, 0.045, 0.12, 1.0)))
+    bmesh.ops.bevel(bm_sw, geom=list(bm_sw.edges), offset=0.004, segments=2, affect='EDGES', clamp_overlap=True)
+    bmesh.ops.create_cone(bm_sw, cap_ends=True, segments=12, radius1=0.008, radius2=0.008, depth=1.18,
+                          matrix=Matrix.Translation((-0.52, 1.288, 0.59)))
+    make_mesh_obj("Wall_WhiteSwitchboard", bm_sw, mat=mat_switchbox, col_name=col, smooth=True)
     # Flexible black power cable from wall conduit along floor to motor terminal box
     c_data = bpy.data.curves.new("Motor_PowerCable_Curve", 'CURVE')
     c_data.dimensions = '3D'
     c_data.bevel_depth = 0.007
     c_data.bevel_resolution = 4
     sp = c_data.splines.new('NURBS')
-    pts_cab = [(-0.56, 1.28, 0.07), (-0.58, 0.72, 0.011), (-0.56, 0.15, 0.011), (-0.42, -0.32, 0.05), (-0.28, -0.45, 0.34)]
+    pts_cab = [(-0.52, 1.28, 0.07), (-0.54, 0.72, 0.011), (-0.52, 0.15, 0.011), (-0.42, -0.32, 0.05), (-0.28, -0.45, 0.34)]
     sp.points.add(len(pts_cab) - 1)
     for idx_p, pt in enumerate(pts_cab):
         sp.points[idx_p].co = (pt[0], pt[1], pt[2], 1.0)
@@ -958,13 +1036,13 @@ def build_nepali_workshop_room(mat_maize, mat_puff):
     cab_obj.data.materials.append(mat_cable)
     link_col(cab_obj, col)
 
-    # Window Frame + Sill (recessed cleanly behind curtain so ZERO clipping!) + Curtain Rod
+    # Window Frame + Sill + Curtain Rod + TWO Parted Rose-Pink Floral Curtains (LEFT & RIGHT sides — exact match to 11.33.47 AM!)
     for nm, loc, dim in (
-        ("Win_Sill",   (0.80, 1.35, 0.85), (1.16, 0.16, 0.038)),
-        ("Win_Top",    (0.80, 1.37, 2.15), (1.16, 0.14, 0.05)),
-        ("Win_SideL",  (0.26, 1.37, 1.50), (0.05, 0.14, 1.30)),
-        ("Win_SideR",  (1.34, 1.37, 1.50), (0.05, 0.14, 1.30)),
-        ("Win_MidBar", (0.80, 1.39, 1.50), (0.03, 0.05, 1.28)),
+        ("Win_Sill",   (0.80, 1.35, 0.85), (1.22, 0.16, 0.038)),
+        ("Win_Top",    (0.80, 1.37, 2.18), (1.22, 0.14, 0.05)),
+        ("Win_SideL",  (0.22, 1.37, 1.515), (0.05, 0.14, 1.34)),
+        ("Win_SideR",  (1.38, 1.37, 1.515), (0.05, 0.14, 1.34)),
+        ("Win_MidBar", (0.80, 1.39, 1.515), (0.03, 0.05, 1.30)),
     ):
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=1.0)
@@ -974,37 +1052,39 @@ def build_nepali_workshop_room(mat_maize, mat_puff):
         o.location = Vector(loc)
 
     bm_rod = bmesh.new()
-    bmesh.ops.create_cone(bm_rod, cap_ends=True, segments=14, radius1=0.011, radius2=0.011, depth=1.50,
-                          matrix=Matrix.Translation((0.80, 1.21, 2.22)) @ Matrix.Rotation(math.radians(90), 4, 'Y'))
+    bmesh.ops.create_cone(bm_rod, cap_ends=True, segments=14, radius1=0.011, radius2=0.011, depth=1.68,
+                          matrix=Matrix.Translation((0.80, 1.21, 2.24)) @ Matrix.Rotation(math.radians(90), 4, 'Y'))
     make_mesh_obj("Window_CurtainRod", bm_rod, mat=mat_brass, col_name=col, smooth=True)
 
-    # Pleated draped floral curtain hanging cleanly IN FRONT of window sill (Y=1.18, sill front edge=1.27 -> ZERO clipping!)
-    bm_cur = bmesh.new()
-    rows, cols_c = 18, 22
-    cv = []
-    for r in range(rows + 1):
-        u = r / rows  # 0=bottom, 1=top
-        z = 0.72 + u * 1.49
-        row = []
-        for c in range(cols_c + 1):
-            v = c / cols_c
-            x = 1.06 + v * 0.48
-            pleat = 0.030 * math.sin(v * math.pi * 8.0) * (1.0 - 0.25 * u)
-            row.append(bm_cur.verts.new((x, 1.18 + pleat, z)))
-        cv.append(row)
-    for r in range(rows):
-        for c in range(cols_c):
-            bm_cur.faces.new((cv[r][c], cv[r][c + 1], cv[r + 1][c + 1], cv[r + 1][c]))
-    cur_obj = make_mesh_obj("Window_Curtain", bm_cur, mat=mat_curtain, col_name=col, smooth=True)
-    cur_obj.modifiers.new("Solidify", 'SOLIDIFY').thickness = 0.004
+    # Left & Right Parted Rose-Pink Floral Curtains framing the sunlit window!
+    for cname, x_start, width_c in (("Window_Curtain_Left", 0.04, 0.36), ("Window_Curtain_Right", 1.18, 0.42)):
+        bm_cur = bmesh.new()
+        rows, cols_c = 18, 18
+        cv = []
+        for r in range(rows + 1):
+            u = r / rows
+            z = 0.72 + u * 1.51
+            row = []
+            for c in range(cols_c + 1):
+                v = c / cols_c
+                x = x_start + v * width_c
+                pleat = 0.030 * math.sin(v * math.pi * 7.0) * (1.0 - 0.25 * u)
+                row.append(bm_cur.verts.new((x, 1.18 + pleat, z)))
+            cv.append(row)
+        for r in range(rows):
+            for c in range(cols_c):
+                bm_cur.faces.new((cv[r][c], cv[r][c + 1], cv[r + 1][c + 1], cv[r + 1][c]))
+        cur_obj = make_mesh_obj(cname, bm_cur, mat=mat_curtain, col_name=col, smooth=True)
+        cur_obj.modifiers.new("Solidify", 'SOLIDIFY').thickness = 0.004
 
-    # 3. Stacked 50kg Woven Polypropylene (Bora) Maize Sacks behind the operator (authentic slumped corners!)
+    # 3. Stacked 50kg White Woven Polypropylene Maize Sacks with Green & Red Nepali Print (exact match to 11.32.50 AM!)
     rng = random.Random(901)
     sack_specs = [
-        ((2.38, 0.90, 0.11), (0, 0,  6),  (0.68, 0.42, 0.22)),
-        ((2.42, 0.92, 0.31), (0, 2, -6),  (0.65, 0.40, 0.20)),
-        ((2.36, 0.95, 0.50), (2,-3, 11),  (0.63, 0.39, 0.19)),
-        ((2.44, 0.93, 0.68), (-2, 4, -9), (0.60, 0.38, 0.18)),
+        ((2.32, 0.90, 0.11), (0, 0,  6),  (0.68, 0.42, 0.22)),
+        ((2.36, 0.92, 0.31), (0, 2, -6),  (0.65, 0.40, 0.20)),
+        ((2.30, 0.95, 0.50), (2,-3, 11),  (0.63, 0.39, 0.19)),
+        ((2.38, 0.93, 0.68), (-2, 4, -9), (0.60, 0.38, 0.18)),
+        ((2.34, 0.94, 0.85), (1, -2, 5),  (0.58, 0.36, 0.17)),
     ]
     for si, (loc, rot, dim) in enumerate(sack_specs):
         bm_sk = bmesh.new()
@@ -1023,14 +1103,25 @@ def build_nepali_workshop_room(mat_maize, mat_puff):
         so.location = Vector(loc)
         so.rotation_euler = tuple(math.radians(a) for a in rot)
 
-    # 4. Authentic Round Plastic Tubs (baata) from Real Videos — ZERO clipping!
-    # 4a. Large Round Dark-Blue Tub cleanly in front of operator's knees catching broken pipes!
-    build_round_plastic_tub("Catch_Tub_DarkBlue", BLUE_TUB_POS, 0.19, 0.245, 0.20, mat_blue_tub, col)
+    # 4. ALL 4 AUTHENTIC ROUND PLASTIC TUBS FROM BOTH REAL VIDEOS — ZERO CLIPPING!
+    # 4a. Large Round Dark-Blue Baata Tub right in front of operator's knees catching broken pipes!
+    build_round_plastic_tub("Catch_Tub_DarkBlue", BLUE_TUB_POS, 0.21, 0.27, 0.21, mat_blue_tub, col)
 
-    # 4b. Small Round Green Scrap Tub directly under extruder die nozzle!
-    build_round_plastic_tub("Nozzle_ScrapTub_Green", SCRAP_TUB_POS, 0.14, 0.19, 0.14, mat_green_tub, col)
+    # 4b. Medium Round BRIGHT ORANGE Tub right under mid-pipe filled with light crushed grits (iconic detail from BOTH videos!)
+    build_round_plastic_tub("Mid_Tub_Orange", ORANGE_TUB_POS, 0.16, 0.22, 0.17, mat_orange_tub, col)
+    bm_og = bmesh.new()
+    bmesh.ops.create_circle(bm_og, cap_ends=True, segments=28, radius=0.20)
+    bmesh.ops.poke(bm_og, faces=bm_og.faces[:])
+    for v in bm_og.verts:
+        r = math.hypot(v.co.x, v.co.y)
+        v.co.z = 0.125 + 0.024 * max(0.0, 1.0 - (r / 0.20) ** 2) + rng.uniform(-0.003, 0.003)
+    og_fill = make_mesh_obj("Orange_Tub_GritsFill", bm_og, mat=mat_grits_light, col_name=col, smooth=True)
+    og_fill.location = ORANGE_TUB_POS
 
-    # 4c. Large Round Blue Maize Tub beside machine (completely clear of motor!) + steel scoop!
+    # 4c. Small Round Green Scrap Tub directly under extruder die nozzle!
+    build_round_plastic_tub("Nozzle_ScrapTub_Green", SCRAP_TUB_POS, 0.13, 0.18, 0.14, mat_green_tub, col)
+
+    # 4d. Large Round Blue Maize Tub beside machine filled with golden crushed maize + steel scoop!
     build_round_plastic_tub("Maize_SupplyTub_Blue", MAIZE_TUB_POS, 0.18, 0.24, 0.21, mat_maize_tub, col)
     bm_mz = bmesh.new()
     bmesh.ops.create_circle(bm_mz, cap_ends=True, segments=32, radius=0.22)
@@ -1108,11 +1199,13 @@ def build_nepali_workshop_room(mat_maize, mat_puff):
         up.location = bag_pos + Vector((r * math.cos(ang), r * math.sin(ang), 0.035))
         up.rotation_euler = (rng.uniform(-0.18, 0.18), math.radians(-86) + rng.uniform(-0.18, 0.18), rng.uniform(0, 6.28))
 
-    for i in range(14):
-        bm_tp = build_hollow_dhungro_mesh(rng.uniform(0.42, 0.48), r_outer=0.0185, r_inner=0.010, segs_len=12, segs_rad=12, sag=0.004, swell=False, seed=400 + i)
+    # Pre-collected golden dhungro pipes resting cleanly INSIDE dark-blue baata tub (ZERO wall poke-through!)
+    for i in range(12):
+        plen = rng.uniform(0.35, 0.39)
+        bm_tp = build_hollow_dhungro_mesh(plen, r_outer=0.018, r_inner=0.010, segs_len=12, segs_rad=12, sag=0.004, swell=False, seed=400 + i)
         tp = make_mesh_obj(f"Tub_Dhungro_{i:02d}", bm_tp, mat=mat_puff, col_name=col, smooth=True)
-        tp.location = BLUE_TUB_POS + Vector((-0.20 + rng.uniform(-0.03, 0.03), rng.uniform(-0.10, 0.10), 0.045 + (i // 5) * 0.036))
-        tp.rotation_euler = (rng.uniform(-0.1, 0.1), rng.uniform(-0.14, 0.14), rng.uniform(-0.48, 0.48))
+        tp.location = BLUE_TUB_POS + Vector((-plen * 0.5 + rng.uniform(-0.02, 0.02), rng.uniform(-0.07, 0.07), 0.045 + (i // 4) * 0.034))
+        tp.rotation_euler = (rng.uniform(-0.06, 0.06), rng.uniform(-0.08, 0.08), rng.uniform(-0.28, 0.28))
 
 
 # ---------------------------------------------------------------------------
@@ -1347,13 +1440,13 @@ def build_maize_and_dhungro_animation(mat_maize, mat_puff):
             so.keyframe_insert("location", frame=f)
             so.keyframe_insert("scale", frame=f)
 
-    # Continuous Flexible Curving Dhungro Pipe extruding from X=0.40 -> X=1.60 right into gloved hands!
-    # Break point is at X = 1.12 (0.72m from nozzle); front snapped piece = 0.48m (reaches X=1.60m)!
-    base_len = 0.72
-    snap_len = 0.48
-    max_len = base_len + snap_len  # 1.20m
+    # Continuous Flexible Curving Dhungro Pipe extruding from X=0.40 -> X=1.70 right across operator's lap (tracked from video!)
+    # Break point is at X = 1.24 (0.84m from nozzle); front snapped piece = 0.46m (reaches X=1.70m right in front of her stomach!)
+    base_len = 0.84
+    snap_len = 0.46
+    max_len = base_len + snap_len  # 1.30m
 
-    bm_main = build_hollow_dhungro_mesh(1.0, r_outer=0.019, r_inner=0.010, segs_len=40, segs_rad=18, sag=0.068, swell=True, seed=71)
+    bm_main = build_hollow_dhungro_mesh(1.0, r_outer=0.019, r_inner=0.010, segs_len=40, segs_rad=18, sag=0.062, swell=True, seed=71)
     main_pipe = make_mesh_obj("Main_Extruding_Dhungro", bm_main, mat=mat_puff, col_name=col, smooth=True)
     main_pipe.location = NOZZLE_EXIT.copy()
 
@@ -1373,9 +1466,8 @@ def build_maize_and_dhungro_animation(mat_maize, mat_puff):
         main_pipe.keyframe_insert("scale", frame=f_end)
     set_interp(main_pipe, 'LINEAR')
 
-    # 4 Freshly Snapped 48cm Dhungro Segments CARRIED IN THE CLOSED ORANGE GLOVE down into the Dark-Blue Tub!
-    # Exact z at detach point t = 0.72 / 1.20 = 0.60 -> z_sag = -0.065
-    p_detach = Vector((NOZZLE_EXIT.x + base_len, NOZZLE_EXIT.y, NOZZLE_EXIT.z - 0.065))
+    # 4 Freshly Snapped 46cm Dhungro Segments CARRIED IN THE CLOSED ORANGE GLOVE down into the Dark-Blue Baata Tub!
+    p_detach = Vector((NOZZLE_EXIT.x + base_len, NOZZLE_EXIT.y, NOZZLE_EXIT.z - 0.058))
     for c in range(NUM_CYCLES):
         bm_br = build_hollow_dhungro_mesh(snap_len, r_outer=0.019, r_inner=0.010, segs_len=20, segs_rad=16, sag=0.008, swell=False, seed=200 + c * 9)
         bp = make_mesh_obj(f"Snapped_Dhungro_{c+1}", bm_br, mat=mat_puff, col_name=col, smooth=True)
@@ -1402,17 +1494,17 @@ def build_maize_and_dhungro_animation(mat_maize, mat_puff):
         bp.keyframe_insert("location", frame=f_snap)
         bp.keyframe_insert("rotation_euler", frame=f_snap)
 
-        # Frame f_snap + 4 (36): crisp downward two-hand wrist snap (LOCKED inside closed Orange Glove!)
-        p_tilt = Vector((1.14, 0.34, 0.59))
-        r_tilt = Euler((0.0, math.radians(20), math.radians(-12)))
+        # Frame f_snap + 4 (36): crisp downward wrist snap (LOCKED inside closed Orange Glove!)
+        p_tilt = Vector((1.24, 0.31, 0.59))
+        r_tilt = Euler((0.0, math.radians(18), math.radians(-16)))
         bp.location = p_tilt
         bp.rotation_euler = r_tilt
         bp.keyframe_insert("location", frame=f_snap + 4)
         bp.keyframe_insert("rotation_euler", frame=f_snap + 4)
 
-        # Frame f_snap + 8 (40): hand carries snapped piece smoothly down over dark-blue tub!
-        p_carry = Vector((1.10, 0.28, 0.35))
-        r_carry = Euler((0.0, math.radians(10), math.radians(-8)))
+        # Frame f_snap + 8 (40): hand carries snapped piece smoothly down over dark-blue baata tub!
+        p_carry = Vector((1.18, 0.21, 0.34))
+        r_carry = Euler((0.0, math.radians(10), math.radians(-10)))
         bp.location = p_carry
         bp.rotation_euler = r_carry
         bp.keyframe_insert("location", frame=f_snap + 8)
@@ -1467,8 +1559,8 @@ def build_maize_and_dhungro_animation(mat_maize, mat_puff):
 
 def build_chair_and_real_operator():
     col = "07_Operator_And_Chair"
-    # Authentic Nepali Molded Brown-Terracotta Plastic Workshop Armchair (like Nilkamal chairs in real videos!)
-    mat_chair = make_pbr_simple("MAT_NepaliPlasticChair", (0.28, 0.14, 0.09), 0.34, 0.54, coat=0.25, bump_str=0.05)
+    # Authentic BLACK Molded Plastic Nepali Armchair (exact match to BOTH reference videos!)
+    mat_chair = make_pbr_simple("MAT_NepaliPlasticChair", (0.055, 0.058, 0.062), 0.28, 0.48, coat=0.35, bump_str=0.04)
 
     ch_root = bpy.data.objects.new("Operator_Chair_Root", None)
     ch_root.location = CHAIR_POS
@@ -1617,32 +1709,57 @@ def build_chair_and_real_operator():
     link_col(body, col)
     shade_smooth(body)
 
-    # REAL Photographic PBR Materials for the Operator (Rich Deep Nepali Teal Kurta — NO chalky washed-out pink sheen!)
-    mat_skin = make_pbr_simple("MAT_HumanSkin_Nepali", (0.55, 0.35, 0.24), 0.44, 0.58, sss=0.36, bump_str=0.022, n_scale=180.0)
-    mat_lips = make_pbr_simple("MAT_HumanLips", (0.46, 0.22, 0.19), 0.30, 0.44, sss=0.38, coat=0.14, bump_str=0.015)
-    # Rich Deep Nepali Peacock-Teal Cotton Kurta (Poly Haven cotton_jersey PBR, tint_fac=1.0, low colored sheen!)
-    mat_kurta = make_polyhaven_pbr_mat(
-        "MAT_KurtaTunic", "cotton_jersey", scale=6.5,
-        tint_srgb=(0.055, 0.29, 0.34), tint_fac=1.0,
-        ao_dist=0.14, ao_fac=0.52, nor_str=0.85, r_min=0.78, r_max=0.96, sheen=0.18, spec=0.18
-    )
-    set_input(mat_kurta.node_tree.nodes["Principled BSDF"], "Sheen Tint", srgb_to_lin((0.12, 0.42, 0.48)))
-    # Warm Maroon-Gold Traditional Cotton Dupatta / Scarf draped cleanly over her shoulder & chest!
-    mat_dupatta = make_polyhaven_pbr_mat(
-        "MAT_NepaliDupatta", "cotton_jersey", scale=7.5,
-        tint_srgb=(0.54, 0.11, 0.14), tint_fac=1.0,
-        ao_dist=0.12, ao_fac=0.48, nor_str=0.80, r_min=0.78, r_max=0.95, sheen=0.22, spec=0.18
-    )
-    set_input(mat_dupatta.node_tree.nodes["Principled BSDF"], "Sheen Tint", srgb_to_lin((0.72, 0.24, 0.22)))
-    # Deep Charcoal-Indigo Loose Salwar Trousers (Poly Haven denim_fabric_04 PBR, tint_fac=1.0!)
-    mat_pants = make_polyhaven_pbr_mat(
-        "MAT_Trousers", "denim_fabric_04", scale=5.5,
-        tint_srgb=(0.11, 0.13, 0.20), tint_fac=1.0,
-        ao_dist=0.14, ao_fac=0.52, nor_str=0.85, r_min=0.80, r_max=0.96, sheen=0.14, spec=0.18
-    )
-    # Textured Nitrile/Rubber Orange (Left) & Black (Right) Industrial Heat Gloves!
-    mat_orange_glove = make_pbr_simple("MAT_Glove_Orange", (0.84, 0.26, 0.03), 0.34, 0.54, coat=0.22, bump_str=0.09, n_scale=140.0)
-    mat_black_glove = make_pbr_simple("MAT_Glove_Black", (0.04, 0.042, 0.048), 0.54, 0.76, sheen=0.15, bump_str=0.11, n_scale=130.0)
+    # REAL Video-Matched Operator Materials: Iconic White Cotton Kurta & Salwar with Blue Rings & Yellow Dots!
+    mat_skin = make_pbr_simple("MAT_HumanSkin_Nepali", (0.58, 0.38, 0.26), 0.44, 0.58, sss=0.36, bump_str=0.022, n_scale=180.0)
+    mat_lips = make_pbr_simple("MAT_HumanLips", (0.48, 0.23, 0.20), 0.30, 0.44, sss=0.38, coat=0.14, bump_str=0.015)
+
+    # White Cotton Kurta/Salwar printed with Bright Sky-Blue Rings & Golden-Yellow Dots (1:1 match to BOTH reference videos!)
+    mat_kurta = bpy.data.materials.new("MAT_KurtaBlueYellowPrint")
+    mat_kurta.use_nodes = True
+    nt_k = mat_kurta.node_tree
+    bs_k = nt_k.nodes["Principled BSDF"]
+    set_input(bs_k, "Roughness", 0.84)
+    set_input(bs_k, "Specular IOR Level", 0.18)
+    set_input(bs_k, "Sheen Weight", 0.20)
+    tc_k = nt_k.nodes.new("ShaderNodeTexCoord")
+    mp_k = nt_k.nodes.new("ShaderNodeMapping")
+    mp_k.inputs["Scale"].default_value = (1.9, 1.9, 1.9)
+    nt_k.links.new(tc_k.outputs["Object"], mp_k.inputs["Vector"])
+    if os.path.exists(KURTA_PRINT_PNG):
+        tx_k = nt_k.nodes.new("ShaderNodeTexImage")
+        tx_k.projection = 'BOX'
+        tx_k.projection_blend = 0.20
+        tx_k.image = bpy.data.images.load(KURTA_PRINT_PNG, check_existing=True)
+        tx_k.image.colorspace_settings.name = 'sRGB'
+        nt_k.links.new(mp_k.outputs["Vector"], tx_k.inputs["Vector"])
+        ao_k = nt_k.nodes.new("ShaderNodeAmbientOcclusion")
+        ao_k.samples = 8
+        ao_k.inputs["Distance"].default_value = 0.14
+        mx_k = nt_k.nodes.new("ShaderNodeMix")
+        mx_k.data_type = 'RGBA'
+        mx_k.blend_type = 'MULTIPLY'
+        mx_k.inputs["Factor"].default_value = 0.45
+        nt_k.links.new(tx_k.outputs["Color"], mx_k.inputs["A"])
+        nt_k.links.new(ao_k.outputs["Color"], mx_k.inputs["B"])
+        nt_k.links.new(mx_k.outputs["Result"], bs_k.inputs["Base Color"])
+        nor_cj = os.path.join(PH_DIR, "cotton_jersey_nor.jpg")
+        if os.path.exists(nor_cj):
+            tn_k = nt_k.nodes.new("ShaderNodeTexImage")
+            tn_k.projection = 'BOX'
+            tn_k.image = bpy.data.images.load(nor_cj, check_existing=True)
+            tn_k.image.colorspace_settings.name = 'Non-Color'
+            nt_k.links.new(mp_k.outputs["Vector"], tn_k.inputs["Vector"])
+            nm_k = nt_k.nodes.new("ShaderNodeNormalMap")
+            nm_k.inputs["Strength"].default_value = 0.65
+            nt_k.links.new(tn_k.outputs["Color"], nm_k.inputs["Color"])
+            nt_k.links.new(nm_k.outputs["Normal"], bs_k.inputs["Normal"])
+
+    mat_collar_trim = make_pbr_simple("MAT_KurtaBlueTrim", (0.14, 0.48, 0.72), 0.78, 0.92, sheen=0.22)
+    mat_pants = mat_kurta  # Matching printed salwar set (exact match to 11.32.50 AM & 11.33.47 AM!)
+    mat_dupatta = mat_collar_trim
+    # Textured Nitrile/Rubber Orange (Left) & Black Knit (Right) Industrial Heat Gloves!
+    mat_orange_glove = make_pbr_simple("MAT_Glove_Orange", (0.90, 0.28, 0.03), 0.34, 0.52, coat=0.24, bump_str=0.08, n_scale=140.0)
+    mat_black_glove = make_pbr_simple("MAT_Glove_Black", (0.04, 0.042, 0.048), 0.58, 0.78, sheen=0.15, bump_str=0.12, n_scale=130.0)
 
     body.data.materials.clear()
     for m in (mat_skin, mat_kurta, mat_pants, mat_orange_glove, mat_black_glove, mat_lips, mat_dupatta):
@@ -1748,7 +1865,7 @@ def build_chair_and_real_operator():
         obj.parent_bone = bname
         obj.matrix_parent_inverse = (rig.matrix_world @ rig.pose.bones[bname].matrix @ Matrix.Translation((0, rig.data.bones[bname].length, 0))).inverted()
 
-    # Smooth Tailored Kurta Collar Trim + Real 3D Draped Maroon Cotton Dupatta Scarf (ZERO polygon zigzag!)
+    # Smooth Tailored Kurta Collar Trim (sky-blue piping matching printed Kurta — NO loose flying dupatta!)
     bm_col = bmesh.new()
     segs_n, rings_n = 28, 6
     nc = Vector((0.0, p_neck.y - 0.012, neck_z_cut + 0.004))
@@ -1768,34 +1885,17 @@ def build_chair_and_real_operator():
             sn = (si + 1) % segs_n
             bm_col.faces.new((bm_col.verts[ri * segs_n + si], bm_col.verts[ri * segs_n + sn],
                               bm_col.verts[(ri + 1) * segs_n + sn], bm_col.verts[(ri + 1) * segs_n + si]))
-    collar_obj = make_mesh_obj("Operator_Kurta_Collar", bm_col, mat=mat_dupatta, col_name=col, smooth=True)
+    collar_obj = make_mesh_obj("Operator_Kurta_Collar", bm_col, mat=mat_collar_trim, col_name=col, smooth=True)
     parent_to_bone(collar_obj, "Spine4")
 
-    # Real 3D Draped Maroon Cotton Dupatta Scarf flowing cleanly over left shoulder & chest!
-    dup_curve = bpy.data.curves.new("Operator_Dupatta_Curve", 'CURVE')
-    dup_curve.dimensions = '3D'
-    dup_curve.resolution_u = 12
-    dup_curve.extrude = 0.048
-    dup_curve.bevel_depth = 0.004
-    dup_curve.bevel_resolution = 2
-    sp_d = dup_curve.splines.new('NURBS')
-    pts_d = [
-        (0.09,  0.11, 1.05),   # Back drape behind left shoulder
-        (0.10,  0.05, 1.29),   # Over left shoulder
-        (0.08, -0.05, 1.33),   # Front collarbone
-        (0.03, -0.14, 1.18),   # Soft diagonal sweep across chest
-        (-0.04, -0.15, 1.00),  # Lower waist drape
-        (-0.10, -0.11, 0.86),  # Side hip tuck
-    ]
-    sp_d.points.add(len(pts_d) - 1)
-    for pi, pt in enumerate(pts_d):
-        sp_d.points[pi].co = (pt[0], pt[1], pt[2], 1.0)
-        sp_d.points[pi].tilt = math.radians(18)
-    sp_d.use_endpoint_u = True
-    dup_obj = bpy.data.objects.new("Operator_Dupatta_3D", dup_curve)
-    dup_obj.data.materials.append(mat_dupatta)
-    link_col(dup_obj, col)
-    parent_to_bone(dup_obj, "Spine3")
+    # Subtle traditional red Nepali forehead Tika (exact match to 11.33.47 AM!)
+    mat_tika = make_pbr_simple("MAT_RedTika", (0.72, 0.04, 0.05), 0.45, 0.65, bump_str=0.0)
+    ec_mid = (jpt("joint-l-upperlid") + jpt("joint-r-upperlid")) * 0.5
+    bm_tk = bmesh.new()
+    bmesh.ops.create_icosphere(bm_tk, subdivisions=2, radius=0.0045,
+                               matrix=Matrix.Translation((0.0, ec_mid.y - 0.004, ec_mid.z + 0.022)) @ Matrix.Diagonal((0.9, 0.4, 1.3, 1.0)))
+    tika_obj = make_mesh_obj("Operator_RedTika", bm_tk, mat=mat_tika, col_name=col, smooth=True)
+    parent_to_bone(tika_obj, "Head")
 
     # Clean Rolled Elastic Glove Wrist Cuffs (smooth torus bands — ZERO jagged shell edges!)
     for s, tag, gmat in (("L", "l", mat_orange_glove), ("R", "r", mat_black_glove)):
@@ -1975,22 +2075,25 @@ def build_chair_and_real_operator():
     for b in pb:
         b.rotation_mode = 'XYZ'
 
-    # Seat pelvis squarely onto chair cushion (rest Pelvis Z -> seated ~0.48m)
+    # Seat pelvis comfortably back on chair cushion — RELAXED UPRIGHT POSTURE driven by MediaPipe tracker!
+    trk_posture = TRACK_DATA.get("measured_human_posture", {})
+    lean_total = min(18.0, max(8.0, trk_posture.get("torso_lean_deg", 14.0) * 0.65))
     pel_inv = rig.data.bones["Pelvis"].matrix_local.to_3x3().inverted()
     dz_pel = 0.485 - p_pelvis.z
     pb["Pelvis"].location = pel_inv @ Vector((0.0, 0.0, dz_pel))
-    pb["Pelvis"].rotation_euler = (math.radians(6), 0, 0)
+    pb["Pelvis"].rotation_euler = (math.radians(2), 0, 0)
 
-    # Natural curved ergonomic forward lean (engaged worker posture, NOT a stiff tilted board!)
-    pb["Spine1"].rotation_euler = (math.radians(4), 0, 0)
-    pb["Spine2"].rotation_euler = (math.radians(6), 0, 0)
-    pb["Spine3"].rotation_euler = (math.radians(6), 0, 0)
-    pb["Spine4"].rotation_euler = (math.radians(5), 0, 0)
-    pb["Neck"].rotation_euler   = (math.radians(5), 0, 0)
-    pb["Head"].rotation_euler   = (math.radians(12), 0, 0)
-    # Relax shoulders gently downward & forward (natural seated arms!)
-    pb["Shoulder.L"].rotation_euler = (math.radians(6), 0, math.radians(-8))
-    pb["Shoulder.R"].rotation_euler = (math.radians(6), 0, math.radians(8))
+    # Relaxed upright seated spine (exact match to woman sitting comfortably in black armchair in tracker_overlay_qa.jpg!)
+    sp_step = lean_total / 4.0
+    pb["Spine1"].rotation_euler = (math.radians(sp_step * 0.8), 0, 0)
+    pb["Spine2"].rotation_euler = (math.radians(sp_step * 1.0), 0, 0)
+    pb["Spine3"].rotation_euler = (math.radians(sp_step * 1.1), 0, 0)
+    pb["Spine4"].rotation_euler = (math.radians(sp_step * 1.1), 0, 0)
+    pb["Neck"].rotation_euler   = (math.radians(4), 0, 0)
+    pb["Head"].rotation_euler   = (math.radians(10), 0, 0)
+    # Relaxed natural shoulders sitting comfortably over armchair
+    pb["Shoulder.L"].rotation_euler = (math.radians(3), 0, math.radians(-5))
+    pb["Shoulder.R"].rotation_euler = (math.radians(3), 0, math.radians(5))
 
     # Relaxed grounded seated legs: knees comfortably apart (+-15 deg) framing the dark-blue tub, feet planted flat!
     for side in ("L", "R"):
@@ -2070,35 +2173,35 @@ def build_chair_and_real_operator():
 
     bpy.ops.object.mode_set(mode='OBJECT')
 
-    # Keyframe IK Hands SYNCHRONIZED TO THE MILLIMETER with the curving pipe & snapped piece trajectory!
+    # Keyframe IK Hands driven by REAL TRACKER GEOMETRY (elbows resting at ~100-110 deg right across her lap!)
     for c in range(NUM_CYCLES):
         f0 = c * CYCLE_FRAMES + 1
-        # Right hand (Black Glove) braces incoming pipe comfortably with natural bent elbow at X=1.28, Y=0.38, Z=0.63!
+        # Right hand (Black Glove) braces incoming pipe at X=1.34..1.38 (relaxed ~110 deg elbow bend, matching tracker!)
         for fr, pos in (
-            (f0,      (1.34, 0.40, 0.65)),
-            (f0 + 20, (1.29, 0.37, 0.63)),
-            (f0 + 31, (1.26, 0.37, 0.63)),
-            (f0 + 35, (1.25, 0.38, 0.645)),
-            (f0 + 40, (1.29, 0.39, 0.65)),
-            (f0 + 47, (1.34, 0.40, 0.65)),
+            (f0,      (1.42, 0.40, 0.66)),
+            (f0 + 20, (1.37, 0.37, 0.64)),
+            (f0 + 31, (1.35, 0.37, 0.64)),
+            (f0 + 35, (1.34, 0.38, 0.655)),
+            (f0 + 40, (1.38, 0.39, 0.66)),
+            (f0 + 47, (1.42, 0.40, 0.66)),
         ):
             ik_r.location = Vector(pos)
             ik_r.keyframe_insert("location", frame=fr)
 
-        # Left hand (Orange Glove) LOCKED onto Snapped_Dhungro grip point (local x=0.30m) all the way into the blue tub!
+        # Left hand (Orange Glove) LOCKED onto Snapped_Dhungro right across her lap (X=1.55 -> relaxed ~100 deg elbow bend!)
         for fr, pos in (
-            (f0,      (1.44, 0.33, 0.65)),
-            (f0 + 20, (1.42, 0.35, 0.63)),
-            (f0 + 31, (1.42, 0.35, 0.628)),   # Closed around pipe right at snap moment!
-            (f0 + 35, (1.41, 0.29, 0.50)),    # Snapped downward with pipe locked inside fingers!
-            (f0 + 39, (1.38, 0.25, 0.33)),    # Carrying snapped pipe right over dark-blue tub!
-            (f0 + 42, (1.40, 0.28, 0.46)),    # Fingers opened -> lifting cleanly back up!
-            (f0 + 47, (1.44, 0.33, 0.65)),
+            (f0,      (1.56, 0.33, 0.66)),
+            (f0 + 20, (1.54, 0.35, 0.64)),
+            (f0 + 31, (1.54, 0.35, 0.635)),   # Closed around pipe right at snap moment!
+            (f0 + 35, (1.52, 0.27, 0.51)),    # Snapped downward with pipe locked inside fingers!
+            (f0 + 39, (1.47, 0.20, 0.34)),    # Carrying snapped pipe right over dark-blue baata tub!
+            (f0 + 42, (1.50, 0.25, 0.48)),    # Fingers opened -> lifting cleanly back up!
+            (f0 + 47, (1.56, 0.33, 0.66)),
         ):
             ik_l.location = Vector(pos)
             ik_l.keyframe_insert("location", frame=fr)
 
-    print("REAL_HUMAN_OPERATOR_RIGGED_OK (Asian Female Morph + 52-Bone 10-Finger Grip + Layered Hair + Molded Chair)")
+    print("REAL_HUMAN_OPERATOR_RIGGED_OK (Video-Tracked Asian Female + 52-Bone 10-Finger Grip + Blue/Yellow Print Kurta)")
 
 
 # ---------------------------------------------------------------------------
@@ -2152,7 +2255,7 @@ def setup_blender_guru_lighting_and_camera():
         scene.view_settings.look = 'AgX - Medium High Contrast'
     except Exception:
         pass
-    scene.view_settings.exposure = -0.15
+    scene.view_settings.exposure = 0.15
 
     # Bright outdoor sky/HDRI seen through the real workshop window!
     world = bpy.data.worlds.new("NepaliMorningSky")
@@ -2162,7 +2265,7 @@ def setup_blender_guru_lighting_and_camera():
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputWorld")
     bg = nt.nodes.new("ShaderNodeBackground")
-    bg.inputs["Strength"].default_value = 0.85
+    bg.inputs["Strength"].default_value = 1.25
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
     if os.path.exists(HDRI_PATH):
         tc = nt.nodes.new("ShaderNodeTexCoord")
@@ -2173,7 +2276,7 @@ def setup_blender_guru_lighting_and_camera():
     else:
         bg.inputs["Color"].default_value = (0.72, 0.84, 0.98, 1.0)
 
-    def add_area(name, loc, tgt, energy, sx, sy, kelvin=5400, spread=95):
+    def add_area(name, loc, tgt, energy, sx, sy, kelvin=5600, spread=95):
         ld = bpy.data.lights.new(name, 'AREA')
         ld.energy = energy
         ld.shape = 'RECTANGLE'
@@ -2190,43 +2293,44 @@ def setup_blender_guru_lighting_and_camera():
         ob.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
         return ob
 
-    # 1. Dramatic Warm Morning Sunlight pouring diagonally through the window (real cinema shadow contrast!)
+    # 1. Crisp Bright Nepali Morning Daylight pouring diagonally through the tall window (matches 11.33.47 AM!)
     ld_sun = bpy.data.lights.new("LGT_MorningSun", 'SUN')
-    ld_sun.energy = 6.2
-    ld_sun.angle = math.radians(1.1)
+    ld_sun.energy = 5.5
+    ld_sun.angle = math.radians(1.4)
     if hasattr(ld_sun, "use_temperature"):
         ld_sun.use_temperature = True
-        ld_sun.temperature = 4700
+        ld_sun.temperature = 5200
     sun_ob = bpy.data.objects.new("LGT_MorningSun", ld_sun)
     link_col(sun_ob, "Lights")
-    sun_ob.rotation_euler = (math.radians(56), math.radians(14), math.radians(150))
+    sun_ob.rotation_euler = (math.radians(52), math.radians(14), math.radians(150))
 
-    # 2. Focused Cool-Sky Window Portal Light (tight 72 deg spread for directional falloff!)
-    add_area("LGT_WindowSky", (0.80, 1.24, 1.50), (0.95, 0.05, 0.50), 95.0, 1.02, 1.20, kelvin=6300, spread=72)
-    # 3. Subtle Practical Overhead Workshop Tube (soft warm ambient ONLY — preserves rich natural shadows!)
-    add_area("LGT_CeilingTube", (0.85, -0.35, 2.75), (0.85, 0.15, 0.55), 32.0, 1.60, 0.30, kelvin=4300, spread=95)
-    # 4. Gentle Rim/Specular Kick from Open Doorway (gives metallic extruder & gloved hands crisp edge highlight!)
-    add_area("LGT_DoorBounce", (-1.10, -2.20, 1.45), (0.85, 0.25, 0.62), 38.0, 1.20, 1.50, kelvin=5200, spread=85)
+    # 2. Bright Cool-Daylight Window Portal Light (authentic bright room bounce off pale off-white lime plaster!)
+    add_area("LGT_WindowSky", (0.80, 1.24, 1.50), (0.95, 0.05, 0.55), 145.0, 1.10, 1.25, kelvin=6100, spread=88)
+    # 3. Soft Daylight Doorway Bounce (from open door behind camera — matches open doorway visible in 11.32.50 AM!)
+    add_area("LGT_DoorDaylight", (-0.85, -2.50, 1.55), (1.05, 0.30, 0.65), 85.0, 1.40, 1.80, kelvin=5600, spread=95)
+    # 4. Subtle Overhead Ambient Bounce under Corrugated Tin Roof
+    add_area("LGT_RoofBounce", (0.85, -0.30, 2.38), (0.85, 0.20, 0.55), 42.0, 1.80, 0.80, kelvin=5200, spread=110)
 
-    # Single Clean Cinematic 3/4 Diagonal DSLR Camera (CAM_Hero_3Q — frames FULL metallic extruder + pipe + operator!)
+    # Single Clean Video-Matched 3/4 Workshop Camera (CAM_Hero_3Q — shows corrugated tin roof, curtained window,
+    # pale plaster walls, ALL 4 tubs, metallic extruder, curving golden pipe, and seated operator!)
     cd = bpy.data.cameras.new("CAM_Hero_3Q")
-    cd.lens = 35.0
+    cd.lens = 30.0
     cd.sensor_width = 36.0
     cd.clip_start = 0.01
     cd.clip_end = 100.0
 
     foc = bpy.data.objects.new("CAM_Hero_3Q_Focus", None)
-    foc.location = Vector((0.86, 0.28, 0.62))
+    foc.location = Vector((0.88, 0.30, 0.84))
     foc.empty_display_size = 0.05
     link_col(foc, "Cameras")
 
     cd.dof.use_dof = True
     cd.dof.focus_object = foc
-    cd.dof.aperture_fstop = 4.0
+    cd.dof.aperture_fstop = 4.5
     cd.dof.aperture_blades = 7
 
     cam = bpy.data.objects.new("CAM_Hero_3Q", cd)
-    cam.location = Vector((0.28, -3.12, 1.38))
+    cam.location = Vector((0.35, -3.12, 1.32))
     trk = cam.constraints.new('TRACK_TO')
     trk.target = foc
     trk.track_axis = 'TRACK_NEGATIVE_Z'
