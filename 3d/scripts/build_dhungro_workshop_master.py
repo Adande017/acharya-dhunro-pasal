@@ -39,6 +39,7 @@ MH_EYE_OBJ = r"C:\Users\roman\Documents\corn_puff_extruder\assets_human\high_pol
 MH_EYE_TEX = r"C:\Users\roman\Documents\corn_puff_extruder\assets_human\brown_eye.png"
 NAMEPLATE_PNG = r"C:\Users\roman\Documents\corn_puff_extruder\motor_nameplate_1k.png"
 PH_DIR = r"C:\Users\roman\Documents\corn_puff_extruder\assets_pbr_ph"
+PROPS_TEX_2K = r"C:\Users\roman\Documents\corn_puff_extruder\assets_props\textures_2k"
 HDRI_PATH = os.path.join(PH_DIR, "sunflowers_puresky_1k.exr")
 LED_PNG = os.path.join(PH_DIR, "scale_led_display.png")
 KURTA_PRINT_PNG = os.path.join(PH_DIR, "kurta_blue_yellow_print.png")
@@ -660,12 +661,69 @@ def make_woven_sack_mat():
 
 
 def make_floral_curtain_mat():
-    """Exact sunlit rose-pink floral cotton curtains parted on BOTH sides of window (matched to 11.33.47 AM!)."""
-    return make_polyhaven_pbr_mat(
-        "MAT_PinkFloralCurtain", "floral_jacquard", scale=2.4,
-        tint_srgb=(0.92, 0.52, 0.56), tint_fac=0.72,
-        ao_dist=0.14, ao_fac=0.35, nor_str=0.65, r_min=0.76, r_max=0.94, sheen=0.55, sss=0.42, spec=0.20
-    )
+    """User-provided Poly Haven Quatrefoil Jacquard Fabric (diff + rough + normal) with sunlit subsurface glow!"""
+    m = bpy.data.materials.new("MAT_QuatrefoilJacquardCurtain")
+    m.use_nodes = True
+    nt = m.node_tree
+    bs = nt.nodes["Principled BSDF"]
+    set_input(bs, "Metallic", 0.0)
+    set_input(bs, "Specular IOR Level", 0.25)
+    set_input(bs, "Sheen Weight", 0.62)
+    set_input(bs, "Sheen Roughness", 0.50)
+    set_input(bs, "Subsurface Weight", 0.42)
+    set_input(bs, "Subsurface Scale", 0.018)
+    set_input(bs, "Subsurface Radius", (1.0, 0.32, 0.24))
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (3.2, 3.2, 3.2)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+
+    diff_p = os.path.join(PROPS_TEX_2K, "quatrefoil_diff_2k.jpg")
+    rough_p = os.path.join(PROPS_TEX_2K, "quatrefoil_rough_2k.jpg")
+    nor_p = os.path.join(PROPS_TEX_2K, "quatrefoil_nor_2k.jpg")
+
+    if os.path.exists(diff_p):
+        td = nt.nodes.new("ShaderNodeTexImage")
+        td.projection = 'BOX'
+        td.projection_blend = 0.2
+        td.image = bpy.data.images.load(diff_p, check_existing=True)
+        td.image.colorspace_settings.name = 'sRGB'
+        nt.links.new(mp.outputs["Vector"], td.inputs["Vector"])
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        ao.samples = 6
+        ao.inputs["Distance"].default_value = 0.14
+        mx = nt.nodes.new("ShaderNodeMix")
+        mx.data_type = 'RGBA'
+        mx.blend_type = 'MULTIPLY'
+        mx.inputs["Factor"].default_value = 0.35
+        nt.links.new(td.outputs["Color"], mx.inputs["A"])
+        nt.links.new(ao.outputs["Color"], mx.inputs["B"])
+        nt.links.new(mx.outputs["Result"], bs.inputs["Base Color"])
+
+    if os.path.exists(rough_p):
+        tr = nt.nodes.new("ShaderNodeTexImage")
+        tr.projection = 'BOX'
+        tr.image = bpy.data.images.load(rough_p, check_existing=True)
+        tr.image.colorspace_settings.name = 'Non-Color'
+        nt.links.new(mp.outputs["Vector"], tr.inputs["Vector"])
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["To Min"].default_value = 0.62
+        mr.inputs["To Max"].default_value = 0.92
+        nt.links.new(tr.outputs["Color"], mr.inputs["Value"])
+        nt.links.new(mr.outputs["Result"], bs.inputs["Roughness"])
+
+    if os.path.exists(nor_p):
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.projection = 'BOX'
+        tn.image = bpy.data.images.load(nor_p, check_existing=True)
+        tn.image.colorspace_settings.name = 'Non-Color'
+        nt.links.new(mp.outputs["Vector"], tn.inputs["Vector"])
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.inputs["Strength"].default_value = 0.90
+        nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], bs.inputs["Normal"])
+    return m
 
 
 def make_pbr_simple(name, srgb_col, rmin=0.45, rmax=0.72, met=0.0, sss=0.0,
@@ -1577,34 +1635,53 @@ def build_chair_and_real_operator():
     chair_obj.rotation_euler = (0.0, 0.0, math.radians(-90.0))
     shade_smooth(chair_obj)
 
-    # Preserve real 4K Poly Haven scuff/roughness/normal PBR maps, tinted to dark charcoal-black matching the reference video!
-    if chair_obj.data.materials and chair_obj.data.materials[0]:
-        cmat = chair_obj.data.materials[0]
-        cmat.name = "MAT_MonoblocChair_DarkCharcoal"
-        nt_c = cmat.node_tree
-        bs_c = next((n for n in nt_c.nodes if n.type == 'BSDF_PRINCIPLED'), None)
-        if bs_c:
-            bc_in = bs_c.inputs["Base Color"]
-            if bc_in.is_linked:
-                orig_sock = bc_in.links[0].from_socket
-                mx_c = nt_c.nodes.new("ShaderNodeMix")
-                mx_c.data_type = 'RGBA'
-                mx_c.blend_type = 'MULTIPLY'
-                mx_c.inputs["Factor"].default_value = 1.0
-                mx_c.inputs["B"].default_value = srgb_to_lin((0.085, 0.088, 0.092))
-                nt_c.links.new(orig_sock, mx_c.inputs["A"])
-                nt_c.links.new(mx_c.outputs["Result"], bc_in)
-            else:
-                bc_in.default_value = srgb_to_lin((0.06, 0.062, 0.066))
-            set_input(bs_c, "Coat Weight", 0.25)
-            set_input(bs_c, "Coat Roughness", 0.22)
-        # Keep packed .blend fast & GitHub-friendly (downscale 4K EXR chair maps to crisp 2K before pack_all!)
-        for nd in nt_c.nodes:
-            if nd.type == 'TEX_IMAGE' and nd.image and nd.image.size[0] > 2048:
-                try:
-                    nd.image.scale(2048, 2048)
-                except Exception:
-                    pass
+    # Wire crisp 2K Poly Haven scuff/roughness/normal PBR maps (keeps packed .blend ~18MB & GitHub-friendly!)
+    cmat = bpy.data.materials.new("MAT_MonoblocChair_DarkCharcoal")
+    cmat.use_nodes = True
+    nt_c = cmat.node_tree
+    bs_c = nt_c.nodes["Principled BSDF"]
+    set_input(bs_c, "Coat Weight", 0.25)
+    set_input(bs_c, "Coat Roughness", 0.22)
+    tc_c = nt_c.nodes.new("ShaderNodeTexCoord")
+    cd_p = os.path.join(PROPS_TEX_2K, "chair_diff_2k.jpg")
+    cr_p = os.path.join(PROPS_TEX_2K, "chair_rough_2k.jpg")
+    cn_p = os.path.join(PROPS_TEX_2K, "chair_nor_2k.jpg")
+    if os.path.exists(cd_p):
+        td = nt_c.nodes.new("ShaderNodeTexImage")
+        td.image = bpy.data.images.load(cd_p, check_existing=True)
+        td.image.colorspace_settings.name = 'sRGB'
+        nt_c.links.new(tc_c.outputs["UV"], td.inputs["Vector"])
+        mx_c = nt_c.nodes.new("ShaderNodeMix")
+        mx_c.data_type = 'RGBA'
+        mx_c.blend_type = 'MULTIPLY'
+        mx_c.inputs["Factor"].default_value = 1.0
+        mx_c.inputs["B"].default_value = srgb_to_lin((0.085, 0.088, 0.092))
+        nt_c.links.new(td.outputs["Color"], mx_c.inputs["A"])
+        nt_c.links.new(mx_c.outputs["Result"], bs_c.inputs["Base Color"])
+    if os.path.exists(cr_p):
+        tr = nt_c.nodes.new("ShaderNodeTexImage")
+        tr.image = bpy.data.images.load(cr_p, check_existing=True)
+        tr.image.colorspace_settings.name = 'Non-Color'
+        nt_c.links.new(tc_c.outputs["UV"], tr.inputs["Vector"])
+        nt_c.links.new(tr.outputs["Color"], bs_c.inputs["Roughness"])
+    if os.path.exists(cn_p):
+        tn = nt_c.nodes.new("ShaderNodeTexImage")
+        tn.image = bpy.data.images.load(cn_p, check_existing=True)
+        tn.image.colorspace_settings.name = 'Non-Color'
+        nt_c.links.new(tc_c.outputs["UV"], tn.inputs["Vector"])
+        nm = nt_c.nodes.new("ShaderNodeNormalMap")
+        nm.inputs["Strength"].default_value = 0.85
+        nt_c.links.new(tn.outputs["Color"], nm.inputs["Color"])
+        nt_c.links.new(nm.outputs["Normal"], bs_c.inputs["Normal"])
+    chair_obj.data.materials.clear()
+    chair_obj.data.materials.append(cmat)
+    # Remove unused original 4K EXR chair material & images so pack_all stays compact (<20 MB!)
+    for m in list(bpy.data.materials):
+        if m.users == 0:
+            bpy.data.materials.remove(m)
+    for img in list(bpy.data.images):
+        if "plastic_monobloc_chair_01" in img.name and img.users == 0:
+            bpy.data.images.remove(img)
 
     # Load 100% SEAMLESS CC0 MakeHuman Anatomical Body + Apply Official `asian-female-young.target` Morph!
     raw_vs = []
