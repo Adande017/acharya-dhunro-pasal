@@ -32,6 +32,7 @@ TRACK_JSON = os.path.join(EXT_DIR, "tracking", "reference_motion_track.json")
 os.makedirs(PREVIEW_DIR, exist_ok=True)
 
 GLB_PATH = r"C:\Users\roman\Documents\corn_puff_extruder\extracted\corn_puff_extruder\corn_puff_extruder.glb"
+MONOBLOC_CHAIR_BLEND = r"C:\Users\roman\Documents\corn_puff_extruder\assets_props\plastic_monobloc_chair_01\plastic_monobloc_chair_01_4k.blend"
 MAKEHUMAN_OBJ = r"C:\Users\roman\Documents\corn_puff_extruder\assets_human\makehuman_base.obj"
 ASIAN_FEMALE_TARGET = r"C:\Users\roman\Documents\corn_puff_extruder\assets_human\asian-female-young.target"
 MH_EYE_OBJ = r"C:\Users\roman\Documents\corn_puff_extruder\assets_human\high_poly_eye.obj"
@@ -1559,54 +1560,51 @@ def build_maize_and_dhungro_animation(mat_maize, mat_puff):
 
 def build_chair_and_real_operator():
     col = "07_Operator_And_Chair"
-    # Authentic BLACK Molded Plastic Nepali Armchair (exact match to BOTH reference videos!)
-    mat_chair = make_pbr_simple("MAT_NepaliPlasticChair", (0.055, 0.058, 0.062), 0.28, 0.48, coat=0.35, bump_str=0.04)
-
+    # Append the EXACT real Poly Haven Plastic Monobloc Armchair (`plastic_monobloc_chair_01`) from user's asset!
     ch_root = bpy.data.objects.new("Operator_Chair_Root", None)
     ch_root.location = CHAIR_POS
     link_col(ch_root, col)
 
-    # Contoured ergonomic plastic seat pan
-    bm_s = bmesh.new()
-    bmesh.ops.create_cube(bm_s, size=1.0)
-    bmesh.ops.subdivide_edges(bm_s, edges=bm_s.edges, cuts=3, use_grid_fill=True)
-    for v in bm_s.verts:
-        dip = -0.012 * (1.0 - (v.co.y * 2) ** 2)
-        v.co = Vector((v.co.x * 0.45, v.co.y * 0.47, v.co.z * 0.036 + dip))
-    bmesh.ops.bevel(bm_s, geom=list(bm_s.edges), offset=0.008, segments=2, affect='EDGES', clamp_overlap=True)
-    seat = make_mesh_obj("Chair_Seat", bm_s, mat=mat_chair, col_name=col, smooth=True)
-    seat.location = Vector((0.0, 0.0, 0.44))
-    seat.parent = ch_root
+    with bpy.data.libraries.load(MONOBLOC_CHAIR_BLEND, link=False) as (data_from, data_to):
+        data_to.objects = ["plastic_monobloc_chair_01"]
 
-    # Contoured curved plastic backrest with subtle lumbar curve + side slats
-    bm_bk = bmesh.new()
-    bmesh.ops.create_cube(bm_bk, size=1.0)
-    bmesh.ops.subdivide_edges(bm_bk, edges=bm_bk.edges, cuts=4, use_grid_fill=True)
-    for v in bm_bk.verts:
-        curve = -0.045 * ((v.co.y * 2) ** 2)
-        v.co = Vector((v.co.x * 0.028 + curve, v.co.y * 0.46, v.co.z * 0.42))
-    back = make_mesh_obj("Chair_Backrest", bm_bk, mat=mat_chair, col_name=col, smooth=True)
-    back.location = Vector((0.23, 0.0, 0.67))
-    back.rotation_euler = (0.0, math.radians(-10), 0.0)
-    back.parent = ch_root
+    chair_obj = next(o for o in data_to.objects if o is not None)
+    chair_obj.name = "Chair_Monobloc_Real"
+    link_col(chair_obj, col)
+    chair_obj.parent = ch_root
+    # Rest chair faces -Y (backrest at +Y); rotate -90 deg Z to face -X directly toward extruder nozzle!
+    chair_obj.location = Vector((0.0, 0.0, 0.0))
+    chair_obj.rotation_euler = (0.0, 0.0, math.radians(-90.0))
+    shade_smooth(chair_obj)
 
-    # Splayed tapered molded plastic legs + curved armrests
-    bm_lg = bmesh.new()
-    for sx, tx in ((-0.19, -0.03), (0.19, 0.04)):
-        for sy, ty in ((-0.19, -0.03), (0.19, 0.03)):
-            bmesh.ops.create_cone(
-                bm_lg, cap_ends=True, segments=14, radius1=0.014, radius2=0.022, depth=0.445,
-                matrix=Matrix.Translation((sx + tx * 0.5, sy + ty * 0.5, 0.22))
-                @ Matrix.Rotation(math.radians(-6 if sx > 0 else 5), 4, 'Y')
-                @ Matrix.Rotation(math.radians(5 if sy > 0 else -5), 4, 'X')
-            )
-    # Molded armrests on left & right sides
-    for sy in (-0.235, 0.235):
-        bmesh.ops.create_cube(bm_lg, size=1.0, matrix=Matrix.Translation((0.02, sy, 0.635)) @ Matrix.Diagonal((0.38, 0.035, 0.024, 1.0)))
-        bmesh.ops.create_cone(bm_lg, cap_ends=True, segments=12, radius1=0.015, radius2=0.017, depth=0.19,
-                              matrix=Matrix.Translation((-0.14, sy, 0.54)))
-    legs = make_mesh_obj("Chair_MoldedLegs", bm_lg, mat=mat_chair, col_name=col, smooth=True)
-    legs.parent = ch_root
+    # Preserve real 4K Poly Haven scuff/roughness/normal PBR maps, tinted to dark charcoal-black matching the reference video!
+    if chair_obj.data.materials and chair_obj.data.materials[0]:
+        cmat = chair_obj.data.materials[0]
+        cmat.name = "MAT_MonoblocChair_DarkCharcoal"
+        nt_c = cmat.node_tree
+        bs_c = next((n for n in nt_c.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if bs_c:
+            bc_in = bs_c.inputs["Base Color"]
+            if bc_in.is_linked:
+                orig_sock = bc_in.links[0].from_socket
+                mx_c = nt_c.nodes.new("ShaderNodeMix")
+                mx_c.data_type = 'RGBA'
+                mx_c.blend_type = 'MULTIPLY'
+                mx_c.inputs["Factor"].default_value = 1.0
+                mx_c.inputs["B"].default_value = srgb_to_lin((0.085, 0.088, 0.092))
+                nt_c.links.new(orig_sock, mx_c.inputs["A"])
+                nt_c.links.new(mx_c.outputs["Result"], bc_in)
+            else:
+                bc_in.default_value = srgb_to_lin((0.06, 0.062, 0.066))
+            set_input(bs_c, "Coat Weight", 0.25)
+            set_input(bs_c, "Coat Roughness", 0.22)
+        # Keep packed .blend fast & GitHub-friendly (downscale 4K EXR chair maps to crisp 2K before pack_all!)
+        for nd in nt_c.nodes:
+            if nd.type == 'TEX_IMAGE' and nd.image and nd.image.size[0] > 2048:
+                try:
+                    nd.image.scale(2048, 2048)
+                except Exception:
+                    pass
 
     # Load 100% SEAMLESS CC0 MakeHuman Anatomical Body + Apply Official `asian-female-young.target` Morph!
     raw_vs = []
@@ -2075,11 +2073,11 @@ def build_chair_and_real_operator():
     for b in pb:
         b.rotation_mode = 'XYZ'
 
-    # Seat pelvis comfortably back on chair cushion — RELAXED UPRIGHT POSTURE driven by MediaPipe tracker!
+    # Seat pelvis squarely onto real monobloc chair seat (seatZ=0.452m -> seated Pelvis Z=0.50m!)
     trk_posture = TRACK_DATA.get("measured_human_posture", {})
     lean_total = min(18.0, max(8.0, trk_posture.get("torso_lean_deg", 14.0) * 0.65))
     pel_inv = rig.data.bones["Pelvis"].matrix_local.to_3x3().inverted()
-    dz_pel = 0.485 - p_pelvis.z
+    dz_pel = 0.502 - p_pelvis.z
     pb["Pelvis"].location = pel_inv @ Vector((0.0, 0.0, dz_pel))
     pb["Pelvis"].rotation_euler = (math.radians(2), 0, 0)
 
