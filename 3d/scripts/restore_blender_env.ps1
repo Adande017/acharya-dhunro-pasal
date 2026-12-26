@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Restore all Antigravity Blender skills from this repository to your local global
     Antigravity skills directory on any Windows PC — no manual re-downloading needed.
